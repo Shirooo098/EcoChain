@@ -1,0 +1,224 @@
+import React from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Alert,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+} from "react-native-size-matters";
+
+const transactions = [
+  {
+    title: "K-123 Sto. Nino",
+    subtitle: "Glass Bottles · 2.1kg",
+    points: "+45",
+    time: "2 hours ago",
+  },
+  {
+    title: "K-123 Sto. Nino",
+    subtitle: "Paper, Cardboard · 2.5kg",
+    points: "+20",
+    time: "4 days ago",
+  },
+  {
+    title: "K-123 Sto. Nino",
+    subtitle: "Glass Bottles · 3.1kg",
+    points: "+60",
+    time: "7 days ago",
+  },
+];
+
+export default function RecentTransaction() {
+  const handleViewAll = () => {
+    Alert.alert(
+      "No history yet",
+      "You don't have any transaction history yet.",
+    );
+  };
+
+  const handleCardPress = () => {
+    Alert.alert(
+      "No transaction details yet",
+      "Transaction details are not available yet.",
+    );
+  };
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Recent transactions</Text>
+
+        <TouchableOpacity onPress={handleViewAll}>
+          <Text style={styles.viewAll}>View all</Text>
+        </TouchableOpacity>
+      </View>
+
+      {transactions.map((item, index) => (
+        <TouchableOpacity
+          key={index}
+          style={styles.card}
+          activeOpacity={0.8}
+          onPress={handleCardPress}
+        >
+          <View style={styles.leftSection}>
+            <View style={styles.iconContainer}>
+              <Ionicons
+                name="location-outline"
+                size={moderateScale(20)}
+                color="#555"
+              />
+            </View>
+
+            <View style={styles.textContainer}>
+              <Text
+                style={styles.location}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+              >
+                {item.title}
+              </Text>
+
+              <Text
+                style={styles.subtitle}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+              >
+                {item.subtitle}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.rightSection}>
+            <Text style={styles.points}>{item.points}</Text>
+
+            <Text style={styles.time}>{item.time}</Text>
+          </View>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    marginHorizontal: scale(16),
+    marginTop: verticalScale(20),
+  },
+
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: verticalScale(14),
+  },
+
+  title: {
+    fontSize: moderateScale(22),
+    fontWeight: "700",
+    color: "#111827",
+  },
+
+  viewAll: {
+    fontSize: moderateScale(14),
+    color: "#6FA8DC",
+    fontWeight: "500",
+  },
+
+  card: {
+    backgroundColor: "#FFFFFF",
+
+    borderRadius: moderateScale(20),
+
+    padding: moderateScale(16),
+
+    marginBottom: verticalScale(12),
+
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+
+    shadowOpacity: 0.15,
+    shadowRadius: moderateScale(6),
+
+    elevation: 6,
+  },
+
+  leftSection: {
+    flexDirection: "row",
+    alignItems: "center",
+
+    flex: 1,
+    minWidth: 0,
+
+    paddingRight: scale(8),
+  },
+
+  iconContainer: {
+    width: moderateScale(52),
+    height: moderateScale(52),
+
+    borderRadius: moderateScale(16),
+
+    backgroundColor: "#EEF3FA",
+
+    justifyContent: "center",
+    alignItems: "center",
+
+    marginRight: scale(12),
+  },
+
+  textContainer: {
+    flex: 1,
+    minWidth: 0,
+
+    marginRight: scale(8),
+  },
+
+  location: {
+    fontSize: moderateScale(16),
+    fontWeight: "700",
+    color: "#111827",
+  },
+
+  subtitle: {
+    marginTop: verticalScale(2),
+
+    fontSize: moderateScale(13),
+
+    color: "#8A8A8A",
+  },
+
+  rightSection: {
+    alignItems: "flex-end",
+    justifyContent: "center",
+
+    flexShrink: 0,
+
+    marginLeft: scale(8),
+  },
+
+  points: {
+    fontSize: moderateScale(18),
+    fontWeight: "700",
+    color: "#6FA8DC",
+  },
+
+  time: {
+    marginTop: verticalScale(4),
+
+    fontSize: moderateScale(12),
+    color: "#A0A0A0",
+  },
+});

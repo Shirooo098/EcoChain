@@ -1,19 +1,42 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { View } from "react-native";
+import { View, Platform } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: true,
         tabBarActiveTintColor: "#6FA8DC",
-        tabBarInactiveTintColor: "gray",
+        tabBarInactiveTintColor: "#808080",
+
         tabBarStyle: {
-          height: 80,
-          paddingTop: 10,
-          paddingBottom: 10,
+  height: Platform.OS === "ios"
+    ? 45 + insets.bottom
+    : 60 + insets.bottom,
+
+  paddingTop: 10,
+  paddingBottom: Math.max(insets.bottom, 10),
+
+  borderTopWidth: 0,
+  elevation: 10,
+  backgroundColor: "#fff",
+
+  ...(Platform.OS === "android"
+    ? {
+        position: "absolute",
+      }
+    : {}),
+},
+
+        tabBarLabelStyle: {
+          fontSize: 12,
+          marginBottom: 4,
         },
       }}
     >
@@ -44,17 +67,22 @@ export default function TabsLayout() {
           tabBarIcon: () => (
             <View
               style={{
-                width: 70,
-                height: 70,
-                borderRadius: 35,
+                width: 68,
+                height: 68,
+                borderRadius: 34,
+
                 backgroundColor: "#6FA8DC",
+
                 justifyContent: "center",
                 alignItems: "center",
-                marginBottom: 30,
+
+                marginBottom: 20,
+
                 shadowColor: "#000",
-                shadowOpacity: 0.15,
-                shadowRadius: 10,
-                elevation: 5,
+                shadowOpacity: 0.2,
+                shadowRadius: 8,
+
+                elevation: 8,
               }}
             >
               <Ionicons name="scan" size={28} color="white" />
