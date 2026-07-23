@@ -1,17 +1,7 @@
 import React from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Alert,
-} from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, Alert } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import {
-  scale,
-  verticalScale,
-  moderateScale,
-} from "react-native-size-matters";
+import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 
 const transactions = [
   {
@@ -120,14 +110,14 @@ const styles = StyleSheet.create({
 
   title: {
     fontSize: moderateScale(22),
-    fontWeight: "700",
     color: "#111827",
+    fontFamily: "Inter_700Bold",
   },
 
   viewAll: {
     fontSize: moderateScale(14),
     color: "#6FA8DC",
-    fontWeight: "500",
+    fontFamily: "Inter_500Medium",
   },
 
   card: {
@@ -188,8 +178,8 @@ const styles = StyleSheet.create({
 
   location: {
     fontSize: moderateScale(16),
-    fontWeight: "700",
     color: "#111827",
+    fontFamily: "Inter_700Bold",
   },
 
   subtitle: {
@@ -198,6 +188,8 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(13),
 
     color: "#8A8A8A",
+
+    fontFamily: "Inter_400Regular",
   },
 
   rightSection: {
@@ -211,14 +203,17 @@ const styles = StyleSheet.create({
 
   points: {
     fontSize: moderateScale(18),
-    fontWeight: "700",
     color: "#6FA8DC",
+    fontFamily: "Inter_700Bold",
   },
 
   time: {
     marginTop: verticalScale(4),
 
     fontSize: moderateScale(12),
+
     color: "#A0A0A0",
+
+    fontFamily: "Inter_400Regular",
   },
 });

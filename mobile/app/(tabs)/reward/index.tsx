@@ -3,14 +3,15 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import PointsCard from "../../../components/home/pointsCard";
+import RewardGrid from "../../../components/reward/rewardGrid";
 
 export default function Reward() {
   const insets = useSafeAreaInsets();
 
   const bottomPadding =
     Platform.OS === "ios"
-      ? insets.bottom
-      : 110;
+      ? insets.bottom + 20
+      : 80;
 
   return (
     <LinearGradient
@@ -27,13 +28,14 @@ export default function Reward() {
           },
         ]}
       >
-       
         <Text style={styles.title}>Rewards</Text>
 
-        {/* Eco Points Card */}
-        <PointsCard showButton={false} />
+        <PointsCard
+          title="Available Balance"
+          showButton={false}
+        />
 
-        {/* Add your reward cards below */}
+        <RewardGrid />
       </ScrollView>
     </LinearGradient>
   );
@@ -45,15 +47,14 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    paddingTop: 60,
+    paddingTop: 40,
     gap: 16,
   },
 
   title: {
     fontSize: 28,
-    fontWeight: "700",
-    color: "#2F5E92",
+    fontFamily: "Inter_700Bold",
+    color: "#000",
     marginHorizontal: 16,
-    marginBottom: 4,
   },
 });

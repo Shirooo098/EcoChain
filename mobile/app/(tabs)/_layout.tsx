@@ -1,8 +1,14 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { View, Platform } from "react-native";
+import { View, Platform, Dimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  verticalScale,
+  moderateScale,
+} from "react-native-size-matters";
 
+const { width } = Dimensions.get("window");
+const isSmallScreen = width < 380;
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
@@ -16,27 +22,29 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: "#808080",
 
         tabBarStyle: {
-  height: Platform.OS === "ios"
-    ? 45 + insets.bottom
-    : 60 + insets.bottom,
+          height:
+            Platform.OS === "ios"
+              ? verticalScale(48) + insets.bottom
+              : verticalScale(50) + insets.bottom,
 
-  paddingTop: 10,
-  paddingBottom: Math.max(insets.bottom, 10),
+          paddingTop: verticalScale(6),
+          paddingBottom: Math.max(insets.bottom, verticalScale(8)),
 
-  borderTopWidth: 0,
-  elevation: 10,
-  backgroundColor: "#fff",
+          borderTopWidth: 0,
+          elevation: 10,
+          backgroundColor: "#fff",
 
-  ...(Platform.OS === "android"
-    ? {
-        position: "absolute",
-      }
-    : {}),
-},
+          ...(Platform.OS === "android"
+            ? {
+                position: "absolute",
+              }
+            : {}),
+        },
 
         tabBarLabelStyle: {
-          fontSize: 12,
-          marginBottom: 4,
+          fontSize: moderateScale(isSmallScreen ? 10 : 12),
+          marginBottom: verticalScale(2),
+          fontFamily: "Inter_500Medium",
         },
       }}
     >
@@ -45,7 +53,11 @@ export default function TabsLayout() {
         options={{
           title: "Home",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home-outline" size={size} color={color} />
+            <Ionicons
+              name="home-outline"
+              size={moderateScale(size)}
+              color={color}
+            />
           ),
         }}
       />
@@ -55,7 +67,11 @@ export default function TabsLayout() {
         options={{
           title: "Rewards",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="gift-outline" size={size} color={color} />
+            <Ionicons
+              name="gift-outline"
+              size={moderateScale(size)}
+              color={color}
+            />
           ),
         }}
       />
@@ -67,25 +83,33 @@ export default function TabsLayout() {
           tabBarIcon: () => (
             <View
               style={{
-                width: 68,
-                height: 68,
-                borderRadius: 34,
+                width: moderateScale(isSmallScreen ? 58 : 64),
+                height: moderateScale(isSmallScreen ? 58 : 64),
+                borderRadius: moderateScale(isSmallScreen ? 29 : 32),
 
                 backgroundColor: "#6FA8DC",
 
                 justifyContent: "center",
                 alignItems: "center",
 
-                marginBottom: 20,
+                marginBottom: verticalScale(16),
 
                 shadowColor: "#000",
                 shadowOpacity: 0.2,
-                shadowRadius: 8,
+                shadowRadius: moderateScale(8),
+                shadowOffset: {
+                  width: 0,
+                  height: 4,
+                },
 
                 elevation: 8,
               }}
             >
-              <Ionicons name="scan" size={28} color="white" />
+              <Ionicons
+                name="scan"
+                size={moderateScale(isSmallScreen ? 24 : 28)}
+                color="white"
+              />
             </View>
           ),
         }}
@@ -96,7 +120,11 @@ export default function TabsLayout() {
         options={{
           title: "Community",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="people-outline" size={size} color={color} />
+            <Ionicons
+              name="people-outline"
+              size={moderateScale(size)}
+              color={color}
+            />
           ),
         }}
       />
@@ -106,7 +134,11 @@ export default function TabsLayout() {
         options={{
           title: "Profile",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-outline" size={size} color={color} />
+            <Ionicons
+              name="person-outline"
+              size={moderateScale(size)}
+              color={color}
+            />
           ),
         }}
       />

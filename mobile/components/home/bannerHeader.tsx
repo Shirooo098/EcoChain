@@ -128,13 +128,13 @@ const styles = StyleSheet.create({
   welcome: {
     fontSize: moderateScale(isSmallScreen ? 12 : 14),
     color: "#6B7280",
-    fontWeight: "500",
+    fontFamily: "Inter_500Medium",
   },
 
   name: {
     fontSize: moderateScale(isSmallScreen ? 18 : 22),
-    fontWeight: "700",
     color: "#1F2937",
+    fontFamily: "Inter_700Bold",
   },
 
   rightContainer: {

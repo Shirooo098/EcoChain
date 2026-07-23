@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
 
   title: {
     fontSize: moderateScale(24),
-    fontWeight: "700",
+    fontFamily: "Inter_700Bold",
     marginBottom: verticalScale(10),
     marginLeft: scale(15),
   },
@@ -262,12 +262,13 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(16),
     color: "#666",
     marginBottom: verticalScale(10),
+    fontFamily: "Inter_500Medium",
   },
 
   count: {
     fontSize: moderateScale(56),
-    fontWeight: "300",
     color: "#333",
+    fontFamily: "Inter_300Light",
   },
 
   legendWrapper: {
@@ -295,6 +296,7 @@ const styles = StyleSheet.create({
   legendText: {
     fontSize: moderateScale(13),
     color: "#333",
+    fontFamily: "Inter_400Regular",
   },
 
   seeAll: {
@@ -302,7 +304,7 @@ const styles = StyleSheet.create({
     marginTop: verticalScale(8),
     marginRight: scale(15),
     color: "#4A90E2",
-    fontWeight: "600",
+    fontFamily: "Inter_600SemiBold",
   },
 
   modalOverlay: {
@@ -313,29 +315,29 @@ const styles = StyleSheet.create({
   },
 
   modalCard: {
-  width: "95%",
-  maxHeight: "85%",           
-  backgroundColor: "white",
-  borderRadius: moderateScale(20),
-  padding: moderateScale(20),
-  overflow: "hidden",         
-},
+    width: "95%",
+    maxHeight: "85%",
+    backgroundColor: "white",
+    borderRadius: moderateScale(20),
+    padding: moderateScale(20),
+    overflow: "hidden",
+  },
 
-modalTitle: {
-  width: "100%",
-  textAlign: "center",
-  fontSize: moderateScale(20),
-  fontWeight: "700",
-  paddingTop: verticalScale(6),
-  paddingBottom: verticalScale(16),
-},
+  modalTitle: {
+    width: "100%",
+    textAlign: "center",
+    fontSize: moderateScale(20),
+    fontFamily: "Inter_700Bold",
+    paddingTop: verticalScale(6),
+    paddingBottom: verticalScale(16),
+  },
 
-modalContent: {
-  flexDirection: "row",
-  alignItems: "center",
-  justifyContent: "space-between",
-  flexGrow: 1,                
-},
+  modalContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexGrow: 1,
+  },
 
   leftColumn: {
     flex: 0.65,
@@ -353,20 +355,21 @@ modalContent: {
     flexDirection: "row",
     alignItems: "center",
     marginBottom: verticalScale(12),
-    gap: scale(6),  
+    gap: scale(6),
   },
 
   modalLegendText: {
     flex: 1,
     fontSize: moderateScale(12),
+    fontFamily: "Inter_400Regular",
   },
 
   modalLegendValue: {
-  fontWeight: "600",
-  fontSize: moderateScale(12),
-  minWidth: scale(28),    
-  textAlign: "right",
-},
+    fontSize: moderateScale(12),
+    minWidth: scale(28),
+    textAlign: "right",
+    fontFamily: "Inter_600SemiBold",
+  },
 
   modalCenter: {
     position: "absolute",
@@ -380,7 +383,7 @@ modalContent: {
 
   modalCount: {
     fontSize: moderateScale(32),
-    fontWeight: "300",
+    fontFamily: "Inter_300Light",
   },
 
   closeButton: {
@@ -394,7 +397,7 @@ modalContent: {
 
   closeText: {
     color: "white",
-    fontWeight: "600",
+    fontFamily: "Inter_600SemiBold",
   },
 
   monthModalOverlay: {
@@ -426,6 +429,7 @@ modalContent: {
   monthItemText: {
     textAlign: "center",
     fontSize: moderateScale(15),
+    fontFamily: "Inter_500Medium",
   },
 
   dropdownContainer: {
@@ -444,6 +448,7 @@ modalContent: {
     color: "#666",
     fontSize: moderateScale(14),
     paddingBottom: verticalScale(8),
+    fontFamily: "Inter_500Medium",
   },
 
   closeIcon: {
@@ -461,6 +466,6 @@ modalContent: {
   closeIconText: {
     fontSize: moderateScale(24),
     color: "#666",
-    fontWeight: "600",
+    fontFamily: "Inter_600SemiBold",
   },
 });

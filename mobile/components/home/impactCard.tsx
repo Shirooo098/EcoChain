@@ -153,9 +153,9 @@ const styles = StyleSheet.create({
 
   title: {
     fontSize: moderateScale(24),
-    fontWeight: "700",
     color: "#222",
     marginBottom: verticalScale(14),
+    fontFamily: "Inter_700Bold",
   },
 
   cards: {
@@ -198,14 +198,15 @@ const styles = StyleSheet.create({
 
   value: {
     fontSize: moderateScale(30),
-    fontWeight: "700",
     color: "#222",
     textAlign: "center",
+    fontFamily: "Inter_700Bold",
   },
 
   unit: {
     fontSize: moderateScale(16),
     color: "#888",
+    fontFamily: "Inter_500Medium",
   },
 
   label: {
@@ -214,6 +215,7 @@ const styles = StyleSheet.create({
     color: "#8C8C8C",
     textAlign: "center",
     lineHeight: moderateScale(16),
+    fontFamily: "Inter_400Regular",
   },
 
   modalOverlay: {
@@ -233,10 +235,10 @@ const styles = StyleSheet.create({
 
   modalTitle: {
     fontSize: moderateScale(22),
-    fontWeight: "700",
     color: "#222",
     marginBottom: verticalScale(12),
     textAlign: "center",
+    fontFamily: "Inter_700Bold",
   },
 
   modalText: {
@@ -244,6 +246,7 @@ const styles = StyleSheet.create({
     color: "#666",
     lineHeight: moderateScale(24),
     textAlign: "justify",
+    fontFamily: "Inter_400Regular",
   },
 
   closeButton: {
@@ -256,7 +259,7 @@ const styles = StyleSheet.create({
 
   closeText: {
     color: "#fff",
-    fontWeight: "700",
     fontSize: moderateScale(16),
+    fontFamily: "Inter_700Bold",
   },
 });

@@ -231,13 +231,16 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     borderRadius: moderateScale(24),
     padding: moderateScale(18),
+
     shadowColor: "#000",
     shadowOpacity: 0.08,
     shadowRadius: moderateScale(10),
+
     shadowOffset: {
       width: 0,
       height: 3,
     },
+
     elevation: 4,
   },
 
@@ -250,8 +253,8 @@ const styles = StyleSheet.create({
 
   title: {
     fontSize: moderateScale(22),
-    fontWeight: "700",
     color: "#222",
+    fontFamily: "Inter_700Bold",
   },
 
   statusContainer: {
@@ -268,7 +271,7 @@ const styles = StyleSheet.create({
 
   status: {
     fontSize: moderateScale(14),
-    fontWeight: "600",
+    fontFamily: "Inter_600SemiBold",
   },
 
   content: {
@@ -285,21 +288,13 @@ const styles = StyleSheet.create({
     height: moderateScale(56),
     borderRadius: moderateScale(18),
     backgroundColor: "#EEF3FA",
+
     justifyContent: "center",
     alignItems: "center",
+
     marginRight: scale(14),
   },
 
-  button: {
-    marginTop: verticalScale(18),
-    backgroundColor: "#7FA4D8",
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    width: "100%",
-    paddingVertical: verticalScale(12),
-    borderRadius: moderateScale(12),
-  },
   info: {
     flex: 1,
     marginRight: scale(12),
@@ -307,9 +302,9 @@ const styles = StyleSheet.create({
 
   location: {
     fontSize: moderateScale(17),
-    fontWeight: "700",
     color: "#222",
     marginBottom: verticalScale(6),
+    fontFamily: "Inter_700Bold",
   },
 
   details: {
@@ -325,12 +320,29 @@ const styles = StyleSheet.create({
     marginLeft: scale(4),
     color: "#888",
     fontSize: moderateScale(14),
+    fontFamily: "Inter_400Regular",
+  },
+
+  button: {
+    marginTop: verticalScale(18),
+    backgroundColor: "#7FA4D8",
+
+    flexDirection: "row",
+
+    justifyContent: "center",
+    alignItems: "center",
+
+    width: "100%",
+
+    paddingVertical: verticalScale(12),
+
+    borderRadius: moderateScale(12),
   },
 
   buttonText: {
     color: "#fff",
-    fontWeight: "700",
     marginLeft: scale(6),
     fontSize: moderateScale(15),
+    fontFamily: "Inter_600SemiBold",
   },
 });
