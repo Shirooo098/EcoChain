@@ -1,40 +1,59 @@
-import { View, Text, StyleSheet } from "react-native";
+import { StyleSheet, ScrollView, Platform, Text } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import PointsCard from "../../../components/home/pointsCard";
 
 export default function Reward() {
+  const insets = useSafeAreaInsets();
+
+  const bottomPadding =
+    Platform.OS === "ios"
+      ? insets.bottom
+      : 110;
+
   return (
-    <View style={styles.container}>
+    <LinearGradient
+      colors={["#C8E0EE", "#E7EEF3"]}
+      locations={[0.1, 0.95]}
+      style={styles.container}
+    >
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingBottom: bottomPadding,
+          },
+        ]}
+      >
+       
+        <Text style={styles.title}>Rewards</Text>
 
-      <Text style={styles.title}>
-        Welcome to EcoChain 
-      </Text>
+        {/* Eco Points Card */}
+        <PointsCard showButton={false} />
 
-      <Text style={styles.subtitle}>
-        Reward Screen
-      </Text>
-
-    </View>
+        {/* Add your reward cards below */}
+      </ScrollView>
+    </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
-
-  container:{
-    flex:1,
-    justifyContent:"center",
-    alignItems:"center",
-    backgroundColor:"#fff"
+  container: {
+    flex: 1,
   },
 
-  title:{
-    fontSize:30,
-    fontWeight:"bold",
-    color:"#5FA8D3"
+  content: {
+    paddingTop: 60,
+    gap: 16,
   },
 
-  subtitle:{
-    marginTop:10,
-    fontSize:18,
-    color:"#666"
-  }
-
+  title: {
+    fontSize: 28,
+    fontWeight: "700",
+    color: "#2F5E92",
+    marginHorizontal: 16,
+    marginBottom: 4,
+  },
 });

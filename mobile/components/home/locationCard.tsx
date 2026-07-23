@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     width: "100%",
     paddingVertical: verticalScale(12),
-    borderRadius: moderateScale(22),
+    borderRadius: moderateScale(12),
   },
   info: {
     flex: 1,
