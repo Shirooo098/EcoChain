@@ -1,42 +1,28 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-} from "react-native";
-import {
-  scale,
-  verticalScale,
-  moderateScale,
-} from "react-native-size-matters";
+import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 
 import RewardList from "./rewardList";
 import WalletHistory from "./walletHistory";
 
 export default function RewardGrid() {
-  const [selectedTab, setSelectedTab] = useState<
-    "available" | "history"
-  >("available");
+  const [selectedTab, setSelectedTab] = useState<"available" | "history">(
+    "available"
+  );
 
   return (
     <View style={styles.container}>
       {/* Tabs */}
       <View style={styles.tabs}>
         <TouchableOpacity
-          style={[
-            styles.tab,
-            selectedTab === "available" &&
-              styles.activeTab,
-          ]}
+          style={[styles.tab, selectedTab === "available" && styles.activeTab]}
           activeOpacity={0.8}
           onPress={() => setSelectedTab("available")}
         >
           <Text
             style={[
               styles.tabText,
-              selectedTab === "available" &&
-                styles.activeTabText,
+              selectedTab === "available" && styles.activeTabText,
             ]}
           >
             Available
@@ -44,19 +30,14 @@ export default function RewardGrid() {
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[
-            styles.tab,
-            selectedTab === "history" &&
-              styles.activeTab,
-          ]}
+          style={[styles.tab, selectedTab === "history" && styles.activeTab]}
           activeOpacity={0.8}
           onPress={() => setSelectedTab("history")}
         >
           <Text
             style={[
               styles.tabText,
-              selectedTab === "history" &&
-                styles.activeTabText,
+              selectedTab === "history" && styles.activeTabText,
             ]}
           >
             Wallet History
@@ -65,11 +46,7 @@ export default function RewardGrid() {
       </View>
 
       {/* Content */}
-      {selectedTab === "available" ? (
-        <RewardList />
-      ) : (
-        <WalletHistory />
-      )}
+      {selectedTab === "available" ? <RewardList /> : <WalletHistory />}
     </View>
   );
 }
@@ -92,23 +69,16 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-
     paddingVertical: verticalScale(12),
-
     borderRadius: moderateScale(14),
   },
 
   activeTab: {
     backgroundColor: "#FFFFFF",
-
     shadowColor: "#000",
     shadowOpacity: 0.05,
     shadowRadius: 4,
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-
+    shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
 

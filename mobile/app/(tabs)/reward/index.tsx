@@ -1,3 +1,4 @@
+import React from "react";
 import { StyleSheet, ScrollView, Platform, Text } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,10 +9,7 @@ import RewardGrid from "../../../components/reward/rewardGrid";
 export default function Reward() {
   const insets = useSafeAreaInsets();
 
-  const bottomPadding =
-    Platform.OS === "ios"
-      ? insets.bottom + 20
-      : 80;
+  const bottomPadding = Platform.OS === "ios" ? insets.bottom + 20 : 80;
 
   return (
     <LinearGradient
@@ -23,17 +21,12 @@ export default function Reward() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.content,
-          {
-            paddingBottom: bottomPadding,
-          },
+          { paddingBottom: bottomPadding },
         ]}
       >
         <Text style={styles.title}>Rewards</Text>
 
-        <PointsCard
-          title="Available Balance"
-          showButton={false}
-        />
+        <PointsCard title="Available Balance" showButton={false} />
 
         <RewardGrid />
       </ScrollView>

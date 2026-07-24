@@ -1,62 +1,127 @@
-import React from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-} from "react-native";
-import {
-  scale,
-  verticalScale,
-  moderateScale,
-} from "react-native-size-matters";
+import React, { useState } from "react";
+import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { scale, verticalScale, moderateScale } from "react-native-size-matters";
+import RedeemModal, {
+  RedeemReward,
+  RedemptionResult,
+  generateClaimCode,
+} from "./redeemModal";
+import { usePointsBalance } from "../../hooks/usePointsBalance";
 
-const rewards = [
+const rewards: RedeemReward[] = [
   {
     id: "1",
     title: "5kg Premium\nRice",
-    points: 1200,
+    points: 10,
     icon: "🍚",
-    badge: "",
   },
   {
     id: "2",
     title: "Lucky Me\nPancit Canton (6 pcs)",
-    points: 450,
+    points: 50,
     icon: "🍜",
-    badge: "",
   },
   {
     id: "3",
     title: "555 Tuna\n(6 Cans)",
-    points: 800,
+    points: 10,
     icon: "🥫",
-    badge: "",
   },
   {
     id: "4",
     title: "Argentina Corned\nBeef (3 Cans)",
-    points: 900,
+    points: 40,
     icon: "🥫",
-    badge: "",
   },
   {
     id: "5",
     title: "Surf Powder\n1kg",
-    points: 700,
+    points: 10,
     icon: "🧺",
-    badge: "",
   },
   {
     id: "6",
     title: "Safeguard Soap\n(3 Bars)",
-    points: 450,
+    points: 40,
     icon: "🧼",
-    badge: "",
   },
 ];
 
-export default function RewardList() {
+type RewardListProps = {
+  onRedeemSuccess?: (reward: RedeemReward, newBalance: number) => void;
+};
+
+// Placeholder "API call" — swap the body of this function for a real
+// `POST /redemptions` request once the backend endpoint is ready. The
+// request should return exactly this RedemptionResult shape so nothing
+// else in RewardList or RedeemModal needs to change.
+//
+// TODO(backend): expected request/response once connected:
+//   POST /redemptions  { rewardId: reward.id, userId }
+//   -> 201 RedemptionResult (id + claimCode should be generated server-side
+//      so they can't be spoofed by the client)
+//   The claimCode/qrValue should be verifiable from an admin app, e.g.
+//   GET /redemptions/:claimCode -> RedemptionResult, then
+//   PATCH /redemptions/:claimCode { status: "collected" } on pickup.
+function redeemRewardApi(reward: RedeemReward): Promise<RedemptionResult> {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const id = `RED-${Math.floor(10000 + Math.random() * 90000)}`;
+      const claimCode = generateClaimCode();
+      const now = new Date();
+      const expires = new Date(now);
+      expires.setDate(expires.getDate() + 7); // reward held for 7 days
+
+      resolve({
+        id,
+        claimCode,
+        // For now the QR just encodes the claim code. Once there's a
+        // backend, swap this for a signed payload/URL so an admin app can
+        // verify it wasn't tampered with client-side.
+        qrValue: claimCode,
+        status: "pending_pickup",
+        redeemedAt: now.toISOString(),
+        expiresAt: expires.toISOString(),
+        pickupLocation: "CEMO Facility Redemption Counter",
+        reward: {
+          id: reward.id,
+          title: reward.title,
+          points: reward.points,
+          icon: reward.icon,
+        },
+      });
+    }, 1500);
+  });
+}
+
+export default function RewardList({ onRedeemSuccess }: RewardListProps) {
+  // Shared with PointsCard — both read/write the same placeholder balance.
+  const { balance, spend } = usePointsBalance();
+  const [selectedReward, setSelectedReward] = useState<RedeemReward | null>(
+    null,
+  );
+
+  const handleRedeemPress = (reward: RedeemReward) => {
+    setSelectedReward(reward);
+  };
+
+  // RedeemModal owns confirm -> processing -> success internally now, so
+  // RewardList only needs to know "do the redemption" and "we're done".
+  const handleConfirm = async (
+    reward: RedeemReward,
+  ): Promise<RedemptionResult> => {
+    const response = await redeemRewardApi(reward);
+    spend(reward.points);
+    onRedeemSuccess?.(reward, balance - reward.points);
+    return response;
+  };
+
+  const handleClose = () => {
+    // Clear after the sheet's own close animation has finished, since
+    // onClose fires from onDismiss.
+    setSelectedReward(null);
+  };
+
   return (
     <>
       <View style={styles.header}>
@@ -75,24 +140,11 @@ export default function RewardList() {
       <View style={styles.grid}>
         {rewards.map((item) => (
           <View key={item.id} style={styles.card}>
-            {item.badge ? (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>
-                  {item.badge}
-                </Text>
-              </View>
-            ) : null}
-
             <View style={styles.iconBox}>
-              <Text style={styles.icon}>
-                {item.icon}
-              </Text>
+              <Text style={styles.icon}>{item.icon}</Text>
             </View>
 
-            <Text
-              style={styles.title}
-              numberOfLines={2}
-            >
+            <Text style={styles.title} numberOfLines={2}>
               {item.title}
             </Text>
 
@@ -100,14 +152,28 @@ export default function RewardList() {
               {item.points.toLocaleString()} pts
             </Text>
 
-            <TouchableOpacity style={styles.button}>
-              <Text style={styles.buttonText}>
-                Redeem
-              </Text>
+            <TouchableOpacity
+              style={styles.button}
+              onPress={() => handleRedeemPress(item)}
+              accessibilityRole="button"
+              accessibilityLabel={`Redeem ${item.title.replace(
+                /\n/g,
+                " ",
+              )} for ${item.points} points`}
+            >
+              <Text style={styles.buttonText}>Redeem</Text>
             </TouchableOpacity>
           </View>
         ))}
       </View>
+
+      <RedeemModal
+        visible={selectedReward !== null}
+        reward={selectedReward}
+        currentBalance={balance}
+        onConfirm={handleConfirm}
+        onClose={handleClose}
+      />
     </>
   );
 }
@@ -160,25 +226,6 @@ const styles = StyleSheet.create({
       height: 2,
     },
     elevation: 4,
-  },
-
-  badge: {
-    position: "absolute",
-    right: 12,
-    top: 12,
-
-    backgroundColor: "#E7F6EC",
-
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-
-    borderRadius: 10,
-  },
-
-  badgeText: {
-    color: "#4B9462",
-    fontFamily: "Inter_700Bold",
-    fontSize: moderateScale(10),
   },
 
   iconBox: {
