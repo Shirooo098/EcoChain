@@ -60,3 +60,13 @@ export function validateE164(phone: string): boolean {
   const e164Regex = /^\+[1-9]\d{7,14}$/;
   return e164Regex.test(phone);
 }
+
+/**
+ * Resolves whether a user object has an assigned telephone number and completed SMS verification.
+ * Eliminates ad-hoc type coercion across routing and middleware layers.
+ */
+export function isUserSMSVerified(user?: any): boolean {
+  if (!user || !user.phoneNumber) return false;
+  return user.phoneNumberVerified === true || user.phoneNumberVerified === "true";
+}
+

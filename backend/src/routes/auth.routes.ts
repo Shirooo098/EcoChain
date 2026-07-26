@@ -2,8 +2,8 @@ import { Router, Request, Response, NextFunction } from "express";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "../lib/auth";
 import { requireAuth } from "../middleware/auth.middleware";
-import { normalizePhoneNumber } from "../lib/phone";
-import { otpThrottlingGate } from "../middleware/rate-limit.middleware";
+import { normalizePhoneNumber, isUserSMSVerified } from "../lib/phone";
+import { otpThrottlingGate } from "../middleware/otp-throttling-gate.middleware";
 
 export const authRouter = Router();
 
@@ -51,7 +51,7 @@ authRouter.get("/status/me", requireAuth, (req: Request, res: Response) => {
   res.json({
     authenticated: true,
     user: req.user,
-    smsVerified: !!(req.user?.phoneNumber && req.user?.phoneNumberVerified),
+    smsVerified: isUserSMSVerified(req.user),
     role: req.user?.role || "user",
   });
 });

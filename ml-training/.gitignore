@@ -1,3 +1,6 @@
-/EcoChain-1*
+/EcoChain-*
 /.venv*
 .env
+*.pt
+/training/
+/notebooks/*.pt

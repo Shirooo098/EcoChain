@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { auth } from "../lib/auth";
+import { isUserSMSVerified } from "../lib/phone";
 
 // Extend Express Request interface to carry Better-Auth session and user objects
 declare global {
@@ -52,11 +53,7 @@ export const requireVerifiedSMS = (req: Request, res: Response, next: NextFuncti
     return;
   }
 
-  // Check if phone number exists and has completed SMS OTP verification
-  const isVerified = req.user.phoneNumberVerified === true || req.user.phoneNumberVerified === "true";
-  const hasPhone = !!req.user.phoneNumber;
-
-  if (!hasPhone || !isVerified) {
+  if (!isUserSMSVerified(req.user)) {
     res.status(403).json({
       error: "Phone Verification Required",
       message: "You must register a unique telephone number and complete SMS OTP verification before logging in or accessing this resource.",
