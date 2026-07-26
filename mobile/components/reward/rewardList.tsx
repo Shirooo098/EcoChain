@@ -48,7 +48,10 @@ const rewards: RedeemReward[] = [
 ];
 
 type RewardListProps = {
-  onRedeemSuccess?: (reward: RedeemReward, newBalance: number) => void;
+  history: RedemptionResult[];
+  setHistory: React.Dispatch<
+    React.SetStateAction<RedemptionResult[]>
+  >;
 };
 
 // Placeholder "API call" — swap the body of this function for a real
@@ -70,7 +73,7 @@ function redeemRewardApi(reward: RedeemReward): Promise<RedemptionResult> {
       const claimCode = generateClaimCode();
       const now = new Date();
       const expires = new Date(now);
-      expires.setDate(expires.getDate() + 7); // reward held for 7 days
+      expires.setDate(expires.getDate() + 3); // reward held for 7 days
 
       resolve({
         id,
@@ -94,7 +97,10 @@ function redeemRewardApi(reward: RedeemReward): Promise<RedemptionResult> {
   });
 }
 
-export default function RewardList({ onRedeemSuccess }: RewardListProps) {
+export default function RewardList({
+  history,
+  setHistory,
+}: RewardListProps) {
   // Shared with PointsCard — both read/write the same placeholder balance.
   const { balance, spend } = usePointsBalance();
   const [selectedReward, setSelectedReward] = useState<RedeemReward | null>(
@@ -112,7 +118,7 @@ export default function RewardList({ onRedeemSuccess }: RewardListProps) {
   ): Promise<RedemptionResult> => {
     const response = await redeemRewardApi(reward);
     spend(reward.points);
-    onRedeemSuccess?.(reward, balance - reward.points);
+    setHistory((prev) => [response, ...prev]);
     return response;
   };
 

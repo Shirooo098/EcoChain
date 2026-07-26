@@ -14,12 +14,9 @@ import {
   Dimensions,
   ActivityIndicator,
 } from "react-native";
+
 import { SafeAreaView } from "react-native-safe-area-context";
-import {
-  scale,
-  verticalScale,
-  moderateScale,
-} from "react-native-size-matters";
+import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import {
   BottomSheetModal,
   BottomSheetBackdrop,
@@ -120,6 +117,7 @@ function formatTimestamp(iso: string): string {
   });
 }
 
+
 type Stage = "confirm" | "processing" | "success";
 
 type RedeemModalProps = {
@@ -196,7 +194,7 @@ export default function RedeemModal({
         pressBehavior={stage === "processing" ? "none" : "close"}
       />
     ),
-    [stage]
+    [stage],
   );
 
   const handleConfirmPress = useCallback(async () => {
@@ -209,7 +207,7 @@ export default function RedeemModal({
       const response = await onConfirm(reward);
       setResult(response);
       setStage("success");
-    } catch (err) {
+    } catch  {
       setError("Something went wrong. Please try again.");
       setStage("confirm");
     }
@@ -228,7 +226,7 @@ export default function RedeemModal({
   // therefore the ScrollView inside it) a guaranteed, known height instead
   // of a computed one. Only the success stage needs this since it's the
   // one stage tall enough to reliably overflow.
-  const successSnapPoints = useMemo(() => ["90%"], []);
+  const successSnapPoints = useMemo(() => ["80%"], []);
 
   if (!reward) return null;
 
@@ -249,14 +247,14 @@ export default function RedeemModal({
       ref={sheetRef}
       index={0}
       {...sheetSizingProps}
-      // Prevent dismissing mid-redemption; allow it on confirm/success.
       enablePanDownToClose={stage !== "processing"}
+      enableContentPanningGesture={false}
+      enableHandlePanningGesture={true}
       onDismiss={handleDismiss}
       backdropComponent={renderBackdrop}
       handleComponent={stage === "processing" ? () => null : undefined}
       handleIndicatorStyle={styles.handleIndicator}
       backgroundStyle={styles.sheetBackground}
-      accessibilityLabel={`Redeem ${cleanTitle} for ${reward.points} points`}
     >
       {stage === "confirm" && (
         <ConfirmStage
@@ -383,7 +381,7 @@ function ConfirmStage({
               ]}
               maxFontSizeMultiplier={1.5}
             >
-              Balance after redemption
+              Remaining Points
             </Text>
             <Text
               style={[
@@ -490,101 +488,80 @@ function SuccessStage({
 }) {
   return (
     <BottomSheetScrollView
-      contentContainerStyle={styles.successScrollContent}
-      showsVerticalScrollIndicator={false}
+      style={{ flex: 1 }}
+      contentContainerStyle={{
+        paddingBottom: 50,
+      }}
+      showsVerticalScrollIndicator={true}
+      persistentScrollbar={true}
+      nestedScrollEnabled
     >
       <View style={styles.successHeader}>
         <View style={styles.decorCircle} />
+
         <View style={styles.successIconBox}>
           <Text style={styles.successIcon}>✓</Text>
         </View>
-        <Text style={styles.successEyebrow} maxFontSizeMultiplier={1.3}>
-          REWARD REDEEMED
-        </Text>
-        <Text style={styles.successHeading} maxFontSizeMultiplier={1.3}>
-          Ready for pickup
-        </Text>
+
+        <Text style={styles.successEyebrow}>REWARD REDEEMED</Text>
+
+        <Text style={styles.successHeading}>Ready for pickup</Text>
       </View>
 
-      <SafeAreaView edges={["bottom"]} style={styles.successBody}>
+      <View style={styles.successBody}>
         <View style={styles.rewardRow}>
           <View style={styles.rewardIconBox}>
             <Text style={styles.rewardIcon}>{reward.icon}</Text>
           </View>
+
           <View style={{ flex: 1 }}>
-            <Text
-              style={styles.successRewardTitle}
-              maxFontSizeMultiplier={1.4}
-              numberOfLines={2}
-            >
+            <Text style={styles.successRewardTitle} numberOfLines={2}>
               {cleanTitle}
             </Text>
-            <Text
-              style={styles.successRewardSubtitle}
-              maxFontSizeMultiplier={1.6}
-            >
+
+            <Text style={styles.successRewardSubtitle}>
               Redeemed for {reward.points.toLocaleString()} pts
             </Text>
           </View>
+
           <View style={styles.statusPill}>
-            <Text style={styles.statusPillText} maxFontSizeMultiplier={1.4}>
-              Pending pickup
-            </Text>
+            <Text style={styles.statusPillText}>Pending pickup</Text>
           </View>
         </View>
 
-        {/* Digital receipt / claim card — this is what a staff member scans
-            or reads off to release the item. `qrValue` is whatever the
-            backend issues (right now just the claim code; later this can
-            become a signed URL without touching this UI). */}
         <View style={styles.qrCard}>
-          <View style={styles.qrBox} pointerEvents="none">
+          <View style={styles.qrBox}>
             <QRCode
               value={result?.qrValue ?? result?.claimCode ?? reward.id}
               size={moderateScale(150)}
-              color="#1D1D1D"
-              backgroundColor="#FFFFFF"
             />
           </View>
 
-          <Text style={styles.claimCodeLabel} maxFontSizeMultiplier={1.4}>
-            CLAIM CODE
-          </Text>
-          <Text
-            style={styles.claimCode}
-            maxFontSizeMultiplier={1.2}
-            selectable
-          >
-            {result?.claimCode ?? "——————"}
-          </Text>
+          <Text style={styles.claimCodeLabel}>CLAIM CODE</Text>
 
-          <Text style={styles.qrHint} maxFontSizeMultiplier={1.6}>
-            Show this QR code — or read out the code above — at the
-            redemption counter to collect your item.
+          <Text style={styles.claimCode}>{result?.claimCode ?? "------"}</Text>
+
+          <Text style={styles.qrHint}>
+            Show this QR code—or provide the claim code—to the redemption
+            counter to claim your reward.
           </Text>
         </View>
 
         <View style={styles.receiptBox}>
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel} maxFontSizeMultiplier={1.5}>
-              Redemption ID
-            </Text>
-            <Text
-              style={styles.summaryValue}
-              maxFontSizeMultiplier={1.5}
-              selectable
-            >
-              {result?.id ?? "—"}
+            <Text style={styles.summaryLabel}>Redemption ID</Text>
+
+            <Text style={styles.summaryValue} selectable>
+              {result?.id ?? "-"}
             </Text>
           </View>
 
           <View style={styles.divider} />
 
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel} maxFontSizeMultiplier={1.5}>
-              Redeemed
-            </Text>
-            <Text style={styles.summaryValue} maxFontSizeMultiplier={1.5}>
+            <Text style={styles.summaryLabel}>Redeemed</Text>
+
+            <Text style={styles.summaryValue}>
               {result?.redeemedAt
                 ? formatTimestamp(result.redeemedAt)
                 : "Just now"}
@@ -594,11 +571,11 @@ function SuccessStage({
           {result?.expiresAt && (
             <>
               <View style={styles.divider} />
+
               <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel} maxFontSizeMultiplier={1.5}>
-                  Pickup by
-                </Text>
-                <Text style={styles.summaryValue} maxFontSizeMultiplier={1.5}>
+                <Text style={styles.summaryLabel}>Pickup by</Text>
+
+                <Text style={styles.summaryValue}>
                   {formatTimestamp(result.expiresAt)}
                 </Text>
               </View>
@@ -608,17 +585,20 @@ function SuccessStage({
           {result?.pickupLocation && (
             <>
               <View style={styles.divider} />
+
               <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel} maxFontSizeMultiplier={1.5}>
-                  Pickup location
-                </Text>
-                <Text
-                  style={styles.summaryValue}
-                  maxFontSizeMultiplier={1.5}
-                  numberOfLines={2}
-                >
-                  {result.pickupLocation}
-                </Text>
+                <Text style={styles.summaryLabel}>Pickup location</Text>
+
+                <View style={styles.summaryValueContainer}>
+                  <Text
+                    style={styles.summaryValue}
+                    numberOfLines={2}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.9}
+                  >
+                    {result.pickupLocation}
+                  </Text>
+                </View>
               </View>
             </>
           )}
@@ -626,23 +606,17 @@ function SuccessStage({
 
         <View style={styles.infoBanner}>
           <Text style={styles.infoIcon}>ℹ️</Text>
-          <Text style={styles.infoText} maxFontSizeMultiplier={1.6}>
-            This receipt is also saved to Wallet History, so you can find
-            your claim code again even if you close this screen.
+
+          <Text style={styles.infoText}>
+            This receipt is also saved to Wallet History so you can access your
+            claim code anytime.
           </Text>
         </View>
 
-        <TouchableOpacity
-          onPress={onDone}
-          style={styles.doneBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Done"
-        >
-          <Text style={styles.doneText} maxFontSizeMultiplier={1.4}>
-            Done
-          </Text>
+        <TouchableOpacity style={styles.doneBtn} onPress={onDone}>
+          <Text style={styles.doneText}>Done</Text>
         </TouchableOpacity>
-      </SafeAreaView>
+      </View>
     </BottomSheetScrollView>
   );
 }
@@ -751,7 +725,6 @@ const styles = StyleSheet.create({
 
   summaryRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
     paddingVertical: verticalScale(12),
     paddingHorizontal: scale(14),
@@ -773,27 +746,35 @@ const styles = StyleSheet.create({
   },
 
   summaryLabel: {
+    width: scale(110),
     fontSize: moderateScale(13.5),
     fontFamily: "Inter_400Regular",
     color: "#8E9892",
   },
 
   summaryValue: {
+    flex: 1,
     fontSize: moderateScale(14.5),
     fontFamily: "Inter_700Bold",
     color: "#1D1D1D",
+    textAlign: "right",
+    flexShrink: 1,
   },
 
   summaryLabelHighlight: {
+    flex: 1,
     fontSize: moderateScale(13.5),
     fontFamily: "Inter_700Bold",
     color: "#2F7A4C",
+    marginRight: scale(8),
   },
 
   summaryValueHighlight: {
+    flexShrink: 0,
     fontSize: moderateScale(14.5),
     fontFamily: "Inter_700Bold",
     color: "#2F7A4C",
+    textAlign: "right",
   },
 
   textDanger: {
@@ -889,7 +870,7 @@ const styles = StyleSheet.create({
   // Success stage -------------------------------------------------------------
 
   successHeader: {
-    backgroundColor: "#45A16C",
+    backgroundColor: "#6EA4D7",
     alignItems: "center",
     paddingTop: verticalScale(18),
     paddingBottom: verticalScale(28),
@@ -940,7 +921,6 @@ const styles = StyleSheet.create({
   },
 
   successScrollContent: {
-    flexGrow: 1,
     paddingBottom: verticalScale(12),
   },
 
@@ -1048,5 +1028,11 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(16),
     fontFamily: "Inter_700Bold",
     color: "#FFF",
+  },
+
+  summaryValueContainer: {
+    flex: 1,
+    alignItems: "flex-end",
+    marginLeft: scale(12),
   },
 });
