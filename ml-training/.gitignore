@@ -1,3 +1,4 @@
-/EcoChain-1*
+/EcoChain*
 /.venv*
 .env
+/training*
