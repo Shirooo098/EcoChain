@@ -3,9 +3,9 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   Linking,
   AppState,
+  Pressable,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
@@ -130,20 +130,18 @@ export default function LocationCard() {
   };
 
   const distanceLabel = locationError
-    ? "Distance unavailable"
+    ? "--"
     : distanceKm === null
-    ? "Locating..."
-    : distanceKm < 1
-    ? `${Math.round(distanceKm * 1000)} m away`
-    : `${distanceKm.toFixed(1)} km away`;
+      ? "Locating..."
+      : distanceKm < 1
+        ? `${Math.round(distanceKm * 1000)} m`
+        : `${distanceKm.toFixed(1)} km`;
 
   return (
     <View style={styles.card}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>Nearest Drop-off</Text>
-
-        <View style={styles.statusContainer}>
+        <View style={styles.headerLeft}>
           <View
             style={[
               styles.statusDot,
@@ -153,16 +151,7 @@ export default function LocationCard() {
             ]}
           />
 
-          <Text
-            style={[
-              styles.status,
-              {
-                color: isOpen ? "#64C27B" : "#EF4444",
-              },
-            ]}
-          >
-            {isOpen ? "Open now" : "Closed"}
-          </Text>
+          <Text style={styles.title}>Nearest Drop-off</Text>
         </View>
       </View>
 
@@ -172,7 +161,7 @@ export default function LocationCard() {
           <View style={styles.iconContainer}>
             <Ionicons
               name="location-outline"
-              size={moderateScale(28)}
+              size={moderateScale(24)}
               color="#7FA4D8"
             />
           </View>
@@ -189,8 +178,12 @@ export default function LocationCard() {
                   size={moderateScale(14)}
                   color="#999"
                 />
-                <Text style={styles.detailText}>{distanceLabel}</Text>
+                <Text style={styles.detailText} numberOfLines={1}>
+                  {distanceLabel}
+                </Text>
               </View>
+
+              <Text style={styles.separator}>•</Text>
 
               <View style={styles.detailItem}>
                 <Ionicons
@@ -198,27 +191,40 @@ export default function LocationCard() {
                   size={moderateScale(14)}
                   color="#999"
                 />
-                <Text style={styles.detailText}>
-                  {isOpen ? "Closes 5:00 PM" : "Opens 8:00 AM"}
+                <Text style={styles.detailText} numberOfLines={1}>
+                  8:00 AM – 5:00 PM
                 </Text>
               </View>
             </View>
           </View>
         </View>
 
-        <TouchableOpacity
-          style={styles.button}
-          activeOpacity={0.8}
-          onPress={openDirections}
-        >
-          <Ionicons
-            name="paper-plane-outline"
-            size={moderateScale(16)}
-            color="#fff"
-          />
+        <Pressable
+  onPress={openDirections}
+  style={({ pressed }) => [
+    styles.button,
+    pressed && styles.buttonPressed,
+  ]}
+>
+  {({ pressed }) => (
+    <>
+      <Text
+        style={[
+          styles.buttonText,
+          pressed && { color: "#FFFFFF" },
+        ]}
+      >
+        Get directions
+      </Text>
 
-          <Text style={styles.buttonText}>Directions</Text>
-        </TouchableOpacity>
+      <Ionicons
+        name="chevron-forward"
+        size={moderateScale(20)}
+        color={pressed ? "#FFFFFF" : "#6EA4D7"}
+      />
+    </>
+  )}
+</Pressable>
       </View>
     </View>
   );
@@ -227,32 +233,40 @@ export default function LocationCard() {
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: scale(16),
-    marginTop: verticalScale(18),
+    marginTop: verticalScale(12),
+
     backgroundColor: "#fff",
-    borderRadius: moderateScale(24),
-    padding: moderateScale(18),
+
+    borderRadius: moderateScale(12),
+
+    paddingHorizontal: moderateScale(16),
+    paddingVertical: moderateScale(14),
+    paddingBottom: 0,
 
     shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: moderateScale(10),
+    shadowOpacity: 0.06,
+    shadowRadius: moderateScale(8),
 
     shadowOffset: {
       width: 0,
-      height: 3,
+      height: 2,
     },
 
-    elevation: 4,
+    elevation: 3,
   },
 
   header: {
+    marginBottom: verticalScale(4),
+  },
+
+  headerLeft: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: verticalScale(16),
   },
 
   title: {
-    fontSize: moderateScale(22),
+    marginLeft: scale(8),
+    fontSize: moderateScale(18),
     color: "#222",
     fontFamily: "Inter_700Bold",
   },
@@ -280,14 +294,14 @@ const styles = StyleSheet.create({
 
   topContent: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
   },
 
   iconContainer: {
-    width: moderateScale(56),
-    height: moderateScale(56),
-    borderRadius: moderateScale(18),
-    backgroundColor: "#EEF3FA",
+    width: moderateScale(52),
+    height: moderateScale(52),
+    borderRadius: moderateScale(12),
+    backgroundColor: "#EAF3FF",
 
     justifyContent: "center",
     alignItems: "center",
@@ -300,49 +314,69 @@ const styles = StyleSheet.create({
     marginRight: scale(12),
   },
 
-  location: {
-    fontSize: moderateScale(17),
-    color: "#222",
-    marginBottom: verticalScale(6),
-    fontFamily: "Inter_700Bold",
-  },
+location: {
+  fontSize: moderateScale(16),
+  color: "#222",
+  fontFamily: "Inter_700Bold",
+  lineHeight: moderateScale(22),
+  marginBottom: verticalScale(6),
+},
 
   details: {
-    rowGap: verticalScale(4),
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: verticalScale(4),
   },
 
   detailItem: {
     flexDirection: "row",
     alignItems: "center",
+    flexShrink: 1,
   },
 
-  detailText: {
-    marginLeft: scale(4),
-    color: "#888",
-    fontSize: moderateScale(14),
-    fontFamily: "Inter_400Regular",
+  separator: {
+    marginHorizontal: scale(8),
+    color: "#C0C4CC",
+    fontSize: moderateScale(12),
   },
 
-  button: {
-    marginTop: verticalScale(18),
-    backgroundColor: "#7FA4D8",
+detailText: {
+  marginLeft: scale(4),
+  color: "#7A7A7A",
+  fontSize: moderateScale(12),
+  fontFamily: "Inter_500Medium",
+},
 
-    flexDirection: "row",
+button: {
+  marginTop: verticalScale(6),
 
-    justifyContent: "center",
-    alignItems: "center",
+  marginHorizontal: -moderateScale(16),
+  marginBottom: -moderateScale(4), // if your card has bottom padding
 
-    width: "100%",
+  paddingHorizontal: moderateScale(16),
+  paddingVertical: verticalScale(10),
 
-    paddingVertical: verticalScale(12),
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
 
-    borderRadius: moderateScale(12),
-  },
+  borderTopWidth: 1,
+  borderTopColor: "#E6F4EC",
 
-  buttonText: {
-    color: "#fff",
-    marginLeft: scale(6),
-    fontSize: moderateScale(15),
-    fontFamily: "Inter_600SemiBold",
-  },
+  borderBottomLeftRadius: moderateScale(16),
+  borderBottomRightRadius: moderateScale(16),
+
+  backgroundColor: "#FFF",
+},
+
+buttonText: {
+  color: "#6EA4D7",
+  fontSize: moderateScale(14),
+  fontFamily: "Inter_600SemiBold",
+},
+
+buttonPressed: {
+  backgroundColor: "#6EA4D7",
+},
 });

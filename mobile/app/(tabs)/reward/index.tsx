@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
 
   content: {
     paddingTop: 40,
-    gap: 16,
+    gap: 5,
   },
 
   title: {

@@ -42,7 +42,7 @@ export default function RecentTransaction() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Recent transactions</Text>
+        <Text style={styles.title}>Deposit transactions</Text>
 
         <TouchableOpacity onPress={handleViewAll}>
           <Text style={styles.viewAll}>View all</Text>
@@ -61,7 +61,7 @@ export default function RecentTransaction() {
               <Ionicons
                 name="location-outline"
                 size={moderateScale(20)}
-                color="#555"
+                color="#6c71bb"
               />
             </View>
 
@@ -161,12 +161,12 @@ const styles = StyleSheet.create({
 
     borderRadius: moderateScale(16),
 
-    backgroundColor: "#EEF3FA",
+   
 
     justifyContent: "center",
     alignItems: "center",
 
-    marginRight: scale(12),
+    
   },
 
   textContainer: {

@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   Modal,
+  Pressable,
+  Animated,
 } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import {
@@ -13,134 +15,187 @@ import {
   moderateScale,
 } from "react-native-size-matters";
 
-export default function ImpactCard() {
-  const [modalVisible, setModalVisible] = useState(false);
-  const [modalTitle, setModalTitle] = useState("");
-  const [modalDescription, setModalDescription] = useState("");
+type ImpactStat = {
+  value: number;
+  unit?: string;
+};
+
+type ImpactCardProps = {
+  carbonReducedKg?: number;
+  wasteDivertedKg?: number;
+  materialsRecycled?: number;
+};
+
+type ModalContent = {
+  title: string;
+  description: string;
+};
+
+function StatCard({
+  iconBg,
+  icon,
+  value,
+  unit,
+  label,
+  onPress,
+  accessibilityLabel,
+}: {
+  iconBg: string;
+  icon: React.ReactNode;
+  value: string | number;
+  unit?: string;
+  label: string;
+  onPress: () => void;
+  accessibilityLabel: string;
+}) {
+  // subtle press-scale feedback instead of the default opacity flash only
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+
+  const animateTo = (toValue: number) => {
+    Animated.spring(scaleAnim, {
+      toValue,
+      speed: 40,
+      bounciness: 6,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  return (
+    <Pressable
+      onPress={onPress}
+      onPressIn={() => animateTo(0.95)}
+      onPressOut={() => animateTo(1)}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint="Opens more information about this stat"
+    >
+      <Animated.View style={[styles.card, { transform: [{ scale: scaleAnim }] }]}>
+        <View style={[styles.iconCircle, { backgroundColor: iconBg }]}>
+          {icon}
+        </View>
+
+        <Text style={styles.value}>
+          {value}
+          {unit ? <Text style={styles.unit}> {unit}</Text> : null}
+        </Text>
+
+        <Text style={styles.label}>{label}</Text>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+export default function ImpactCard({
+  carbonReducedKg = 4.2,
+  wasteDivertedKg = 18.6,
+  materialsRecycled = 127,
+}: ImpactCardProps) {
+  const [modalContent, setModalContent] = useState<ModalContent | null>(null);
 
   const openModal = (title: string, description: string) => {
-    setModalTitle(title);
-    setModalDescription(description);
-    setModalVisible(true);
+    setModalContent({ title, description });
   };
+
+  const closeModal = () => setModalContent(null);
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Your Impact</Text>
 
       <View style={styles.cards}>
-        {/* Carbon Footprint */}
-        <TouchableOpacity
-          activeOpacity={0.8}
-          style={styles.card}
+        <StatCard
+          iconBg="#EDF3FB"
+          icon={
+            <Ionicons
+              name="cloud-outline"
+              size={moderateScale(26)}
+              color="#7A9CC6"
+            />
+          }
+          value={carbonReducedKg}
+          unit="kg"
+          label={"Carbon Footprint\nReduced"}
+          accessibilityLabel={`Carbon footprint reduced: ${carbonReducedKg} kilograms`}
           onPress={() =>
             openModal(
               "Carbon Footprint Reduced",
               "This shows the estimated amount of greenhouse gas emissions prevented through your recycling activities. Recycling PET bottles, HDPE bottles, aluminum cans, tin cans, paper cups, plastic cups, and cardboard requires less energy than producing new materials, helping reduce your carbon footprint."
             )
           }
-        >
-          <View
-            style={[styles.iconCircle, { backgroundColor: "#EDF3FB" }]}
-          >
-            <Ionicons
-              name="cloud-outline"
+        />
+
+        <StatCard
+          iconBg="#FFF3E8"
+          icon={
+            <MaterialCommunityIcons
+              name="trash-can-outline"
               size={moderateScale(26)}
-              color="#7A9CC6"
+              color="#E38B2C"
             />
-          </View>
-
-          <Text style={styles.value}>
-            4.2 <Text style={styles.unit}>kg</Text>
-          </Text>
-
-          <Text style={styles.label}>
-            Carbon Footprint{"\n"}Reduced
-          </Text>
-        </TouchableOpacity>
-
-        {/* Waste Diverted */}
-        <TouchableOpacity
-          activeOpacity={0.8}
-          style={styles.card}
+          }
+          value={wasteDivertedKg}
+          unit="kg"
+          label={"Waste Diverted\nfrom Landfill"}
+          accessibilityLabel={`Waste diverted from landfill: ${wasteDivertedKg} kilograms`}
           onPress={() =>
             openModal(
               "Waste Diverted from Landfill",
               "This represents the total amount of recyclable waste you prevented from ending up in landfills. Every accepted recyclable material deposited through EcoChain contributes to cleaner communities and reduces landfill waste."
             )
           }
-        >
-          <View
-            style={[styles.iconCircle, { backgroundColor: "#FFF3E8" }]}
-          >
+        />
+
+        <StatCard
+          iconBg="#EEF8EF"
+          icon={
             <MaterialCommunityIcons
-              name="trash-can-outline"
+              name="recycle"
               size={moderateScale(26)}
-              color="#E38B2C"
+              color="#4CAF50"
             />
-          </View>
-
-          <Text style={styles.value}>
-            18.6 <Text style={styles.unit}>kg</Text>
-          </Text>
-
-          <Text style={styles.label}>
-            Waste Diverted{"\n"}from Landfill
-          </Text>
-        </TouchableOpacity>
-
-        {/* Materials Recycled */}
-        <TouchableOpacity
-          activeOpacity={0.8}
-          style={styles.card}
+          }
+          value={materialsRecycled}
+          label={"Materials\nRecycled"}
+          accessibilityLabel={`Materials recycled: ${materialsRecycled}`}
           onPress={() =>
             openModal(
               "Materials Recycled",
               "This is the total number of recyclable materials you have successfully deposited through EcoChain, including PET bottles, HDPE bottles, aluminum cans, tin cans, paper cups, plastic cups, and cardboard."
             )
           }
-        >
-          <View
-            style={[styles.iconCircle, { backgroundColor: "#EEF8EF" }]}
-          >
-            <MaterialCommunityIcons
-              name="recycle"
-              size={moderateScale(26)}
-              color="#4CAF50"
-            />
-          </View>
-
-          <Text style={styles.value}>127</Text>
-
-          <Text style={styles.label}>
-            Materials{"\n"}Recycled
-          </Text>
-        </TouchableOpacity>
+        />
       </View>
 
-      {/* Modal */}
       <Modal
-        visible={modalVisible}
+        visible={modalContent !== null}
         transparent
         animationType="fade"
-        onRequestClose={() => setModalVisible(false)}
+        accessibilityViewIsModal
+        onRequestClose={closeModal}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>{modalTitle}</Text>
-
-            <Text style={styles.modalText}>
-              {modalDescription}
-            </Text>
-
+        {/* Tapping the dimmed backdrop dismisses the modal */}
+        <Pressable style={styles.modalOverlay} onPress={closeModal}>
+          {/* Stop propagation so tapping the card itself doesn't close it */}
+          <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
             <TouchableOpacity
-              style={styles.closeButton}
-              onPress={() => setModalVisible(false)}
+              style={styles.modalCloseIcon}
+              onPress={closeModal}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
+              <Ionicons name="close" size={moderateScale(22)} color="#999" />
+            </TouchableOpacity>
+
+            <Text style={styles.modalTitle}>{modalContent?.title}</Text>
+
+            <Text style={styles.modalText}>{modalContent?.description}</Text>
+
+            <TouchableOpacity style={styles.closeButton} onPress={closeModal}>
               <Text style={styles.closeText}>Got it</Text>
             </TouchableOpacity>
-          </View>
-        </View>
+          </Pressable>
+        </Pressable>
       </Modal>
     </View>
   );
@@ -160,35 +215,37 @@ const styles = StyleSheet.create({
 
   cards: {
     flexDirection: "row",
-    justifyContent: "space-between",
+     justifyContent: "center", // Center the group of cards
+  alignItems: "center",
   },
 
-  card: {
-    width: "31%",
-    backgroundColor: "#fff",
-    borderRadius: moderateScale(22),
+card: {
+  width: scale(104),
+  marginHorizontal: scale(5), // 10px gap between cards
+  backgroundColor: "#fff",
+  borderRadius: moderateScale(12),
+  borderWidth: 1,
+  borderColor: "#F1F1F1",
 
-    paddingVertical: verticalScale(18),
-    paddingHorizontal: scale(6),
+  paddingVertical: verticalScale(18),
+  paddingHorizontal: scale(6),
 
-    alignItems: "center",
+  alignItems: "center",
 
-    shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: moderateScale(8),
-
-    shadowOffset: {
-      width: 0,
-      height: 3,
-    },
-
-    elevation: 4,
+  shadowColor: "#000",
+  shadowOpacity: 0.06,
+  shadowRadius: moderateScale(10),
+  shadowOffset: {
+    width: 0,
+    height: 4,
   },
+  elevation: 3,
+},
 
   iconCircle: {
-    width: moderateScale(54),
-    height: moderateScale(54),
-    borderRadius: moderateScale(27),
+    width: moderateScale(56),
+    height: moderateScale(56),
+    borderRadius: moderateScale(28),
 
     justifyContent: "center",
     alignItems: "center",
@@ -197,15 +254,15 @@ const styles = StyleSheet.create({
   },
 
   value: {
-    fontSize: moderateScale(30),
+    fontSize: moderateScale(22),
     color: "#222",
     textAlign: "center",
     fontFamily: "Inter_700Bold",
   },
 
   unit: {
-    fontSize: moderateScale(16),
-    color: "#888",
+    fontSize: moderateScale(15),
+    color: "#8C8C8C",
     fontFamily: "Inter_500Medium",
   },
 
@@ -233,10 +290,18 @@ const styles = StyleSheet.create({
     padding: moderateScale(24),
   },
 
+  modalCloseIcon: {
+    position: "absolute",
+    top: moderateScale(16),
+    right: moderateScale(16),
+    zIndex: 1,
+  },
+
   modalTitle: {
     fontSize: moderateScale(22),
     color: "#222",
     marginBottom: verticalScale(12),
+    marginTop: verticalScale(6),
     textAlign: "center",
     fontFamily: "Inter_700Bold",
   },
@@ -245,7 +310,7 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(16),
     color: "#666",
     lineHeight: moderateScale(24),
-    textAlign: "justify",
+    textAlign: "left",
     fontFamily: "Inter_400Regular",
   },
 

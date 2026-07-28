@@ -1,48 +1,23 @@
-import React, { useState } from "react";
+
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
-  Image,
   Dimensions,
-  Modal,
-  ScrollView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
+import { BlurView } from "expo-blur";
 
 const { width } = Dimensions.get("window");
 
 const isSmallScreen = width < 360;
 
 export default function Header() {
-  const [modalVisible, setModalVisible] = useState(false);
-
-  const [modalData, setModalData] = useState({
-    title: "",
-    description: "",
-    role: "",
-    logo: null as any,
-  });
-
-  const openModal = (
-    title: string,
-    description: string,
-    role: string,
-    logo: any,
-  ) => {
-    setModalData({
-      title,
-      description,
-      role,
-      logo,
-    });
-
-    setModalVisible(true);
-  };
 
   return (
+    
     <View style={styles.container}>
       {/* Left Side */}
       <View style={styles.leftContainer}>
@@ -65,7 +40,7 @@ export default function Header() {
       {/* Right Side */}
       <View style={styles.rightContainer}>
         {/* Marikina Logo */}
-        <TouchableOpacity
+        {/* <TouchableOpacity
           activeOpacity={0.8}
           style={styles.logoContainer}
           onPress={() =>
@@ -82,10 +57,10 @@ export default function Header() {
             style={styles.marikinaLogo}
             resizeMode="contain"
           />
-        </TouchableOpacity>
+        </TouchableOpacity> */}
 
         {/* CEMO Logo */}
-        <TouchableOpacity
+        {/* <TouchableOpacity
           activeOpacity={0.8}
           style={styles.logoContainer}
           onPress={() =>
@@ -102,7 +77,7 @@ export default function Header() {
             style={styles.cemoLogo}
             resizeMode="contain"
           />
-        </TouchableOpacity>
+        </TouchableOpacity> */}
 
         {/* Notification */}
         <TouchableOpacity style={styles.notificationButton}>
@@ -115,52 +90,6 @@ export default function Header() {
           <View style={styles.redDot} />
         </TouchableOpacity>
       </View>
-      <Modal
-        visible={modalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <TouchableOpacity
-              style={styles.closeIconButton}
-              onPress={() => setModalVisible(false)}
-            >
-              <Ionicons name="close" size={moderateScale(26)} color="#666" />
-            </TouchableOpacity>
-
-            <ScrollView showsVerticalScrollIndicator={true} bounces={false}>
-              <Image
-                source={modalData.logo}
-                style={styles.modalLogo}
-                resizeMode="contain"
-              />
-
-              <Text style={styles.modalTitle}>{modalData.title}</Text>
-
-              <Text style={styles.sectionTitle}>About</Text>
-
-              <Text style={styles.modalText}>{modalData.description}</Text>
-
-              <View style={styles.divider} />
-
-              <Text style={styles.sectionTitle}>Role in EcoChain</Text>
-
-              <Text style={styles.modalText}>{modalData.role}</Text>
-
-              {/* <TouchableOpacity
-      style={styles.closeButton}
-      onPress={() => setModalVisible(false)}
-    >
-      <Text style={styles.closeText}>
-        Got it
-      </Text>
-    </TouchableOpacity> */}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }
@@ -168,8 +97,8 @@ export default function Header() {
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: isSmallScreen ? scale(14) : scale(20),
-    paddingTop: verticalScale(50),
-    paddingBottom: verticalScale(18),
+    paddingTop: verticalScale(40),
+    paddingBottom: verticalScale(10),
 
     flexDirection: "row",
     justifyContent: "space-between",
@@ -179,26 +108,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: moderateScale(18),
   },
 
-  modalLogo: {
-    width: moderateScale(80),
-    height: moderateScale(80),
-    alignSelf: "center",
-    marginBottom: verticalScale(14),
-  },
-
-  sectionTitle: {
-    fontSize: moderateScale(16),
-    color: "#6FA8DC",
-    fontFamily: "Inter_700Bold",
-    marginTop: verticalScale(10),
-    marginBottom: verticalScale(6),
-  },
-
-  divider: {
-    height: 1,
-    backgroundColor: "#E5E7EB",
-    marginVertical: verticalScale(16),
-  },
+  
 
   leftContainer: {
     flexDirection: "row",
@@ -227,13 +137,13 @@ const styles = StyleSheet.create({
 
   welcome: {
     fontSize: moderateScale(isSmallScreen ? 12 : 14),
-    color: "#6B7280",
+    color: "#eee7e7",
     fontFamily: "Inter_500Medium",
   },
 
   name: {
     fontSize: moderateScale(isSmallScreen ? 18 : 22),
-    color: "#1F2937",
+    color: "#FFFFFF",
     fontFamily: "Inter_700Bold",
   },
 
@@ -241,40 +151,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     flexShrink: 0,
-  },
-
-  logoContainer: {
-    width: moderateScale(isSmallScreen ? 36 : 42),
-    height: moderateScale(isSmallScreen ? 36 : 42),
-    borderRadius: moderateScale(isSmallScreen ? 18 : 21),
-
-    backgroundColor: "#FFFFFF",
-
-    justifyContent: "center",
-    alignItems: "center",
-
-    marginRight: isSmallScreen ? scale(5) : scale(8),
-
-    shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: moderateScale(10),
-
-    shadowOffset: {
-      width: 0,
-      height: 3,
-    },
-
-    elevation: 4,
-  },
-
-  marikinaLogo: {
-    width: moderateScale(isSmallScreen ? 26 : 30),
-    height: moderateScale(isSmallScreen ? 26 : 30),
-  },
-
-  cemoLogo: {
-    width: moderateScale(isSmallScreen ? 28 : 34),
-    height: moderateScale(isSmallScreen ? 28 : 34),
   },
 
   notificationButton: {
@@ -316,67 +192,4 @@ const styles = StyleSheet.create({
     borderColor: "#FFFFFF",
   },
 
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: scale(20),
-  },
-
-  modalCard: {
-    width: "100%",
-    maxHeight: "80%", // or "75%"
-    backgroundColor: "#fff",
-    borderRadius: moderateScale(28),
-    paddingHorizontal: scale(24),
-    paddingVertical: verticalScale(24),
-  },
-
-  modalTitle: {
-    fontSize: moderateScale(22),
-    color: "#222",
-    textAlign: "center",
-    marginBottom: verticalScale(10),
-    fontFamily: "Inter_700Bold",
-  },
-
-  modalText: {
-    fontSize: moderateScale(15),
-    color: "#666",
-    lineHeight: moderateScale(24),
-    textAlign: "justify",
-    fontFamily: "Inter_400Regular",
-  },
-
-  // closeButton: {
-  //   marginTop: verticalScale(26),
-  //   backgroundColor: "#6FA8DC",
-  //   paddingVertical: verticalScale(13),
-  //   borderRadius: moderateScale(16),
-  //   alignItems: "center",
-  // },
-
-  // closeText: {
-  //   color: "#fff",
-  //   fontSize: moderateScale(16),
-  //   fontFamily: "Inter_700Bold",
-  // },
-
-  closeIconButton: {
-    position: "absolute",
-    top: moderateScale(16),
-    left: moderateScale(16),
-    zIndex: 10,
-
-    width: moderateScale(36),
-    height: moderateScale(36),
-
-    borderRadius: moderateScale(18),
-
-    justifyContent: "center",
-    alignItems: "center",
-
-    backgroundColor: "#F3F4F6",
-  },
 });

@@ -1,4 +1,5 @@
-import React, { useRef, useState } from "react";
+
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -31,7 +32,13 @@ const MONTHS = [
   "July", "August", "September", "October", "November", "December",
 ];
 
+
+
 export default function Analytics() {
+
+  const scrollRef = useRef<ScrollView>(null);
+
+const duplicatedData = [...DATA, ...DATA];
   const [modalVisible, setModalVisible] = useState(false);
   const [monthModalVisible, setMonthModalVisible] = useState(false);
 
@@ -51,46 +58,76 @@ export default function Analytics() {
   const modalChartStroke = moderateScale(18);
 
   const renderChart = (chartSize: number, chartStroke: number) => {
-    const chartRadius = (chartSize - chartStroke) / 2;
-    const chartCircumference = 2 * Math.PI * chartRadius;
+  const chartRadius = (chartSize - chartStroke) / 2;
+  const chartCircumference = 2 * Math.PI * chartRadius;
 
-    let offset = 0;
+  let offset = 0;
 
-    return (
-      <Svg width={chartSize} height={chartSize}>
-        {DATA.map((item, index) => {
-          const length = (item.value / 100) * chartCircumference;
+  const gap = 10; // gap in pixels
 
-          const circle = (
-            <Circle
-              key={index}
-              cx={chartSize / 2}
-              cy={chartSize / 2}
-              r={chartRadius}
-              fill="none"
-              stroke={item.color}
-              strokeWidth={chartStroke}
-              strokeLinecap="round"
-              strokeDasharray={`${length} ${chartCircumference}`}
-              strokeDashoffset={-offset}
-              rotation="-90"
-              origin={`${chartSize / 2}, ${chartSize / 2}`}
-            />
-          );
+  return (
+    <Svg width={chartSize} height={chartSize}>
 
-          offset += length;
-          return circle;
-        })}
+  
+      {DATA.map((item, index) => {
+        const fullLength = (item.value / 100) * chartCircumference;
+        const visibleLength = Math.max(fullLength - gap, 0);
 
-        <Circle
-          cx={chartSize / 2}
-          cy={chartSize / 2}
-          r={chartRadius - chartStroke / 2}
-          fill="white"
-        />
-      </Svg>
-    );
-  };
+        const circle = (
+          <Circle
+            key={index}
+            cx={chartSize / 2}
+            cy={chartSize / 2}
+            r={chartRadius}
+            fill="none"
+            stroke={item.color}
+            strokeWidth={chartStroke }
+            strokeLinecap="butt"
+            strokeDasharray={`${visibleLength} ${chartCircumference}`}
+            strokeDashoffset={-offset}
+            rotation="-90"
+            origin={`${chartSize / 2}, ${chartSize / 2}`}
+          />
+        );
+
+        offset += fullLength;
+
+        return circle;
+      })}
+
+      <Circle
+        cx={chartSize / 2}
+        cy={chartSize / 2}
+        r={chartRadius - chartStroke / 2}
+        fill="transparent"
+      />
+    </Svg>
+  );
+};
+
+  const scrollX = useRef(0);
+
+useEffect(() => {
+  const interval = setInterval(() => {
+    scrollX.current += 1;
+
+    scrollRef.current?.scrollTo({
+      x: scrollX.current,
+      animated: false,
+    });
+
+    if (scrollX.current >= scale(700)) {
+      scrollX.current = 0;
+
+      scrollRef.current?.scrollTo({
+        x: 0,
+        animated: false,
+      });
+    }
+  }, 25);
+
+  return () => clearInterval(interval);
+}, []);
 
   return (
     <>
@@ -128,27 +165,44 @@ export default function Analytics() {
         </View>
 
         <View style={styles.legendWrapper}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.legendScroll}
-          >
-            {DATA.map((item, index) => (
-              <View key={index} style={styles.legendItem}>
-                <View
-                  style={[styles.legendDot, { backgroundColor: item.color }]}
-                />
-                <Text style={styles.legendText}>
-                  {item.label} {item.value}%
-                </Text>
-              </View>
-            ))}
-          </ScrollView>
+  <Pressable onPress={() => setModalVisible(true)}>
+    <Text style={styles.seeAll}>See all</Text>
+  </Pressable>
 
-          <Pressable onPress={() => setModalVisible(true)}>
-            <Text style={styles.seeAll}>See all</Text>
-          </Pressable>
-        </View>
+<ScrollView
+  ref={scrollRef}
+  horizontal
+  showsHorizontalScrollIndicator={false}
+  contentContainerStyle={styles.legendScroll}
+  decelerationRate="fast"
+>
+  {duplicatedData.map((item, index) => (
+    <View
+      key={index}
+      style={[
+        styles.legendItem,
+        {
+          backgroundColor: "#fff", // same color with transparency
+          borderColor: item.color,
+        },
+      ]}
+    >
+      <View
+        style={[
+          styles.legendDot,
+          {
+            backgroundColor: item.color,
+          },
+        ]}
+      />
+
+      <Text style={styles.legendText}>
+  {item.label} {item.value}%
+</Text>
+    </View>
+  ))}
+</ScrollView>
+</View>
       </View>
 
       {/* Breakdown Modal */}
@@ -271,37 +325,45 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_300Light",
   },
 
-  legendWrapper: {
-    marginTop: verticalScale(10),
-  },
+legendWrapper: {
+  marginTop: verticalScale(12),
+},
 
-  legendScroll: {
-    paddingHorizontal: scale(10),
-    alignItems: "center",
-  },
+legendScroll: {
+  paddingLeft: scale(15),
+  paddingRight: scale(15),
+  alignItems: "center",
+  gap: scale(10),
+},
 
-  legendItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginRight: scale(18),
-  },
+legendItem: {
+  flexDirection: "row",
+  alignItems: "center",
 
-  legendDot: {
-    width: moderateScale(8),
-    height: moderateScale(8),
-    borderRadius: moderateScale(4),
-    marginRight: scale(6),
-  },
+  paddingHorizontal: scale(14),
+  paddingVertical: verticalScale(7),
 
-  legendText: {
-    fontSize: moderateScale(13),
-    color: "#333",
-    fontFamily: "Inter_400Regular",
-  },
+  borderRadius: moderateScale(50),
+
+  borderWidth: 1,
+},
+
+legendDot: {
+  width: moderateScale(8),
+  height: moderateScale(8),
+  borderRadius: moderateScale(4),
+  marginRight: scale(6),
+},
+
+legendText: {
+  fontSize: moderateScale(13),
+  fontFamily: "Inter_600SemiBold",
+  color: "#080808", // White text
+},
 
   seeAll: {
     alignSelf: "flex-end",
-    marginTop: verticalScale(8),
+    marginBottom: verticalScale(8),
     marginRight: scale(15),
     color: "#4A90E2",
     fontFamily: "Inter_600SemiBold",

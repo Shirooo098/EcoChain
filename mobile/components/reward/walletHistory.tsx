@@ -265,7 +265,7 @@ function RedemptionReceiptModal({
               accessibilityRole="button"
               accessibilityLabel="Copy claim code"
             >
-              <Text style={styles.copyBtnIcon}>📋</Text>
+              
               <Text style={styles.copyBtnText}>Copy code</Text>
             </TouchableOpacity>
 
@@ -275,7 +275,7 @@ function RedemptionReceiptModal({
               accessibilityRole="button"
               accessibilityLabel="Download QR code"
             >
-              <Text style={styles.downloadBtnIcon}>⬇️</Text>
+              
               <Text style={styles.downloadBtnText}>Download QR</Text>
             </TouchableOpacity>
           </View>

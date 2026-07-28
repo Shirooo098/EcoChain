@@ -1,12 +1,7 @@
-import { useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { View, Text, StyleSheet, Pressable } from "react-native";
 import { MaterialCommunityIcons, Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import {
-  scale,
-  verticalScale,
-  moderateScale,
-} from "react-native-size-matters";
+import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import { usePointsBalance } from "../../hooks/usePointsBalance";
 
 type PointsCardProps = {
@@ -26,7 +21,6 @@ export default function PointsCard({
 }: PointsCardProps) {
   const { balance } = usePointsBalance();
   const displayPoints = points ?? balance;
-  const [showPoints, setShowPoints] = useState(true);
 
   const formattedPoints = displayPoints.toLocaleString(undefined, {
     minimumFractionDigits: 0,
@@ -35,24 +29,15 @@ export default function PointsCard({
 
   return (
     <View style={styles.card}>
+      
+      {/* Decorative background circles */}
+      <View style={styles.circleOuter} pointerEvents="none" />
+      <View style={styles.circleInner} pointerEvents="none" />
+      <View style={styles.circleBottom} pointerEvents="none" />
+
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.label}>{title}</Text>
-
-        <TouchableOpacity
-          onPress={() => setShowPoints(!showPoints)}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          accessibilityRole="button"
-          accessibilityLabel={
-            showPoints ? "Hide points balance" : "Show points balance"
-          }
-        >
-          <Ionicons
-            name={showPoints ? "eye-outline" : "eye-off-outline"}
-            size={moderateScale(20)}
-            color="#6B7280"
-          />
-        </TouchableOpacity>
       </View>
 
       {/* Points Section */}
@@ -61,81 +46,105 @@ export default function PointsCard({
           <MaterialCommunityIcons
             name="recycle"
             size={moderateScale(28)}
-            color="#2F5E92"
+            color="#FFFFFF"
           />
         </View>
 
-        <View style={styles.pointsWrapper}>
-          {showPoints ? (
-            <Text
-              style={styles.points}
-              maxFontSizeMultiplier={1.3}
-              accessibilityLabel={`${formattedPoints} points`}
-            >
-              {formattedPoints}
-              <Text style={styles.pointsUnit}> pts</Text>
-            </Text>
-          ) : (
-            <Text
-              style={styles.hiddenPoints}
-              accessibilityLabel="Points hidden"
-            >
-              ************
-            </Text>
-          )}
-
-          <Text style={styles.subtitle} maxFontSizeMultiplier={1.6}>
-            Earn rewards by recycling
-          </Text>
-        </View>
+        <Text
+          style={styles.points}
+          maxFontSizeMultiplier={1.3}
+          accessibilityLabel={`${formattedPoints} points`}
+        >
+          {formattedPoints}
+          <Text style={styles.pointsUnit}> pts</Text>
+        </Text>
       </View>
 
       {/* Button */}
       {showButton && (
-        <TouchableOpacity
-          style={styles.button}
-          onPress={() => router.push("/(tabs)/reward")}
-          accessibilityRole="button"
-          accessibilityLabel="Redeem points"
+  <Pressable
+    onPress={() => router.push("/(tabs)/reward")}
+    style={({ pressed }) => [
+      styles.button,
+      pressed && styles.buttonPressed,
+      pressed && {
+        transform: [{ scale: 0.98 }],
+      },
+    ]}
+  >
+    {({ pressed }) => (
+      <View style={styles.buttonContent}>
+        <Text
+          style={[styles.buttonText, pressed && styles.buttonTextPressed]}
         >
-          <Text style={styles.buttonText} maxFontSizeMultiplier={1.3}>
-            Redeem Points
-          </Text>
+          Explore rewards
+        </Text>
 
-          <Ionicons
-            name="arrow-forward"
-            size={moderateScale(18)}
-            color="#FFFFFF"
-            style={{ marginLeft: 6 }}
-          />
-        </TouchableOpacity>
-      )}
+        <Ionicons
+          name="open-outline"
+          size={moderateScale(18)}
+          color={pressed ? "#6EA4D7" : "#FFFFFF"}
+          style={styles.buttonIcon}
+        />
+      </View>
+    )}
+  </Pressable>
+)}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#6EA4D7",
+    overflow: "hidden",
 
-    borderRadius: moderateScale(18),
+    borderRadius: moderateScale(12),
     padding: moderateScale(16),
+    paddingBottom: moderateScale(1),
 
     marginHorizontal: scale(16),
     marginTop: verticalScale(8),
 
-    borderWidth: 1,
-    borderColor: "#EDF2F7",
-
     shadowColor: "#000",
     shadowOffset: {
       width: 0,
-      height: 3,
+      height: 4,
     },
-    shadowOpacity: 0.08,
-    shadowRadius: moderateScale(6),
+    shadowOpacity: 0.15,
+    shadowRadius: moderateScale(10),
 
-    elevation: 4,
+    elevation: 20,
+  },
+
+  circleOuter: {
+    position: "absolute",
+    top: verticalScale(-40),
+    right: scale(-40),
+    width: scale(160),
+    height: scale(160),
+    borderRadius: scale(80),
+    backgroundColor: "rgba(255,255,255,0.06)",
+  },
+
+  circleInner: {
+    position: "absolute",
+    top: verticalScale(-10),
+    right: scale(-10),
+    width: scale(100),
+    height: scale(100),
+    borderRadius: scale(50),
+    backgroundColor: "rgba(255,255,255,0.08)",
+  },
+
+  circleBottom: {
+    position: "absolute",
+    bottom: verticalScale(-60),
+    left: scale(-30),
+    width: scale(140),
+    height: scale(140),
+    borderRadius: scale(70),
+    backgroundColor: "rgba(255,255,255,0.05)",
   },
 
   header: {
@@ -145,76 +154,96 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    fontSize: moderateScale(15),
-    color: "#8B9098",
+    fontSize: moderateScale(16),
+    color: "#eee7e7",
     fontFamily: "Inter_600SemiBold",
+    letterSpacing: 1,
+  
   },
 
   pointsContainer: {
     flexDirection: "row",
     alignItems: "center",
 
-    marginTop: verticalScale(10),
-    marginBottom: verticalScale(14),
+    marginTop: verticalScale(12),
+    marginBottom: verticalScale(10),
   },
 
   iconContainer: {
-    width: scale(48),
-    height: scale(48),
-    borderRadius: scale(24),
+    width: scale(42),
+    height: scale(42),
+    borderRadius: scale(14),
 
-    backgroundColor: "#EAF4FF",
+    backgroundColor: "rgba(255,255,255,0.18)",
 
     justifyContent: "center",
     alignItems: "center",
-  },
 
-  pointsWrapper: {
-    flex: 1,
-    marginLeft: scale(12),
+    marginRight: scale(14),
   },
 
   points: {
-    fontSize: moderateScale(30),
-    color: "#2F5E92",
+    fontSize: moderateScale(38),
+    color: "#FFFFFF",
     fontFamily: "Inter_800ExtraBold",
   },
 
   pointsUnit: {
-    fontSize: moderateScale(14),
-    color: "#6EA4D7",
+    fontSize: moderateScale(18),
+    color: "rgba(255,255,255,0.85)",
     fontFamily: "Inter_600SemiBold",
   },
 
-  subtitle: {
-    marginTop: verticalScale(1),
-    fontSize: moderateScale(11),
-    color: "#8B9098",
-    fontFamily: "Inter_400Regular",
-  },
+button: {
+  marginTop: verticalScale(6),
 
-  button: {
-    height: verticalScale(42),
+  marginHorizontal: -moderateScale(16),
+  marginBottom: -moderateScale(4),
 
-    backgroundColor: "#6EA4D7",
+  paddingHorizontal: moderateScale(16),
+  paddingVertical: verticalScale(12),
 
-    borderRadius: moderateScale(12),
+  borderBottomLeftRadius: moderateScale(12),
+  borderBottomRightRadius: moderateScale(12),
 
+  backgroundColor: "transparent",
+
+},
+
+  buttonContent: {
     flexDirection: "row",
-    justifyContent: "center",
     alignItems: "center",
+    justifyContent: "flex-start",
+    paddingLeft: scale(4),
   },
 
   buttonText: {
-    color: "#FFFFFF",
+    color: "#eee7e7",
     fontSize: moderateScale(14),
     fontFamily: "Inter_600SemiBold",
   },
 
-  hiddenPoints: {
-    fontSize: moderateScale(20),
-    color: "#2F5E92",
-    fontFamily: "Inter_700Bold",
-    includeFontPadding: false,
+  buttonTextPressed: {
+    color: "#6EA4D7",
+  },
+
+  buttonIcon: {
+    marginLeft: scale(6),
+    color: "#eee7e7",
+
+  },
+
+  buttonPressed: {
+    backgroundColor: "#F8FBFF",
+
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.15,
+    shadowRadius: moderateScale(90),
+
+    elevation: 8,
   },
 });
