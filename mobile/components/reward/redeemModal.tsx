@@ -10,13 +10,14 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Platform,
   Dimensions,
   ActivityIndicator,
 } from "react-native";
 
+import { Ionicons } from "@expo/vector-icons";
+
 import { SafeAreaView } from "react-native-safe-area-context";
-import { scale, verticalScale, moderateScale } from "react-native-size-matters";
+import { verticalScale, moderateScale, scale } from "react-native-size-matters";
 import {
   BottomSheetModal,
   BottomSheetBackdrop,
@@ -26,13 +27,9 @@ import {
 } from "@gorhom/bottom-sheet";
 import QRCode from "react-native-qrcode-svg";
 
-// npm install react-native-qrcode-svg react-native-svg
-// (react-native-svg is a peer dep — most Expo projects already have it,
-// but double check before building if you hit a missing-native-module error)
+import { rewardStyles, SUCCESS, MUTED, INK, ACCENT } from "./rewardStyles";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
-
-const ACCENT = "#6EA4D7";
 
 export type RedeemReward = {
   id: string;
@@ -42,61 +39,47 @@ export type RedeemReward = {
   description?: string;
 };
 
-/**
- * Lifecycle of a single redemption once it's created. This is the status
- * an admin/staff app would update once they scan the QR / claim code and
- * hand the item over. Kept as a union now so the UI, and eventually a
- * database enum column, agree on the same set of states from day one.
- */
 export type RedemptionStatus =
   | "pending_pickup"
   | "collected"
   | "expired"
   | "cancelled";
 
-/**
- * The full "digital receipt" for a redemption. This is deliberately shaped
- * like a row you'd get back from `POST /redemptions` (or a Firestore/Supabase
- * doc) — a snapshot of the reward is embedded rather than just a reward id,
- * so the receipt still reads correctly even if the reward catalog changes
- * or a reward is later removed. Swap `redeemRewardApi` in RewardList for a
- * real request that returns this same shape and nothing else needs to change.
- */
-export type RedemptionResult = {
-  /** Primary key once this is backed by a database, e.g. "RED-83920". */
+export type RedemptionLineItem = {
   id: string;
-  /**
-   * Short, human-typeable fallback code (e.g. "7F3K9P") for when a staff
-   * member can't scan the QR. Also what's encoded into the QR itself.
-   */
+  title: string;
+  points: number;
+  icon: string;
+  quantity: number;
+};
+
+export type RedemptionResult = {
+  id: string;
   claimCode: string;
-  /**
-   * The raw string/payload encoded in the QR. Kept separate from
-   * `claimCode` because later this can become a signed URL or JSON payload
-   * (e.g. `{ id, claimCode, sig }`) without changing what's shown on screen.
-   */
   qrValue: string;
   status: RedemptionStatus;
-  /** ISO 8601 timestamp — format for display at the component level. */
   redeemedAt: string;
-  /** ISO 8601 timestamp — optional pickup deadline, if rewards expire. */
   expiresAt?: string;
-  /** Where the user picks this up, e.g. "Barangay Hall Redemption Counter". */
   pickupLocation?: string;
-  /** Snapshot of the reward at redemption time — see note above. */
+  /**
+   * Always populated — for a single "Buy Now" redemption this is the one
+   * reward; for a cart checkout this is a summary (combined title/points,
+   * bundle icon) so anything that only reads `reward` still works.
+   */
   reward: {
     id: string;
     title: string;
     points: number;
     icon: string;
   };
+  /**
+   * Present only for bulk/cart redemptions. One entry per distinct reward
+   * in the order, each with its own quantity. A single combined QR/claim
+   * code covers the whole order — there's no per-item QR.
+   */
+  items?: RedemptionLineItem[];
 };
 
-/**
- * Short, staff-typeable fallback code. Excludes visually ambiguous
- * characters (0/O, 1/I/L) since this may need to be read off a phone
- * screen and typed in manually if a QR scanner isn't handy.
- */
 export function generateClaimCode(length = 6): string {
   const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   let code = "";
@@ -108,7 +91,7 @@ export function generateClaimCode(length = 6): string {
 
 function formatTimestamp(iso: string): string {
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso; // already-formatted fallback
+  if (Number.isNaN(date.getTime())) return iso;
   return date.toLocaleString(undefined, {
     month: "short",
     day: "numeric",
@@ -117,25 +100,20 @@ function formatTimestamp(iso: string): string {
   });
 }
 
-
 type Stage = "confirm" | "processing" | "success";
 
 type RedeemModalProps = {
-  /** True whenever a reward has been tapped and the flow should be showing. */
   visible: boolean;
   reward: RedeemReward | null;
   currentBalance: number;
-  /**
-   * Do whatever the real redemption is (API call, spend points, etc.) and
-   * resolve with the result. RedeemModal owns the confirm -> processing ->
-   * success sequencing around this call, so the caller doesn't need to
-   * juggle multiple modals/booleans anymore.
-   */
+  /** Buy Now → runs the real redemption and shows the QR/claim-code receipt. */
   onConfirm: (reward: RedeemReward) => Promise<RedemptionResult>;
   /**
-   * Called once the sheet is fully closed - either the user cancelled from
-   * the confirm step, redemption failed, or they tapped "Done" on success.
+   * Add to Cart → no processing/success stage. RedeemModal just reports the
+   * reward up and closes itself; the screen owns actually pushing it into
+   * cart state (merging quantities, etc).
    */
+  onAddToCart?: (reward: RedeemReward) => void;
   onClose: () => void;
 };
 
@@ -144,6 +122,7 @@ export default function RedeemModal({
   reward,
   currentBalance,
   onConfirm,
+  onAddToCart,
   onClose,
 }: RedeemModalProps) {
   const sheetRef = useRef<BottomSheetModal>(null);
@@ -152,7 +131,6 @@ export default function RedeemModal({
   const [result, setResult] = useState<RedemptionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Reset to a fresh "confirm" stage every time a new reward flow starts.
   useEffect(() => {
     if (visible) {
       setStage("confirm");
@@ -164,10 +142,6 @@ export default function RedeemModal({
     }
   }, [visible]);
 
-  // Android in particular can hang onto the previous stage's measured
-  // scroll range for a beat after content changes, which shows up as
-  // "can't scroll past where the old content ended". Forcing a re-snap
-  // after layout settles makes gorhom recompute it against the new content.
   useEffect(() => {
     if (!visible) return;
     const timer = setTimeout(() => {
@@ -176,9 +150,6 @@ export default function RedeemModal({
     return () => clearTimeout(timer);
   }, [stage, visible]);
 
-  // Fires on drag-to-close, backdrop tap, or programmatic dismiss() -
-  // this is the ONLY place onClose is called, so there's exactly one
-  // source of truth for "the flow is over".
   const handleDismiss = useCallback(() => {
     onClose();
   }, [onClose]);
@@ -190,14 +161,14 @@ export default function RedeemModal({
         appearsOnIndex={0}
         disappearsOnIndex={-1}
         opacity={stage === "success" ? 0.5 : 0.45}
-        // Don't let a backdrop tap cut off an in-flight redemption.
         pressBehavior={stage === "processing" ? "none" : "close"}
       />
     ),
     [stage],
   );
 
-  const handleConfirmPress = useCallback(async () => {
+  // "Buy Now" — same behavior the old single Confirm button had.
+  const handleBuyNowPress = useCallback(async () => {
     if (!reward) return;
 
     setError(null);
@@ -207,25 +178,24 @@ export default function RedeemModal({
       const response = await onConfirm(reward);
       setResult(response);
       setStage("success");
-    } catch  {
+    } catch {
       setError("Something went wrong. Please try again.");
       setStage("confirm");
     }
   }, [reward, onConfirm]);
 
+  // "Add to Cart" — no processing stage. Report the reward up, then close
+  // straight back to the Reward screen so the cart badge updates there.
+  const handleAddToCartPress = useCallback(() => {
+    if (!reward) return;
+    onAddToCart?.(reward);
+    sheetRef.current?.dismiss();
+  }, [reward, onAddToCart]);
+
   const handleDone = useCallback(() => {
-    // Single dismiss() call - handleDismiss above will fire onClose.
     sheetRef.current?.dismiss();
   }, []);
 
-  // enableDynamicSizing is unreliable on Android specifically when content
-  // overflows and needs to scroll — the sheet's measured height sometimes
-  // wins a race against the inner ScrollView's own layout pass, and the
-  // drag/scroll gesture ends up capped at the stale height. A fixed
-  // percentage snap point sidesteps that entirely by giving the sheet (and
-  // therefore the ScrollView inside it) a guaranteed, known height instead
-  // of a computed one. Only the success stage needs this since it's the
-  // one stage tall enough to reliably overflow.
   const successSnapPoints = useMemo(() => ["80%"], []);
 
   if (!reward) return null;
@@ -253,8 +223,8 @@ export default function RedeemModal({
       onDismiss={handleDismiss}
       backdropComponent={renderBackdrop}
       handleComponent={stage === "processing" ? () => null : undefined}
-      handleIndicatorStyle={styles.handleIndicator}
-      backgroundStyle={styles.sheetBackground}
+      handleIndicatorStyle={rewardStyles.handleIndicator}
+      backgroundStyle={rewardStyles.sheetBackground}
     >
       {stage === "confirm" && (
         <ConfirmStage
@@ -265,7 +235,9 @@ export default function RedeemModal({
           balanceAfter={balanceAfter}
           canAfford={canAfford}
           error={error}
-          onConfirm={handleConfirmPress}
+          showAddToCart={!!onAddToCart}
+          onBuyNow={handleBuyNowPress}
+          onAddToCart={handleAddToCartPress}
           onCancel={() => sheetRef.current?.dismiss()}
         />
       )}
@@ -296,7 +268,9 @@ function ConfirmStage({
   balanceAfter,
   canAfford,
   error,
-  onConfirm,
+  showAddToCart,
+  onBuyNow,
+  onAddToCart,
   onCancel,
 }: {
   reward: RedeemReward;
@@ -305,79 +279,88 @@ function ConfirmStage({
   balanceAfter: number;
   canAfford: boolean;
   error: string | null;
-  onConfirm: () => void;
+  showAddToCart: boolean;
+  onBuyNow: () => void;
+  onAddToCart: () => void;
   onCancel: () => void;
 }) {
   return (
     <BottomSheetScrollView
-      contentContainerStyle={styles.scrollContent}
+      contentContainerStyle={rewardStyles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
       <SafeAreaView edges={["bottom"]}>
-        <View style={styles.headerRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.eyebrow} maxFontSizeMultiplier={1.3}>
-              CONFIRM REDEMPTION
-            </Text>
-            <Text style={styles.heading} maxFontSizeMultiplier={1.4}>
+        <View style={styles.confirmHeader}>
+          <View style={{ flex: 1, paddingRight: scale(12) }}>
+            <Text style={rewardStyles.eyebrow}>CONFIRM REDEMPTION</Text>
+
+            <Text
+              style={rewardStyles.heading}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
               Review your reward
             </Text>
           </View>
+
+          <TouchableOpacity onPress={onCancel} style={styles.closeButton}>
+            <Ionicons name="close" size={moderateScale(22)} color={INK} />
+          </TouchableOpacity>
         </View>
 
-        <View style={styles.rewardCard}>
-          <View style={styles.rewardIconBox}>
-            <Text style={styles.rewardIcon}>{reward.icon}</Text>
+        <View style={rewardStyles.rewardCard}>
+          <View style={rewardStyles.rewardIconBox}>
+            <Text style={rewardStyles.rewardIcon}>{reward.icon}</Text>
           </View>
           <View style={{ flex: 1 }}>
             <Text
-              style={styles.rewardTitle}
+              style={rewardStyles.rewardTitle}
               maxFontSizeMultiplier={1.4}
               numberOfLines={2}
             >
               {cleanTitle}
             </Text>
-            <Text style={styles.rewardDesc} maxFontSizeMultiplier={1.6}>
+            <Text style={rewardStyles.rewardDesc} maxFontSizeMultiplier={1.6}>
               {reward.description ??
                 "Voucher will be available immediately after confirmation."}
             </Text>
           </View>
         </View>
 
-        <View style={styles.summaryBox}>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel} maxFontSizeMultiplier={1.5}>
+        <View style={rewardStyles.summaryBox}>
+          <View style={rewardStyles.summaryRow}>
+            <Text style={rewardStyles.summaryLabel} maxFontSizeMultiplier={1.5}>
               Reward cost
             </Text>
-            <Text style={styles.summaryValue} maxFontSizeMultiplier={1.5}>
+            <Text style={rewardStyles.summaryValue} maxFontSizeMultiplier={1.5}>
               -{reward.points.toLocaleString()} pts
             </Text>
           </View>
 
-          <View style={styles.divider} />
+          <View style={rewardStyles.divider} />
 
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel} maxFontSizeMultiplier={1.5}>
+          <View style={rewardStyles.summaryRow}>
+            <Text style={rewardStyles.summaryLabel} maxFontSizeMultiplier={1.5}>
               Current balance
             </Text>
-            <Text style={styles.summaryValue} maxFontSizeMultiplier={1.5}>
+            <Text style={rewardStyles.summaryValue} maxFontSizeMultiplier={1.5}>
               {currentBalance.toLocaleString()} pts
             </Text>
           </View>
 
-          <View style={styles.divider} />
+          <View style={rewardStyles.divider} />
 
           <View
             style={[
-              styles.summaryRow,
-              styles.summaryRowHighlight,
-              !canAfford && styles.summaryRowDanger,
+              rewardStyles.summaryRow,
+              rewardStyles.summaryRowHighlight,
+              !canAfford && rewardStyles.summaryRowDanger,
             ]}
           >
             <Text
               style={[
-                styles.summaryLabelHighlight,
-                !canAfford && styles.textDanger,
+                rewardStyles.summaryLabelHighlight,
+                !canAfford && rewardStyles.textDanger,
               ]}
               maxFontSizeMultiplier={1.5}
             >
@@ -385,8 +368,8 @@ function ConfirmStage({
             </Text>
             <Text
               style={[
-                styles.summaryValueHighlight,
-                !canAfford && styles.textDanger,
+                rewardStyles.summaryValueHighlight,
+                !canAfford && rewardStyles.textDanger,
               ]}
               maxFontSizeMultiplier={1.5}
             >
@@ -396,11 +379,17 @@ function ConfirmStage({
         </View>
 
         <View
-          style={[styles.infoBanner, !canAfford && styles.infoBannerDanger]}
+          style={[
+            rewardStyles.infoBanner,
+            !canAfford && rewardStyles.infoBannerDanger,
+          ]}
         >
-          <Text style={styles.infoIcon}>{canAfford ? "✨" : "⚠️"}</Text>
+          <Text style={rewardStyles.infoIcon}>{canAfford ? "✨" : "⚠️"}</Text>
           <Text
-            style={[styles.infoText, !canAfford && styles.textDanger]}
+            style={[
+              rewardStyles.infoText,
+              !canAfford && rewardStyles.textDanger,
+            ]}
             maxFontSizeMultiplier={1.6}
           >
             {canAfford
@@ -410,10 +399,12 @@ function ConfirmStage({
         </View>
 
         {error && (
-          <View style={[styles.infoBanner, styles.infoBannerDanger]}>
-            <Text style={styles.infoIcon}>⚠️</Text>
+          <View
+            style={[rewardStyles.infoBanner, rewardStyles.infoBannerDanger]}
+          >
+            <Text style={rewardStyles.infoIcon}>⚠️</Text>
             <Text
-              style={[styles.infoText, styles.textDanger]}
+              style={[rewardStyles.infoText, rewardStyles.textDanger]}
               maxFontSizeMultiplier={1.6}
             >
               {error}
@@ -421,29 +412,43 @@ function ConfirmStage({
           </View>
         )}
 
-        <TouchableOpacity
-          style={[styles.confirmBtn, !canAfford && styles.confirmBtnDisabled]}
-          onPress={onConfirm}
-          disabled={!canAfford}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !canAfford }}
-          accessibilityLabel={`Confirm redemption for ${reward.points} points`}
-        >
-          <Text style={styles.confirmBtnText} maxFontSizeMultiplier={1.3}>
-            Confirm · {reward.points.toLocaleString()} pts
-          </Text>
-        </TouchableOpacity>
+        {/* Buy Now — same primary style + behavior as the old single Confirm button */}
+        <View style={rewardStyles.buttonRow}>
+          {showAddToCart && (
+            <TouchableOpacity
+              style={[
+                rewardStyles.secondaryBtn,
+                rewardStyles.buttonHalf,
+                !canAfford && rewardStyles.secondaryBtnDisabled,
+              ]}
+              onPress={onAddToCart}
+              disabled={!canAfford}
+              accessibilityRole="button"
+            >
+              <Text
+                style={[
+                  rewardStyles.secondaryBtnText,
+                  !canAfford && rewardStyles.secondaryBtnTextDisabled,
+                ]}
+              >
+                Add to Cart
+              </Text>
+            </TouchableOpacity>
+          )}
 
-        <TouchableOpacity
-          onPress={onCancel}
-          style={styles.cancelBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Cancel redemption"
-        >
-          <Text style={styles.cancelText} maxFontSizeMultiplier={1.4}>
-            Cancel
-          </Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              rewardStyles.confirmBtn,
+              rewardStyles.buttonHalf,
+              !canAfford && rewardStyles.confirmBtnDisabled,
+            ]}
+            onPress={onBuyNow}
+            disabled={!canAfford}
+            accessibilityRole="button"
+          >
+            <Text style={rewardStyles.confirmBtnText}>Buy Now</Text>
+          </TouchableOpacity>
+        </View>
       </SafeAreaView>
     </BottomSheetScrollView>
   );
@@ -458,7 +463,7 @@ function ProcessingStage() {
     <BottomSheetView>
       <SafeAreaView edges={["bottom"]} style={styles.processingWrap}>
         <View style={styles.spinnerBox}>
-          <ActivityIndicator size="large" color="#45A16C" />
+          <ActivityIndicator size="large" color={SUCCESS} />
         </View>
         <Text style={styles.processingTitle} maxFontSizeMultiplier={1.4}>
           Processing redemption
@@ -510,8 +515,8 @@ function SuccessStage({
 
       <View style={styles.successBody}>
         <View style={styles.rewardRow}>
-          <View style={styles.rewardIconBox}>
-            <Text style={styles.rewardIcon}>{reward.icon}</Text>
+          <View style={rewardStyles.rewardIconBox}>
+            <Text style={rewardStyles.rewardIcon}>{reward.icon}</Text>
           </View>
 
           <View style={{ flex: 1 }}>
@@ -548,20 +553,20 @@ function SuccessStage({
         </View>
 
         <View style={styles.receiptBox}>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Redemption ID</Text>
+          <View style={rewardStyles.summaryRow}>
+            <Text style={rewardStyles.summaryLabel}>Redemption ID</Text>
 
-            <Text style={styles.summaryValue} selectable>
+            <Text style={rewardStyles.summaryValue} selectable>
               {result?.id ?? "-"}
             </Text>
           </View>
 
-          <View style={styles.divider} />
+          <View style={rewardStyles.divider} />
 
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Redeemed</Text>
+          <View style={rewardStyles.summaryRow}>
+            <Text style={rewardStyles.summaryLabel}>Redeemed</Text>
 
-            <Text style={styles.summaryValue}>
+            <Text style={rewardStyles.summaryValue}>
               {result?.redeemedAt
                 ? formatTimestamp(result.redeemedAt)
                 : "Just now"}
@@ -570,12 +575,12 @@ function SuccessStage({
 
           {result?.expiresAt && (
             <>
-              <View style={styles.divider} />
+              <View style={rewardStyles.divider} />
 
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Pickup by</Text>
+              <View style={rewardStyles.summaryRow}>
+                <Text style={rewardStyles.summaryLabel}>Pickup by</Text>
 
-                <Text style={styles.summaryValue}>
+                <Text style={rewardStyles.summaryValue}>
                   {formatTimestamp(result.expiresAt)}
                 </Text>
               </View>
@@ -584,14 +589,14 @@ function SuccessStage({
 
           {result?.pickupLocation && (
             <>
-              <View style={styles.divider} />
+              <View style={rewardStyles.divider} />
 
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Pickup location</Text>
+              <View style={rewardStyles.summaryRow}>
+                <Text style={rewardStyles.summaryLabel}>Pickup location</Text>
 
-                <View style={styles.summaryValueContainer}>
+                <View style={rewardStyles.summaryValueContainer}>
                   <Text
-                    style={styles.summaryValue}
+                    style={rewardStyles.summaryValue}
                     numberOfLines={2}
                     adjustsFontSizeToFit
                     minimumFontScale={0.9}
@@ -604,10 +609,10 @@ function SuccessStage({
           )}
         </View>
 
-        <View style={styles.infoBanner}>
-          <Text style={styles.infoIcon}>ℹ️</Text>
+        <View style={rewardStyles.infoBanner}>
+          <Text style={rewardStyles.infoIcon}>ℹ️</Text>
 
-          <Text style={styles.infoText}>
+          <Text style={rewardStyles.infoText}>
             This receipt is also saved to Wallet History so you can access your
             claim code anytime.
           </Text>
@@ -622,224 +627,10 @@ function SuccessStage({
 }
 
 // ---------------------------------------------------------------------------
-// Styles
+// Styles unique to RedeemModal (processing + success stages)
 // ---------------------------------------------------------------------------
 
 const styles = StyleSheet.create({
-  sheetBackground: {
-    backgroundColor: "#FFF",
-    borderTopLeftRadius: moderateScale(24),
-    borderTopRightRadius: moderateScale(24),
-    overflow: "hidden",
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOpacity: 0.15,
-        shadowRadius: 12,
-        shadowOffset: { width: 0, height: -4 },
-      },
-      android: {
-        elevation: 10,
-      },
-    }),
-  },
-
-  handleIndicator: {
-    backgroundColor: "#E2E4E1",
-    width: scale(40),
-    height: verticalScale(4),
-  },
-
-  // Confirm stage -----------------------------------------------------------
-
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: scale(20),
-    paddingBottom: verticalScale(12),
-  },
-
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    marginBottom: verticalScale(18),
-  },
-
-  eyebrow: {
-    fontSize: moderateScale(12),
-    fontFamily: "Inter_700Bold",
-    color: "#45A16C",
-    letterSpacing: 0.5,
-    marginBottom: verticalScale(4),
-  },
-
-  heading: {
-    fontSize: moderateScale(21),
-    fontFamily: "Inter_700Bold",
-    color: "#1D1D1D",
-  },
-
-  rewardCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#F5F5F3",
-    borderRadius: moderateScale(16),
-    padding: moderateScale(14),
-    marginBottom: verticalScale(16),
-  },
-
-  rewardIconBox: {
-    width: moderateScale(52),
-    height: moderateScale(52),
-    borderRadius: moderateScale(14),
-    backgroundColor: "#FFF",
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: scale(12),
-  },
-
-  rewardIcon: {
-    fontSize: moderateScale(26),
-  },
-
-  rewardTitle: {
-    fontSize: moderateScale(16),
-    fontFamily: "Inter_700Bold",
-    color: "#1D1D1D",
-    marginBottom: verticalScale(2),
-  },
-
-  rewardDesc: {
-    fontSize: moderateScale(12.5),
-    fontFamily: "Inter_400Regular",
-    color: "#7A807C",
-    lineHeight: moderateScale(17),
-  },
-
-  summaryBox: {
-    borderRadius: moderateScale(14),
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "#F0F1EF",
-    marginBottom: verticalScale(14),
-  },
-
-  summaryRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: verticalScale(12),
-    paddingHorizontal: scale(14),
-    backgroundColor: "#FFF",
-  },
-
-  summaryRowHighlight: {
-    backgroundColor: "#EAF7EE",
-  },
-
-  summaryRowDanger: {
-    backgroundColor: "#FDEDEC",
-  },
-
-  divider: {
-    height: 1,
-    backgroundColor: "#F0F1EF",
-    width: "100%",
-  },
-
-  summaryLabel: {
-    width: scale(110),
-    fontSize: moderateScale(13.5),
-    fontFamily: "Inter_400Regular",
-    color: "#8E9892",
-  },
-
-  summaryValue: {
-    flex: 1,
-    fontSize: moderateScale(14.5),
-    fontFamily: "Inter_700Bold",
-    color: "#1D1D1D",
-    textAlign: "right",
-    flexShrink: 1,
-  },
-
-  summaryLabelHighlight: {
-    flex: 1,
-    fontSize: moderateScale(13.5),
-    fontFamily: "Inter_700Bold",
-    color: "#2F7A4C",
-    marginRight: scale(8),
-  },
-
-  summaryValueHighlight: {
-    flexShrink: 0,
-    fontSize: moderateScale(14.5),
-    fontFamily: "Inter_700Bold",
-    color: "#2F7A4C",
-    textAlign: "right",
-  },
-
-  textDanger: {
-    color: "#C0392B",
-  },
-
-  infoBanner: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    backgroundColor: "#EAF7EE",
-    borderRadius: moderateScale(14),
-    padding: moderateScale(12),
-    marginBottom: verticalScale(14),
-  },
-
-  infoBannerDanger: {
-    backgroundColor: "#FDEDEC",
-  },
-
-  infoIcon: {
-    fontSize: moderateScale(16),
-    marginRight: scale(8),
-    marginTop: 1,
-  },
-
-  infoText: {
-    flex: 1,
-    fontSize: moderateScale(12.5),
-    fontFamily: "Inter_400Regular",
-    color: "#3E6E4F",
-    lineHeight: moderateScale(18),
-  },
-
-  confirmBtn: {
-    backgroundColor: ACCENT,
-    height: verticalScale(52),
-    borderRadius: moderateScale(14),
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: verticalScale(10),
-  },
-
-  confirmBtnDisabled: {
-    backgroundColor: "#B9C2BC",
-  },
-
-  confirmBtnText: {
-    color: "#FFF",
-    fontFamily: "Inter_700Bold",
-    fontSize: moderateScale(16),
-  },
-
-  cancelBtn: {
-    alignItems: "center",
-    paddingVertical: verticalScale(6),
-  },
-
-  cancelText: {
-    color: "#8E9892",
-    fontFamily: "Inter_600SemiBold",
-    fontSize: moderateScale(14.5),
-  },
-
-  // Processing stage ----------------------------------------------------------
-
   processingWrap: {
     alignItems: "center",
     paddingHorizontal: scale(28),
@@ -854,7 +645,7 @@ const styles = StyleSheet.create({
   processingTitle: {
     fontSize: moderateScale(19),
     fontFamily: "Inter_700Bold",
-    color: "#1D1D1D",
+    color: INK,
     marginBottom: verticalScale(8),
     textAlign: "center",
   },
@@ -862,15 +653,13 @@ const styles = StyleSheet.create({
   processingSubtitle: {
     fontSize: moderateScale(13.5),
     fontFamily: "Inter_400Regular",
-    color: "#8E9892",
+    color: MUTED,
     textAlign: "center",
     lineHeight: moderateScale(19),
   },
 
-  // Success stage -------------------------------------------------------------
-
   successHeader: {
-    backgroundColor: "#6EA4D7",
+    backgroundColor: ACCENT,
     alignItems: "center",
     paddingTop: verticalScale(18),
     paddingBottom: verticalScale(28),
@@ -920,10 +709,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 
-  successScrollContent: {
-    paddingBottom: verticalScale(12),
-  },
-
   successBody: {
     paddingHorizontal: scale(24),
     paddingTop: verticalScale(24),
@@ -939,14 +724,14 @@ const styles = StyleSheet.create({
   successRewardTitle: {
     fontSize: moderateScale(16),
     fontFamily: "Inter_700Bold",
-    color: "#1D1D1D",
+    color: INK,
     marginBottom: verticalScale(2),
   },
 
   successRewardSubtitle: {
     fontSize: moderateScale(12.5),
     fontFamily: "Inter_400Regular",
-    color: "#8E9892",
+    color: MUTED,
   },
 
   statusPill: {
@@ -985,7 +770,7 @@ const styles = StyleSheet.create({
   claimCodeLabel: {
     fontSize: moderateScale(11),
     fontFamily: "Inter_700Bold",
-    color: "#8E9892",
+    color: MUTED,
     letterSpacing: 1,
     marginBottom: verticalScale(4),
   },
@@ -993,7 +778,7 @@ const styles = StyleSheet.create({
   claimCode: {
     fontSize: moderateScale(24),
     fontFamily: "Inter_700Bold",
-    color: "#1D1D1D",
+    color: INK,
     letterSpacing: 4,
     marginBottom: verticalScale(12),
   },
@@ -1030,9 +815,22 @@ const styles = StyleSheet.create({
     color: "#FFF",
   },
 
-  summaryValueContainer: {
-    flex: 1,
-    alignItems: "flex-end",
-    marginLeft: scale(12),
-  },
+confirmHeader: {
+  flexDirection: "row",
+  justifyContent: "space-between",
+  alignItems: "flex-start", // was "center"
+  marginBottom: verticalScale(18),
+},
+
+closeButton: {
+  width: moderateScale(44),
+  height: moderateScale(44),
+  borderRadius: moderateScale(18),
+  justifyContent: "center",
+  alignItems: "center",
+ backgroundColor: "#F5F9FC",
+
+  marginTop: verticalScale(14), // adjust between 12-16 if needed
+  marginLeft: scale(12),
+},
 });

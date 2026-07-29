@@ -9,63 +9,23 @@ import RedeemModal, {
 import { usePointsBalance } from "../../hooks/usePointsBalance";
 
 const rewards: RedeemReward[] = [
-  {
-    id: "1",
-    title: "5kg Premium\nRice",
-    points: 10,
-    icon: "🍚",
-  },
-  {
-    id: "2",
-    title: "Lucky Me\nPancit Canton (6 pcs)",
-    points: 50,
-    icon: "🍜",
-  },
-  {
-    id: "3",
-    title: "555 Tuna\n(6 Cans)",
-    points: 10,
-    icon: "🥫",
-  },
-  {
-    id: "4",
-    title: "Argentina Corned\nBeef (3 Cans)",
-    points: 40,
-    icon: "🥫",
-  },
-  {
-    id: "5",
-    title: "Surf Powder\n1kg",
-    points: 10,
-    icon: "🧺",
-  },
-  {
-    id: "6",
-    title: "Safeguard Soap\n(3 Bars)",
-    points: 40,
-    icon: "🧼",
-  },
+  { id: "1", title: "5kg Premium\nRice", points: 10, icon: "🍚" },
+  { id: "2", title: "Lucky Me\nPancit Canton (6 pcs)", points: 50, icon: "🍜" },
+  { id: "3", title: "555 Tuna\n(6 Cans)", points: 10, icon: "🥫" },
+  { id: "4", title: "Argentina Corned\nBeef (3 Cans)", points: 40, icon: "🥫" },
+  { id: "5", title: "Surf Powder\n1kg", points: 10, icon: "🧺" },
+  { id: "6", title: "Safeguard Soap\n(3 Bars)", points: 40, icon: "🧼" },
 ];
 
 type RewardListProps = {
   history: RedemptionResult[];
-  setHistory: React.Dispatch<
-    React.SetStateAction<RedemptionResult[]>
-  >;
+  setHistory: React.Dispatch<React.SetStateAction<RedemptionResult[]>>;
+  /** Cart state lives up in the Reward screen — this just reports upward. */
+  onAddToCart: (reward: RedeemReward) => void;
 };
 
 // Placeholder "API call" — swap the body of this function for a real
-// `POST /redemptions` request once the backend endpoint is ready. The
-// request should return exactly this RedemptionResult shape so nothing
-// else in RewardList or RedeemModal needs to change.
-//
-// TODO(backend): expected request/response once connected:
-//   POST /redemptions  { rewardId: reward.id, userId }
-//   -> 201 RedemptionResult (id + claimCode should be generated server-side
-//      so they can't be spoofed by the client)
-//   The claimCode/qrValue should be verifiable from an admin app, e.g.
-//   GET /redemptions/:claimCode -> RedemptionResult, then
-//   PATCH /redemptions/:claimCode { status: "collected" } on pickup.
+// `POST /redemptions` request once the backend endpoint is ready.
 function redeemRewardApi(reward: RedeemReward): Promise<RedemptionResult> {
   return new Promise((resolve) => {
     setTimeout(() => {
@@ -73,14 +33,11 @@ function redeemRewardApi(reward: RedeemReward): Promise<RedemptionResult> {
       const claimCode = generateClaimCode();
       const now = new Date();
       const expires = new Date(now);
-      expires.setDate(expires.getDate() + 3); // reward held for 7 days
+      expires.setDate(expires.getDate() + 3);
 
       resolve({
         id,
         claimCode,
-        // For now the QR just encodes the claim code. Once there's a
-        // backend, swap this for a signed payload/URL so an admin app can
-        // verify it wasn't tampered with client-side.
         qrValue: claimCode,
         status: "pending_pickup",
         redeemedAt: now.toISOString(),
@@ -97,25 +54,18 @@ function redeemRewardApi(reward: RedeemReward): Promise<RedemptionResult> {
   });
 }
 
-export default function RewardList({
-  history,
-  setHistory,
-}: RewardListProps) {
+export default function RewardList({ history, setHistory, onAddToCart }: RewardListProps) {
   // Shared with PointsCard — both read/write the same placeholder balance.
   const { balance, spend } = usePointsBalance();
-  const [selectedReward, setSelectedReward] = useState<RedeemReward | null>(
-    null,
-  );
+  const [selectedReward, setSelectedReward] = useState<RedeemReward | null>(null);
 
   const handleRedeemPress = (reward: RedeemReward) => {
     setSelectedReward(reward);
   };
 
-  // RedeemModal owns confirm -> processing -> success internally now, so
-  // RewardList only needs to know "do the redemption" and "we're done".
-  const handleConfirm = async (
-    reward: RedeemReward,
-  ): Promise<RedemptionResult> => {
+  // "Buy Now" path — RedeemModal owns confirm -> processing -> success
+  // internally; RewardList just does the actual redemption call.
+  const handleConfirm = async (reward: RedeemReward): Promise<RedemptionResult> => {
     const response = await redeemRewardApi(reward);
     spend(reward.points);
     setHistory((prev) => [response, ...prev]);
@@ -139,13 +89,20 @@ export default function RewardList({
           adjustsFontSizeToFit
           minimumFontScale={0.8}
         >
-          Points update instantly
+          {balance.toLocaleString()} pts available
         </Text>
       </View>
 
       <View style={styles.grid}>
         {rewards.map((item) => (
-          <View key={item.id} style={styles.card}>
+          <TouchableOpacity
+            key={item.id}
+            style={styles.card}
+            activeOpacity={0.85}
+            onPress={() => handleRedeemPress(item)}
+            accessibilityRole="button"
+            accessibilityLabel={`Redeem ${item.title.replace(/\n/g, " ")} for ${item.points} points`}
+          >
             <View style={styles.iconBox}>
               <Text style={styles.icon}>{item.icon}</Text>
             </View>
@@ -154,22 +111,11 @@ export default function RewardList({
               {item.title}
             </Text>
 
-            <Text style={styles.points}>
-              {item.points.toLocaleString()} pts
-            </Text>
-
-            <TouchableOpacity
-              style={styles.button}
-              onPress={() => handleRedeemPress(item)}
-              accessibilityRole="button"
-              accessibilityLabel={`Redeem ${item.title.replace(
-                /\n/g,
-                " ",
-              )} for ${item.points} points`}
-            >
-              <Text style={styles.buttonText}>Redeem</Text>
-            </TouchableOpacity>
-          </View>
+            <View style={styles.footer}>
+              <Text style={styles.points}>{item.points} pts</Text>
+              <Text style={styles.arrow}>›</Text>
+            </View>
+          </TouchableOpacity>
         ))}
       </View>
 
@@ -178,6 +124,7 @@ export default function RewardList({
         reward={selectedReward}
         currentBalance={balance}
         onConfirm={handleConfirm}
+        onAddToCart={onAddToCart}
         onClose={handleClose}
       />
     </>
@@ -216,76 +163,59 @@ const styles = StyleSheet.create({
 
   card: {
     width: "48%",
-    height: verticalScale(210),
-
-    backgroundColor: "#FFF",
-    borderRadius: moderateScale(18),
-    padding: moderateScale(14),
-
+    height: verticalScale(190),
+    backgroundColor: "#FFFFFF",
+    borderRadius: moderateScale(22),
+    paddingHorizontal: scale(16),
+    paddingVertical: verticalScale(18),
     marginBottom: verticalScale(16),
-
+    borderWidth: 1,
+    borderColor: "#EEF1F4",
     shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: 5,
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    elevation: 4,
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 3,
   },
 
   iconBox: {
-    width: moderateScale(62),
-    height: moderateScale(62),
-
+    width: moderateScale(82),
+    height: moderateScale(82),
     backgroundColor: "#F5F5F3",
-
     borderRadius: moderateScale(16),
-
     justifyContent: "center",
     alignItems: "center",
-
     alignSelf: "center",
   },
 
   icon: {
-    fontSize: moderateScale(30),
+    fontSize: moderateScale(44),
   },
 
   title: {
-    marginTop: verticalScale(8),
-
-    height: verticalScale(48),
-
+    marginTop: verticalScale(10),
     fontSize: moderateScale(15),
-    fontFamily: "Inter_700Bold",
-    color: "#1D1D1D",
-
     lineHeight: moderateScale(20),
+    fontFamily: "Inter_700Bold",
+    color: "#202124",
+    marginBottom: verticalScale(8),
   },
 
   points: {
-    marginBottom: verticalScale(10),
-
     color: "#4B9462",
     fontFamily: "Inter_700Bold",
     fontSize: moderateScale(15),
   },
 
-  button: {
-    backgroundColor: "#6EA4D7",
-
-    height: verticalScale(40),
-
-    borderRadius: moderateScale(10),
-
-    justifyContent: "center",
+  footer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
   },
 
-  buttonText: {
-    color: "#FFF",
+  arrow: {
+    fontSize: 24,
+    color: "#C6CBD2",
     fontFamily: "Inter_700Bold",
-    fontSize: moderateScale(15),
   },
 });

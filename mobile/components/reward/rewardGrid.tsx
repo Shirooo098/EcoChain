@@ -1,68 +1,66 @@
-import React, { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-} from "react-native";
-import {
-  scale,
-  verticalScale,
-  moderateScale,
-} from "react-native-size-matters";
+import React from "react";
+import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 
 import RewardList from "./rewardList";
 import WalletHistory from "./walletHistory";
-import { RedemptionResult } from "./redeemModal";
+import { RedemptionResult, RedeemReward } from "./redeemModal";
 
-export default function RewardGrid() {
-  const [selectedTab, setSelectedTab] = useState<
-    "available" | "history"
-  >("available");
+type Tab = "available" | "history";
 
-  // Shared wallet history
-  const [history, setHistory] = useState<RedemptionResult[]>([]);
+type RewardGridProps = {
+  onAddToCart: (reward: RedeemReward) => void;
+  history: RedemptionResult[];
+  setHistory: React.Dispatch<React.SetStateAction<RedemptionResult[]>>;
+  /** Controlled from the Reward screen so Cart can jump here after a bulk redeem. */
+  selectedTab: Tab;
+  onTabChange: (tab: Tab) => void;
+};
 
+export default function RewardGrid({
+  onAddToCart,
+  history,
+  setHistory,
+  selectedTab,
+  onTabChange,
+}: RewardGridProps) {
   return (
     <View style={styles.container}>
       {/* Tabs */}
+      {/* Tabs */}
       <View style={styles.tabs}>
         <TouchableOpacity
-          style={[
-            styles.tab,
-            selectedTab === "available" && styles.activeTab,
-          ]}
+          style={styles.tab}
           activeOpacity={0.8}
-          onPress={() => setSelectedTab("available")}
+          onPress={() => onTabChange("available")}
         >
           <Text
             style={[
               styles.tabText,
-              selectedTab === "available" &&
-                styles.activeTabText,
+              selectedTab === "available" && styles.activeTabText,
             ]}
           >
             Available
           </Text>
+
+          {selectedTab === "available" && <View style={styles.activeLine} />}
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[
-            styles.tab,
-            selectedTab === "history" && styles.activeTab,
-          ]}
+          style={styles.tab}
           activeOpacity={0.8}
-          onPress={() => setSelectedTab("history")}
+          onPress={() => onTabChange("history")}
         >
           <Text
             style={[
               styles.tabText,
-              selectedTab === "history" &&
-                styles.activeTabText,
+              selectedTab === "history" && styles.activeTabText,
             ]}
           >
             Wallet History
           </Text>
+
+          {selectedTab === "history" && <View style={styles.activeLine} />}
         </TouchableOpacity>
       </View>
 
@@ -71,6 +69,7 @@ export default function RewardGrid() {
         <RewardList
           history={history}
           setHistory={setHistory}
+          onAddToCart={onAddToCart}
         />
       ) : (
         <WalletHistory history={history} />
@@ -83,41 +82,59 @@ const styles = StyleSheet.create({
   container: {
     marginTop: verticalScale(18),
     paddingHorizontal: scale(16),
-    paddingBottom: verticalScale(18),
+    marginBottom: scale(35),
   },
 
   tabs: {
     flexDirection: "row",
-    backgroundColor: "#E9EFEA",
+    alignItems: "center",
+
+    backgroundColor: "#F4F7F9",
+
     borderRadius: moderateScale(18),
-    padding: moderateScale(4),
+
+    paddingHorizontal: scale(8),
+
+    borderWidth: 1,
+    borderColor: "#E3EAF0",
+
+
   },
 
   tab: {
     flex: 1,
+
+    height: verticalScale(46),
+
     justifyContent: "center",
     alignItems: "center",
-    paddingVertical: verticalScale(12),
-    borderRadius: moderateScale(14),
-  },
 
-  activeTab: {
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#000",
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+    position: "relative",
+    
   },
 
   tabText: {
-    fontSize: moderateScale(15),
+    fontSize: moderateScale(14),
     fontFamily: "Inter_600SemiBold",
-    color: "#9AA29A",
+
+    color: "#97A2AF",
   },
 
   activeTabText: {
-    color: "#1C1C1C",
+    color: "#3E89C9",
     fontFamily: "Inter_700Bold",
   },
+
+activeLine: {
+  position: "absolute",
+
+  bottom: verticalScale(6), // move line upward
+
+  width: "65%",
+  height: verticalScale(3),
+
+  borderRadius: 999,
+
+  backgroundColor: "#3E89C9",
+},
 });

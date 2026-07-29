@@ -140,18 +140,23 @@ export default function LocationCard() {
   return (
     <View style={styles.card}>
       {/* Header */}
+      {/* Header */}
       <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <View
+        <Text style={styles.title}>Nearest Drop-off</Text>
+
+        <View style={styles.statusContainer}>
+          
+
+          <Text
             style={[
-              styles.statusDot,
+              styles.status,
               {
-                backgroundColor: isOpen ? "#64C27B" : "#EF4444",
+                color: isOpen ? "#64C27B" : "#EF4444",
               },
             ]}
-          />
-
-          <Text style={styles.title}>Nearest Drop-off</Text>
+          >
+            {isOpen ? "Open" : "Closed"}
+          </Text>
         </View>
       </View>
 
@@ -200,31 +205,28 @@ export default function LocationCard() {
         </View>
 
         <Pressable
-  onPress={openDirections}
-  style={({ pressed }) => [
-    styles.button,
-    pressed && styles.buttonPressed,
-  ]}
->
-  {({ pressed }) => (
-    <>
-      <Text
-        style={[
-          styles.buttonText,
-          pressed && { color: "#FFFFFF" },
-        ]}
-      >
-        Get directions
-      </Text>
+          onPress={openDirections}
+          style={({ pressed }) => [
+            styles.button,
+            pressed && styles.buttonPressed,
+          ]}
+        >
+          {({ pressed }) => (
+            <>
+              <Text
+                style={[styles.buttonText, pressed && { color: "#FFFFFF" }]}
+              >
+                Get directions
+              </Text>
 
-      <Ionicons
-        name="chevron-forward"
-        size={moderateScale(20)}
-        color={pressed ? "#FFFFFF" : "#6EA4D7"}
-      />
-    </>
-  )}
-</Pressable>
+              <Ionicons
+                name="chevron-forward"
+                size={moderateScale(20)}
+                color={pressed ? "#FFFFFF" : "#6EA4D7"}
+              />
+            </>
+          )}
+        </Pressable>
       </View>
     </View>
   );
@@ -256,11 +258,9 @@ const styles = StyleSheet.create({
   },
 
   header: {
-    marginBottom: verticalScale(4),
-  },
-
-  headerLeft: {
+    marginBottom: verticalScale(8),
     flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
   },
 
@@ -314,13 +314,13 @@ const styles = StyleSheet.create({
     marginRight: scale(12),
   },
 
-location: {
-  fontSize: moderateScale(16),
-  color: "#222",
-  fontFamily: "Inter_700Bold",
-  lineHeight: moderateScale(22),
-  marginBottom: verticalScale(6),
-},
+  location: {
+    fontSize: moderateScale(16),
+    color: "#222",
+    fontFamily: "Inter_700Bold",
+    lineHeight: moderateScale(22),
+    marginBottom: verticalScale(6),
+  },
 
   details: {
     flexDirection: "row",
@@ -341,42 +341,42 @@ location: {
     fontSize: moderateScale(12),
   },
 
-detailText: {
-  marginLeft: scale(4),
-  color: "#7A7A7A",
-  fontSize: moderateScale(12),
-  fontFamily: "Inter_500Medium",
-},
+  detailText: {
+    marginLeft: scale(4),
+    color: "#7A7A7A",
+    fontSize: moderateScale(12),
+    fontFamily: "Inter_500Medium",
+  },
 
-button: {
-  marginTop: verticalScale(6),
+  button: {
+    marginTop: verticalScale(6),
 
-  marginHorizontal: -moderateScale(16),
-  marginBottom: -moderateScale(4), // if your card has bottom padding
+    marginHorizontal: -moderateScale(16),
+    marginBottom: -moderateScale(4), // if your card has bottom padding
 
-  paddingHorizontal: moderateScale(16),
-  paddingVertical: verticalScale(10),
+    paddingHorizontal: moderateScale(16),
+    paddingVertical: verticalScale(10),
 
-  flexDirection: "row",
-  alignItems: "center",
-  justifyContent: "space-between",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
 
-  borderTopWidth: 1,
-  borderTopColor: "#E6F4EC",
+    borderTopWidth: 1,
+    borderTopColor: "#E6F4EC",
 
-  borderBottomLeftRadius: moderateScale(16),
-  borderBottomRightRadius: moderateScale(16),
+    borderBottomLeftRadius: moderateScale(16),
+    borderBottomRightRadius: moderateScale(16),
 
-  backgroundColor: "#FFF",
-},
+    backgroundColor: "#FFF",
+  },
 
-buttonText: {
-  color: "#6EA4D7",
-  fontSize: moderateScale(14),
-  fontFamily: "Inter_600SemiBold",
-},
+  buttonText: {
+    color: "#6EA4D7",
+    fontSize: moderateScale(14),
+    fontFamily: "Inter_600SemiBold",
+  },
 
-buttonPressed: {
-  backgroundColor: "#6EA4D7",
-},
+  buttonPressed: {
+    backgroundColor: "#6EA4D7",
+  },
 });

@@ -26,15 +26,9 @@ import * as Clipboard from "expo-clipboard";
 import { captureRef } from "react-native-view-shot";
 import * as MediaLibrary from "expo-media-library";
 
-
-
 import { RedemptionResult, RedemptionStatus } from "./redeemModal";
 
 const ACCENT = "#6EA4D7";
-
-// ---------------------------------------------------------------------------
-// List row status styling (Image 1 style — compact label + color only)
-// ---------------------------------------------------------------------------
 
 const LIST_STATUS_META: Record<
   RedemptionStatus,
@@ -46,52 +40,43 @@ const LIST_STATUS_META: Record<
   cancelled: { label: "Cancelled", color: "#C0392B" },
 };
 
-// Receipt header styling per status (Image 3 style — colored header,
-// icon, eyebrow/heading text, and status pill inside the sheet).
 const RECEIPT_STATUS_META: Record<
   RedemptionStatus,
   {
     bg: string;
     icon: string;
-    eyebrow: string;
-    heading: string;
     pillBg: string;
     pillColor: string;
     pillLabel: string;
   }
 > = {
   pending_pickup: {
-    bg: ACCENT,
-    icon: "⏳",
-    eyebrow: "REWARD REDEEMED",
-    heading: "Ready for pickup",
-    pillBg: "#FFF3D6",
-    pillColor: "#B8860B",
-    pillLabel: "Pending pickup",
+    bg: "#6EA4D7", // EcoChain blue
+    icon: "🛒",
+    pillBg: "#E8F3FC",
+    pillColor: "#2F6FAE",
+    pillLabel: "Pending Pickup",
   },
+
   collected: {
-    bg: "#45A16C",
-    icon: "✓",
-    eyebrow: "REWARD REDEEMED",
-    heading: "Reward collected",
+    bg: "#45A16C", // Green
+    icon: "✅",
     pillBg: "#EAF7EE",
     pillColor: "#2F7A4C",
-    pillLabel: "Completed",
+    pillLabel: "Collected",
   },
+
   expired: {
-    bg: "#9AA29A",
-    icon: "⏰",
-    eyebrow: "REWARD REDEEMED",
-    heading: "This reward expired",
-    pillBg: "#F1F1F0",
-    pillColor: "#9AA29A",
+    bg: "#8E9892", // Gray
+    icon: "⌛",
+    pillBg: "#F3F4F6",
+    pillColor: "#6B7280",
     pillLabel: "Expired",
   },
+
   cancelled: {
-    bg: "#C0392B",
-    icon: "✕",
-    eyebrow: "REWARD REDEEMED",
-    heading: "Redemption cancelled",
+    bg: "#C0392B", // Red
+    icon: "❌",
     pillBg: "#FDEDEC",
     pillColor: "#C0392B",
     pillLabel: "Cancelled",
@@ -116,8 +101,41 @@ function formatTimestamp(iso: string): string {
   });
 }
 
+// Builds the eyebrow/heading text for the receipt header, branching on
+// whether this is a single "Buy Now" redemption or a bulk cart order.
+function getReceiptHeaderText(result: RedemptionResult) {
+  const isBulk = !!result.items && result.items.length > 0;
+  const count = isBulk ? result.items!.length : 1;
+
+  if (isBulk) {
+    const eyebrow = "REWARDS REDEEMED";
+    switch (result.status) {
+      case "collected":
+        return { eyebrow, heading: `${count} rewards collected` };
+      case "expired":
+        return { eyebrow, heading: "These rewards expired" };
+      case "cancelled":
+        return { eyebrow, heading: "Order cancelled" };
+      default:
+        return { eyebrow, heading: `${count} rewards ready for pickup` };
+    }
+  }
+
+  const eyebrow = "REWARD REDEEMED";
+  switch (result.status) {
+    case "collected":
+      return { eyebrow, heading: "Reward collected" };
+    case "expired":
+      return { eyebrow, heading: "This reward expired" };
+    case "cancelled":
+      return { eyebrow, heading: "Redemption cancelled" };
+    default:
+      return { eyebrow, heading: "Ready for pickup" };
+  }
+}
+
 // ---------------------------------------------------------------------------
-// Receipt modal (Image 3 style) — QR, claim code, copy/download actions
+// Receipt modal — single reward OR a bulk order with one shared QR
 // ---------------------------------------------------------------------------
 
 function RedemptionReceiptModal({
@@ -193,7 +211,8 @@ function RedemptionReceiptModal({
   if (!result) return null;
 
   const meta = RECEIPT_STATUS_META[result.status];
-  const cleanTitle = result.reward.title.replace(/\n/g, " ");
+  const { eyebrow, heading } = getReceiptHeaderText(result);
+  const isBulk = !!result.items && result.items.length > 0;
 
   return (
     <BottomSheetModal
@@ -214,37 +233,78 @@ function RedemptionReceiptModal({
       >
         <View style={[styles.receiptHeader, { backgroundColor: meta.bg }]}>
           <View style={styles.decorCircle} />
-
           <View style={styles.headerIconBox}>
             <Text style={styles.headerIcon}>{meta.icon}</Text>
           </View>
-
-          <Text style={styles.headerEyebrow}>{meta.eyebrow}</Text>
-          <Text style={styles.headerHeading}>{meta.heading}</Text>
+          <Text style={styles.headerEyebrow}>{eyebrow}</Text>
+          <Text style={styles.headerHeading}>{heading}</Text>
         </View>
 
         <View style={styles.body}>
-          <View style={styles.rewardRow}>
-            <View style={styles.rewardIconBox}>
-              <Text style={styles.rewardIcon}>{result.reward.icon}</Text>
-            </View>
+          {isBulk ? (
+            <>
+              <View style={styles.orderSummaryRow}>
+                <Text style={styles.orderSummaryLabel}>
+                  {result.items!.length}{" "}
+                  {result.items!.length === 1 ? "item" : "items"} in this order
+                </Text>
+                <View
+                  style={[styles.statusPill, { backgroundColor: meta.pillBg }]}
+                >
+                  <Text
+                    style={[styles.statusPillText, { color: meta.pillColor }]}
+                  >
+                    {meta.pillLabel}
+                  </Text>
+                </View>
+              </View>
 
-            <View style={{ flex: 1 }}>
-              <Text style={styles.rewardTitle} numberOfLines={2}>
-                {cleanTitle}
-              </Text>
-              <Text style={styles.rewardSubtitle}>
-                Redeemed with {result.reward.points.toLocaleString()} Eco Points
-              </Text>
+              {result.items!.map((line) => (
+                <View key={line.id} style={styles.lineRow}>
+                  <View style={styles.rewardIconBox}>
+                    <Text style={styles.rewardIcon}>{line.icon}</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.rewardTitle} numberOfLines={2}>
+                      {line.title.replace(/\n/g, " ")}
+                    </Text>
+                    <Text style={styles.rewardSubtitle}>
+                      {line.quantity} x {line.points.toLocaleString()} pts
+                    </Text>
+                  </View>
+                  <Text style={styles.lineTotal}>
+                    {(line.points * line.quantity).toLocaleString()}
+                  </Text>
+                </View>
+              ))}
+            </>
+          ) : (
+            <View style={styles.rewardRow}>
+              <View style={styles.rewardIconBox}>
+                <Text style={styles.rewardIcon}>{result.reward.icon}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rewardTitle} numberOfLines={2}>
+                  {result.reward.title.replace(/\n/g, " ")}
+                </Text>
+                <Text style={styles.rewardSubtitle}>
+                  Redeemed with {result.reward.points.toLocaleString()} Eco
+                  Points
+                </Text>
+              </View>
+              <View
+                style={[styles.statusPill, { backgroundColor: meta.pillBg }]}
+              >
+                <Text
+                  style={[styles.statusPillText, { color: meta.pillColor }]}
+                >
+                  {meta.pillLabel}
+                </Text>
+              </View>
             </View>
+          )}
 
-            <View style={[styles.statusPill, { backgroundColor: meta.pillBg }]}>
-              <Text style={[styles.statusPillText, { color: meta.pillColor }]}>
-                {meta.pillLabel}
-              </Text>
-            </View>
-          </View>
-
+          {/* One shared QR/claim code, whether single-item or bulk */}
           <View style={styles.qrCard}>
             <View ref={qrRef} collapsable={false} style={styles.qrBox}>
               <QRCode value={result.qrValue} size={moderateScale(150)} />
@@ -253,8 +313,9 @@ function RedemptionReceiptModal({
             <Text style={styles.claimCodeLabel}>CLAIM CODE</Text>
             <Text style={styles.claimCode}>{result.claimCode}</Text>
             <Text style={styles.qrHint}>
-              Show this QR code—or provide the claim code—to the redemption
-              counter to claim your reward.
+              {isBulk
+                ? "Show this QR code—or provide the claim code—to claim every item in this order."
+                : "Show this QR code—or provide the claim code—to the redemption counter to claim your reward."}
             </Text>
           </View>
 
@@ -265,7 +326,6 @@ function RedemptionReceiptModal({
               accessibilityRole="button"
               accessibilityLabel="Copy claim code"
             >
-              
               <Text style={styles.copyBtnText}>Copy code</Text>
             </TouchableOpacity>
 
@@ -275,7 +335,6 @@ function RedemptionReceiptModal({
               accessibilityRole="button"
               accessibilityLabel="Download QR code"
             >
-              
               <Text style={styles.downloadBtnText}>Download QR</Text>
             </TouchableOpacity>
           </View>
@@ -344,7 +403,7 @@ function RedemptionReceiptModal({
 }
 
 // ---------------------------------------------------------------------------
-// Wallet history list (Image 1 style) — tapping a row opens the receipt
+// Wallet history list — bulk orders collapse into ONE row
 // ---------------------------------------------------------------------------
 
 type Props = {
@@ -382,23 +441,38 @@ export default function WalletHistory({ history }: Props) {
         renderItem={({ item }) => {
           const meta = LIST_STATUS_META[item.status];
 
+          const bulkItems = item.items ?? [];
+          const isBulk = bulkItems.length > 0;
+
+          const displayIcon = isBulk ? bulkItems[0].icon : item.reward.icon;
+
+          const title = isBulk
+            ? `${bulkItems.length} Rewards Redeemed`
+            : item.reward.title.replace(/\n/g, " ");
+
+          const subtitle = isBulk
+            ? bulkItems.map((i) => i.title.replace(/\n/g, " ")).join(", ")
+            : "Redeemed Reward";
+
           return (
             <TouchableOpacity
               style={styles.row}
               activeOpacity={0.7}
               onPress={() => handleOpen(item)}
               accessibilityRole="button"
-              accessibilityLabel={`View receipt for ${item.reward.title}`}
+              accessibilityLabel={`View receipt for ${title}`}
             >
               <View style={styles.iconContainer}>
-                <Text style={styles.icon}>{item.reward.icon}</Text>
+                <Text style={styles.icon}>{displayIcon}</Text>
               </View>
 
               <View style={styles.info}>
                 <Text style={styles.title} numberOfLines={2}>
-                  {item.reward.title.replace(/\n/g, " ")}
+                  {title}
                 </Text>
-                <Text style={styles.subtitle}>Redeemed Reward</Text>
+                <Text style={styles.subtitle} numberOfLines={1}>
+                  {subtitle}
+                </Text>
                 <Text style={styles.date}>{formatDate(item.redeemedAt)}</Text>
               </View>
 
@@ -429,7 +503,6 @@ export default function WalletHistory({ history }: Props) {
 // ---------------------------------------------------------------------------
 
 const styles = StyleSheet.create({
-  // List ----------------------------------------------------------------
   header: {
     marginTop: verticalScale(24),
     marginBottom: verticalScale(16),
@@ -473,7 +546,6 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(18),
     padding: moderateScale(14),
     marginBottom: verticalScale(14),
-
     shadowColor: "#000",
     shadowOpacity: 0.06,
     shadowRadius: 5,
@@ -536,7 +608,6 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
   },
 
-  // Receipt modal ---------------------------------------------------------
   sheetBackground: {
     backgroundColor: "#FFF",
     borderTopLeftRadius: moderateScale(24),
@@ -549,9 +620,7 @@ const styles = StyleSheet.create({
         shadowRadius: 12,
         shadowOffset: { width: 0, height: -4 },
       },
-      android: {
-        elevation: 10,
-      },
+      android: { elevation: 10 },
     }),
   },
 
@@ -626,6 +695,35 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginBottom: verticalScale(20),
+  },
+
+  orderSummaryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: verticalScale(12),
+  },
+
+  orderSummaryLabel: {
+    fontSize: moderateScale(13.5),
+    fontFamily: "Inter_700Bold",
+    color: "#8E9892",
+  },
+
+  lineRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F5F5F3",
+    borderRadius: moderateScale(16),
+    padding: moderateScale(14),
+    marginBottom: verticalScale(12),
+  },
+
+  lineTotal: {
+    fontSize: moderateScale(14),
+    fontFamily: "Inter_700Bold",
+    color: "#1D1D1D",
+    marginLeft: scale(8),
   },
 
   rewardIconBox: {
@@ -726,11 +824,6 @@ const styles = StyleSheet.create({
     marginRight: scale(8),
   },
 
-  copyBtnIcon: {
-    fontSize: moderateScale(14),
-    marginRight: scale(6),
-  },
-
   copyBtnText: {
     fontSize: moderateScale(13.5),
     fontFamily: "Inter_700Bold",
@@ -742,15 +835,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#1D1D1D",
+    backgroundColor: "#6EA4D7",
     height: verticalScale(46),
     borderRadius: moderateScale(12),
     marginLeft: scale(8),
-  },
-
-  downloadBtnIcon: {
-    fontSize: moderateScale(14),
-    marginRight: scale(6),
   },
 
   downloadBtnText: {
