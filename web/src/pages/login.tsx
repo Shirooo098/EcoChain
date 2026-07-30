@@ -49,6 +49,20 @@ export const LoginPage: React.FC = () => {
     },
   })
 
+  const getErrorMessage = (err: any) => {
+    const status = err?.status ?? err?.response?.status ?? err?.error?.status
+    const msg = String(err?.message ?? err?.error?.message ?? "")
+    if (
+      status === 403 ||
+      msg.toLowerCase().includes("role") ||
+      msg.toLowerCase().includes("forbidden") ||
+      msg.toLowerCase().includes("gating")
+    ) {
+      return "Access denied. The web portal is reserved for Moderators and Admins."
+    }
+    return "Invalid email or password."
+  }
+
   const onSubmit = async (values: LoginSchemaType) => {
     setServerError(null)
     setIsSubmitting(true)
@@ -59,48 +73,38 @@ export const LoginPage: React.FC = () => {
       })
 
       if (res?.error) {
-        const status = res.error.status
-        const msg = res.error.message || ""
-        if (status === 403 || msg.toLowerCase().includes("role") || msg.toLowerCase().includes("forbidden") || msg.toLowerCase().includes("gating")) {
-          setServerError("Access denied. The web portal is reserved for Moderators and Admins.")
-        } else {
-          setServerError("Invalid email or password.")
-        }
+        setServerError(getErrorMessage(res))
       } else {
         await refetchSession()
         navigate("/dashboard", { replace: true })
       }
     } catch (err: any) {
-      if (err?.status === 403 || err?.response?.status === 403) {
-        setServerError("Access denied. The web portal is reserved for Moderators and Admins.")
-      } else {
-        setServerError("Invalid email or password.")
-      }
+      setServerError(getErrorMessage(err))
     } finally {
       setIsSubmitting(false)
     }
   }
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 p-4 transition-colors">
+    <div className="relative min-h-screen w-full flex flex-col items-center justify-center bg-background text-foreground p-4 transition-colors">
       <div className="absolute top-4 right-4">
         <ThemeToggle />
       </div>
 
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center h-12 w-12 rounded-xl bg-[#42A5F5]/10 text-[#42A5F5]">
+          <div className="inline-flex items-center justify-center h-12 w-12 rounded-xl bg-primary/10 text-primary">
             <Shield className="h-6 w-6" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <h1 className="text-2xl font-bold tracking-tight">
             EcoChain Governance Portal
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-muted-foreground">
             Sign in to access administration & moderation tools
           </p>
         </div>
 
-        <Card className="border-slate-200 dark:border-slate-800 shadow-lg">
+        <Card className="shadow-lg">
           <CardHeader>
             <CardTitle>Authentication</CardTitle>
             <CardDescription>
@@ -113,7 +117,7 @@ export const LoginPage: React.FC = () => {
                 {serverError && (
                   <div
                     role="alert"
-                    className="flex items-center gap-2 p-3 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-md"
+                    className="flex items-center gap-2 p-3 text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-md"
                   >
                     <AlertCircle className="h-4 w-4 shrink-0" />
                     <span>{serverError}</span>
@@ -162,7 +166,7 @@ export const LoginPage: React.FC = () => {
 
                 <Button
                   type="submit"
-                  className="w-full bg-[#42A5F5] hover:bg-[#3292e0] text-white font-medium shadow"
+                  className="w-full font-medium shadow"
                   disabled={isSubmitting}
                 >
                   {isSubmitting ? (

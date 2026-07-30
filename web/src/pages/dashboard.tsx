@@ -22,19 +22,19 @@ export const DashboardPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+    <div className="min-h-screen bg-background text-foreground transition-colors">
       {/* Header */}
-      <header className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-4">
+      <header className="border-b border-border bg-card px-6 py-4">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-lg bg-[#42A5F5] text-white flex items-center justify-center font-bold">
+            <div className="h-9 w-9 rounded-lg bg-primary text-white flex items-center justify-center font-bold">
               EC
             </div>
             <div>
               <h1 className="font-semibold text-lg leading-tight">
                 EcoChain Web Governance
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-muted-foreground">
                 Administration Portal
               </p>
             </div>
@@ -46,7 +46,7 @@ export const DashboardPage: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={handleSignOut}
-              className="gap-2 text-slate-700 dark:text-slate-200"
+              className="gap-2"
             >
               <LogOut className="h-4 w-4" />
               Sign Out
@@ -59,17 +59,17 @@ export const DashboardPage: React.FC = () => {
       <main className="max-w-7xl mx-auto p-6 space-y-6">
         <div className="space-y-1">
           <h2 className="text-2xl font-bold tracking-tight">Dashboard</h2>
-          <p className="text-slate-500 dark:text-slate-400">
+          <p className="text-muted-foreground">
             Welcome to the EcoChain Governance Portal.
           </p>
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
           {/* User Profile Card */}
-          <Card className="border-slate-200 dark:border-slate-800">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <UserIcon className="h-5 w-5 text-[#42A5F5]" />
+                <UserIcon className="h-5 w-5 text-primary" />
                 Authenticated Session Details
               </CardTitle>
               <CardDescription>
@@ -77,45 +77,45 @@ export const DashboardPage: React.FC = () => {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center gap-3 p-3 rounded-lg bg-slate-100 dark:bg-slate-800/60">
-                <UserIcon className="h-5 w-5 text-slate-400 shrink-0" />
+              <div className="flex items-center gap-3 p-3 rounded-lg bg-muted">
+                <UserIcon className="h-5 w-5 text-muted-foreground shrink-0" />
                 <div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  <div className="text-xs text-muted-foreground font-medium">
                     Name
                   </div>
                   <div className="text-sm font-semibold">{user?.name || "N/A"}</div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 p-3 rounded-lg bg-slate-100 dark:bg-slate-800/60">
-                <Mail className="h-5 w-5 text-slate-400 shrink-0" />
+              <div className="flex items-center gap-3 p-3 rounded-lg bg-muted">
+                <Mail className="h-5 w-5 text-muted-foreground shrink-0" />
                 <div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  <div className="text-xs text-muted-foreground font-medium">
                     Email
                   </div>
                   <div className="text-sm font-semibold">{user?.email || "N/A"}</div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 p-3 rounded-lg bg-slate-100 dark:bg-slate-800/60">
-                <ShieldCheck className="h-5 w-5 text-[#42A5F5] shrink-0" />
+              <div className="flex items-center gap-3 p-3 rounded-lg bg-muted">
+                <ShieldCheck className="h-5 w-5 text-primary shrink-0" />
                 <div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  <div className="text-xs text-muted-foreground font-medium">
                     Platform Role
                   </div>
-                  <div className="text-sm font-semibold capitalize inline-flex items-center px-2 py-0.5 rounded bg-[#42A5F5]/10 text-[#42A5F5]">
+                  <div className="text-sm font-semibold capitalize inline-flex items-center px-2 py-0.5 rounded bg-primary/10 text-primary">
                     {user?.role || "N/A"}
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 p-3 rounded-lg bg-slate-100 dark:bg-slate-800/60">
-                <Key className="h-5 w-5 text-slate-400 shrink-0" />
+              <div className="flex items-center gap-3 p-3 rounded-lg bg-muted">
+                <Key className="h-5 w-5 text-muted-foreground shrink-0" />
                 <div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  <div className="text-xs text-muted-foreground font-medium">
                     User ID
                   </div>
-                  <div className="text-xs font-mono text-slate-600 dark:text-slate-300">
+                  <div className="text-xs font-mono text-muted-foreground">
                     {user?.id || "N/A"}
                   </div>
                 </div>
@@ -124,10 +124,10 @@ export const DashboardPage: React.FC = () => {
           </Card>
 
           {/* System Status Placeholder Card */}
-          <Card className="border-slate-200 dark:border-slate-800">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-[#5FA8D3]" />
+                <ShieldCheck className="h-5 w-5 text-secondary" />
                 Governance Portal Status
               </CardTitle>
               <CardDescription>
@@ -135,10 +135,10 @@ export const DashboardPage: React.FC = () => {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="p-4 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-sm">
+              <div className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-sm">
                 <strong>Authentication Active:</strong> Cookie-based web session established successfully.
               </div>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-muted-foreground">
                 Moderation queues and system governance modules will be accessible once integrated in future updates.
               </p>
             </CardContent>
