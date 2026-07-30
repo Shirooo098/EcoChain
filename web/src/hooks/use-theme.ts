@@ -1,32 +1,8 @@
-import { useEffect, useState } from "react"
-
-export type Theme = "dark" | "light"
+import { useThemeContext } from "@/context/theme-context"
+export type { Theme } from "@/context/theme-context"
+export { ThemeProvider } from "@/context/theme-context"
 
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("theme") as Theme
-      if (stored === "dark" || stored === "light") return stored
-      if (typeof window.matchMedia === "function") {
-        return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
-      }
-    }
-    return "dark"
-  })
-
-  useEffect(() => {
-    const root = document.documentElement
-    if (theme === "dark") {
-      root.classList.add("dark")
-    } else {
-      root.classList.remove("dark")
-    }
-    localStorage.setItem("theme", theme)
-  }, [theme])
-
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"))
-  }
-
-  return { theme, setTheme, toggleTheme }
+  return useThemeContext()
 }
+
