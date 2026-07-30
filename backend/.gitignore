@@ -44,6 +44,11 @@ coverage/
 .temp/
 .tmp/
 
+.scratch/
+dist/
+docs/
+test/
+
 # OS Metadata & System Files
 .DS_Store
 Thumbs.db

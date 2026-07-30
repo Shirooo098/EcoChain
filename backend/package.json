@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "auth:generate": "better-auth generate --config ./src/lib/auth.ts",
-    "auth:migrate": "better-auth migrate --config ./src/lib/auth.ts"
+    "auth:migrate": "better-auth migrate --config ./src/lib/auth.ts",
+    "seed:admin": "tsx src/scripts/seed-admin.ts"
   },
   "keywords": [
     "ecochain",
