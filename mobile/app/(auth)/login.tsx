@@ -4,7 +4,7 @@ import { router } from "expo-router";
 export default function Login() {
   return (
     <View style={styles.container}>
-
+      <View className="bg-primary h-2 w-20 rounded-full mb-4" />
       <Text style={styles.logo}>
         EcoChain
       </Text>
