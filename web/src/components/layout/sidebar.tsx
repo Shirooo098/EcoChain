@@ -14,7 +14,7 @@ import {
 
 const managementItems = [
   { label: 'Overview', href: '/dashboard', icon: LayoutGrid },
-  { label: 'Kiosk Monitoring', href: '/monitoring', icon: MapPin },
+  { label: 'Kiosk Monitoring', href: '/kiosk-monitoring', icon: MapPin },
   { label: 'Inventory', href: '/inventory', icon: Package },
   { label: 'User Management', href: '/user-management', icon: Users },
   { label: 'Analytics and Reports', href: '/analytics-reports', icon: BarChart2 },
