@@ -44,7 +44,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         return sessionData;
       } catch (err) {
-        // ADR-0003 recovery on network/server session revocation or failure
         await removeStoredToken();
         return null;
       }

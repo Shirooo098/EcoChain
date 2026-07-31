@@ -57,7 +57,6 @@ export default function Login() {
       const resData = (res as any)?.data;
       await storeTokenFromResult(resData);
 
-      // Check role gating (ADR-0005)
       if (resData?.user && resData.user.role && resData.user.role !== "user") {
         await signOut();
         setGlobalError("This app is for user accounts only. Moderators and admins must use the web portal.");

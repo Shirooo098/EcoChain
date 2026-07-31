@@ -31,7 +31,7 @@ export const auth = betterAuth({
     // Mobile applications (Custom UI schemes & local dev servers for React Native / Expo / Flutter)
     "http://localhost:8081",
     "http://localhost:8082",
-    "http://192.168.1.247:8081",
+    "http://192.168.1.247:8082",
     "http://10.0.2.2:8081",
     "ecochain://",
     "exp://",
@@ -121,7 +121,7 @@ export const auth = betterAuth({
         }
       },
       phoneNumberValidator: (num) => validateE164(num), // Rejects non-canonical phone strings
-      requireVerification: true, // Enforces SMS OTP verification before signing in
+      // requireVerification: true, // Enforces SMS OTP verification before signing in
     }),
 
   ],
