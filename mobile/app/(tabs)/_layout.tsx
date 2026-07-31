@@ -42,21 +42,7 @@ export default function TabsLayout() {
         options={{
           title: "",
           tabBarIcon: () => (
-            <View
-              style={{
-                width: 70,
-                height: 70,
-                borderRadius: 35,
-                backgroundColor: "#6FA8DC",
-                justifyContent: "center",
-                alignItems: "center",
-                marginBottom: 30,
-                shadowColor: "#000",
-                shadowOpacity: 0.15,
-                shadowRadius: 10,
-                elevation: 5,
-              }}
-            >
+            <View className="w-[70px] h-[70px] rounded-[35px] bg-accent justify-center items-center mb-[30px] shadow-lg">
               <Ionicons name="scan" size={28} color="white" />
             </View>
           ),
