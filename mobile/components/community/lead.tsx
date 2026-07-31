@@ -13,6 +13,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { LeaderboardUser } from "./ranks";
 
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+} from "react-native-size-matters";
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -40,7 +46,7 @@ type Props = {
 
 // Fixed row height used by getItemLayout below. Keep in sync with listCard's
 // padding (16*2) + smallAvatar height (52) if you resize the row later.
-const ROW_HEIGHT = 84;
+const ROW_HEIGHT = verticalScale(84);
 
 const mockData: LeaderboardUser[] = [
   { id: "1", name: "Lorenz", barangay: "San Isidro", avatar: "", points: 15420, rank: 1, previousRank: 1 },
@@ -60,12 +66,34 @@ const TABS: { key: TimeframeTab; label: string }[] = [
 ];
 
 // Podium styling per rank — bar height, badge color, ring color
-const PODIUM_CONFIG: Record<number, { barHeight: number; badgeColor: string; ringColor: string; barColor: string }> = {
-  1: { barHeight: 130, badgeColor: "#F5C542", ringColor: "#F5C542", barColor: "#FDF3D0" },
-  2: { barHeight: 95, badgeColor: "#A9B4C0", ringColor: "#A9B4C0", barColor: "#EDEFF2" },
-  3: { barHeight: 75, badgeColor: "#E0954E", ringColor: "#E0954E", barColor: "#FBE6D2" },
+const PODIUM_CONFIG: Record<
+  number,
+  {
+    barHeight: number;
+    badgeColor: string;
+    ringColor: string;
+    barColor: string;
+  }
+> = {
+  1: {
+    barHeight: verticalScale(130),
+    badgeColor: "#F5C542",
+    ringColor: "#F5C542",
+    barColor: "#FDF3D0",
+  },
+  2: {
+    barHeight: verticalScale(95),
+    badgeColor: "#A9B4C0",
+    ringColor: "#A9B4C0",
+    barColor: "#EDEFF2",
+  },
+  3: {
+    barHeight: verticalScale(75),
+    badgeColor: "#E0954E",
+    ringColor: "#E0954E",
+    barColor: "#FBE6D2",
+  },
 };
-
 // ---------------------------------------------------------------------------
 // Trend arrow — compares rank to previousRank. Fully derived, so once real
 // previousRank values come from the API, arrows update automatically.
@@ -206,7 +234,10 @@ export default function Leaderboard({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Leaderboard</Text>
+      <Text
+    style={styles.title}
+    maxFontSizeMultiplier={1.2}
+>Leaderboard</Text>
 
       <View style={styles.tabs}>
         {TABS.map(({ key, label }) => (
@@ -215,9 +246,15 @@ export default function Leaderboard({
             onPress={() => handleTabPress(key)}
             style={[styles.tab, selectedTab === key && styles.activeTab]}
           >
-            <Text style={[styles.tabText, selectedTab === key && styles.activeTabText]}>
-              {label}
-            </Text>
+            <Text
+  style={[
+    styles.tabText,
+    selectedTab === key && styles.activeTabText,
+  ]}
+  maxFontSizeMultiplier={1.3}
+>
+  {label}
+</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -309,27 +346,35 @@ export default function Leaderboard({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: 16,
-    paddingTop: 8,
+    paddingHorizontal: scale(18),
+    paddingTop: verticalScale(8),
+
   },
 
   title: {
-    fontSize: 34,
+    fontSize: moderateScale(30),
     fontWeight: "700",
-    marginBottom: 20,
+    marginBottom: verticalScale(18),
+    color: "#111",
   },
 
   tabs: {
     flexDirection: "row",
-    marginBottom: 25,
+    marginBottom: verticalScale(24),
   },
 
   tab: {
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 30,
-    backgroundColor: "white",
-    marginRight: 10,
+    paddingHorizontal: scale(18),
+    paddingVertical: verticalScale(10),
+    borderRadius: moderateScale(30),
+    backgroundColor: "#FFFFFF",
+    marginRight: scale(10),
+
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
   },
 
   activeTab: {
@@ -337,199 +382,220 @@ const styles = StyleSheet.create({
   },
 
   tabText: {
-    color: "#999",
+    fontSize: moderateScale(13),
     fontWeight: "600",
+    color: "#777",
   },
 
   activeTabText: {
-    color: "white",
+    color: "#FFF",
   },
 
-  // ---- Podium ----
   podium: {
     flexDirection: "row",
     justifyContent: "space-evenly",
     alignItems: "flex-end",
-    marginBottom: 24,
+    marginBottom: verticalScale(26),
   },
 
   podiumSlot: {
-    alignItems: "center",
     flex: 1,
+    alignItems: "center",
   },
 
   crown: {
-    fontSize: 22,
-    marginBottom: 2,
+    fontSize: moderateScale(22),
+    marginBottom: verticalScale(2),
   },
 
   avatarWrap: {
-    marginBottom: -18, // lets the avatar overlap the top of the bar
+    marginBottom: -verticalScale(18),
     zIndex: 2,
   },
 
   avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    borderWidth: 3,
-    backgroundColor: "#eee",
+    width: moderateScale(64),
+    height: moderateScale(64),
+    borderRadius: moderateScale(32),
+    borderWidth: moderateScale(3),
+    backgroundColor: "#EEE",
   },
 
   rankCircle: {
     position: "absolute",
-    right: -4,
-    bottom: -4,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    right: -scale(4),
+    bottom: -verticalScale(4),
+
+    width: moderateScale(24),
+    height: moderateScale(24),
+    borderRadius: moderateScale(12),
+
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 2,
-    borderColor: "white",
+
+    borderWidth: moderateScale(2),
+    borderColor: "#FFF",
   },
 
   rankText: {
-    color: "white",
-    fontWeight: "bold",
-    fontSize: 12,
+    color: "#FFF",
+    fontWeight: "700",
+    fontSize: moderateScale(11),
   },
 
   podiumBar: {
     width: "90%",
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
+    borderTopLeftRadius: moderateScale(18),
+    borderTopRightRadius: moderateScale(18),
+
+    paddingTop: verticalScale(24),
+
     alignItems: "center",
-    paddingTop: 24,
-    justifyContent: "flex-start",
   },
 
   name: {
+    fontSize: moderateScale(13),
     fontWeight: "700",
-    fontSize: 14,
     maxWidth: "90%",
   },
 
   points: {
+    fontSize: moderateScale(12),
     color: "#F5A623",
     fontWeight: "700",
-    marginTop: 2,
+    marginTop: verticalScale(3),
   },
 
-  // ---- List ----
   list: {
     flex: 1,
   },
 
   listContent: {
-    paddingBottom: 24,
+    paddingBottom: verticalScale(20),
   },
 
-listCard: {
-  flexDirection: "row",
-  alignItems: "center",
-  backgroundColor: "white",
-  paddingVertical: 8,
-  paddingHorizontal: 12,
-  borderRadius: 12,
-  marginBottom: 10,
-},
+  listCard: {
+    flexDirection: "row",
+    alignItems: "center",
+
+    backgroundColor: "#FFF",
+
+    paddingVertical: verticalScale(10),
+    paddingHorizontal: scale(14),
+
+    borderRadius: moderateScale(16),
+
+    marginBottom: verticalScale(10),
+
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+
+    elevation: 2,
+  },
 
   youCard: {
     backgroundColor: "#111",
   },
 
   rank: {
-    width: 30,
-    fontSize: 22,
+    width: scale(34),
+    fontSize: moderateScale(21),
     fontWeight: "700",
     color: "#999",
   },
 
   smallAvatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 26,
-    marginHorizontal: 10,
+    width: moderateScale(48),
+    height: moderateScale(48),
+    borderRadius: moderateScale(24),
+
+    marginHorizontal: scale(10),
+    backgroundColor: "#EEE",
+  },
+
+  infoContainer: {
+    flex: 1,
+    minWidth: 0,
+    marginRight: scale(8),
   },
 
   listName: {
+    fontSize: moderateScale(14),
     fontWeight: "700",
-    fontSize: 14,
   },
 
-barangay: {
-  color: "#888",
-  fontSize: 12,
-},
+  barangay: {
+    fontSize: moderateScale(12),
+    color: "#888",
+    marginTop: verticalScale(2),
+  },
 
-infoContainer: {
-  flex: 1,
-  minWidth: 0,
-  maxWidth: "55%",
-},
+  listPoints: {
+    width: scale(70),
+    textAlign: "right",
 
-listPoints: {
-  width: 65,
-  textAlign: "right",
-  fontWeight: "700",
-  fontSize: 15,
-},
-trendWrap: {
-  width: 20,
-  marginLeft: 6,
-  alignItems: "center",
-},
+    fontWeight: "700",
+    fontSize: moderateScale(14),
+  },
+
+  trendWrap: {
+    width: scale(24),
+    marginLeft: scale(6),
+    alignItems: "center",
+  },
 
   trendUp: {
     color: "#2ECC71",
+    fontSize: moderateScale(14),
     fontWeight: "700",
   },
 
   trendDown: {
     color: "#E74C3C",
+    fontSize: moderateScale(14),
     fontWeight: "700",
   },
 
   trendNeutral: {
-    color: "#bbb",
+    color: "#BBB",
+    fontSize: moderateScale(14),
     fontWeight: "700",
   },
 
   centerFill: {
     flex: 1,
-    alignItems: "center",
     justifyContent: "center",
-    paddingTop: 40,
+    alignItems: "center",
+    paddingTop: verticalScale(40),
   },
 
   footerLoader: {
-    paddingVertical: 20,
+    paddingVertical: verticalScale(20),
     alignItems: "center",
   },
 
-  // ---- Pinned "you" footer ----
   pinnedOverlay: {
-    // Full-bleed, opaque block anchored to the bottom of the screen.
-    // Covers the "You" card, the gap dots, AND the safe-area/tab-bar
-    // clearance beneath them — nothing behind can show through any of it.
     position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
-    paddingHorizontal: 16,
+    paddingHorizontal: scale(16),
   },
 
   pinnedWrap: {
-    paddingTop: 10,
+    paddingTop: verticalScale(10),
   },
 
   gapDots: {
     textAlign: "center",
-    color: "#bbb",
+    fontSize: moderateScale(18),
     fontWeight: "700",
-    fontSize: 18,
+    color: "#BBB",
     letterSpacing: 2,
-
   },
 });
