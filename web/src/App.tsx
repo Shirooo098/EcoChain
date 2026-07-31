@@ -4,9 +4,11 @@ import { queryClient } from "@/lib/query-client"
 import { AuthProvider } from "@/context/auth-context"
 import { ThemeProvider } from "@/context/theme-context"
 import { AuthGuard } from "@/components/auth-guard"
+import { AppLayout } from "@/components/layout/app-layout"
 import { LoginPage } from "@/pages/login"
 import { DashboardPage } from "@/pages/dashboard"
 import { KioskMonitoringPage } from "@/pages/kiosk-monitoring"
+import  InventoryPage  from "@/pages/inventory"
 
 export function App() {
   return (
@@ -24,6 +26,9 @@ export function App() {
               <Route element={<AuthGuard requireAuth={true} />}>
                 <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/kiosk-monitoring" element={<KioskMonitoringPage />} />
+                <Route element={<AppLayout />}>
+                  <Route path="/inventory" element={<InventoryPage />} />
+                </Route>
               </Route>
 
               {/* Default redirect */}
