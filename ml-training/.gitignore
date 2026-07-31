@@ -4,3 +4,5 @@
 *.pt
 /training/
 /notebooks/*.pt
+/frames
+/videos
