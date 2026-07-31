@@ -16,10 +16,10 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({ onSignOut }) =
             EC
           </div>
           <div>
-            <h1 className="font-semibold text-lg leading-tight">
+            <h1 className="font-semibold text-lg leading-tight ui-label">
               EcoChain Web Governance
             </h1>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground ui-label">
               Administration Portal
             </p>
           </div>

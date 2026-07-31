@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/context/theme-context"
 import { AuthGuard } from "@/components/auth-guard"
 import { LoginPage } from "@/pages/login"
 import { DashboardPage } from "@/pages/dashboard"
+import { KioskMonitoringPage } from "@/pages/kiosk-monitoring"
 
 export function App() {
   return (
@@ -22,6 +23,7 @@ export function App() {
               {/* Authenticated routes: redirect to /login if not logged in */}
               <Route element={<AuthGuard requireAuth={true} />}>
                 <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/kiosk-monitoring" element={<KioskMonitoringPage />} />
               </Route>
 
               {/* Default redirect */}
