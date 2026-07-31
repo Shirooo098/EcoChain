@@ -27,6 +27,18 @@ export const removeStoredToken = async (): Promise<void> => {
   }
 };
 
+export const storeTokenFromResult = async (resData: any): Promise<boolean> => {
+  if (resData?.token && typeof resData.token === "string") {
+    await setStoredToken(resData.token);
+    return true;
+  }
+  if (resData?.session?.token && typeof resData.session?.token === "string") {
+    await setStoredToken(resData.session.token);
+    return true;
+  }
+  return false;
+};
+
 const baseURL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:5000";
 
 export const authClient = createAuthClient({
@@ -41,28 +53,6 @@ export const authClient = createAuthClient({
           req.headers["Authorization"] = `Bearer ${token}`;
         } else if (req) {
           req.headers = { Authorization: `Bearer ${token}` };
-        }
-      }
-    },
-    onSuccess: async (ctx: any) => {
-      const authHeader =
-        ctx?.response?.headers?.get?.("authorization") ||
-        ctx?.response?.headers?.get?.("Authorization") ||
-        (ctx?.response?.headers ? (ctx.response.headers as Record<string, string>)["authorization"] : undefined);
-      if (typeof authHeader === "string" && authHeader.startsWith("Bearer ")) {
-        const token = authHeader.replace("Bearer ", "").trim();
-        if (token) {
-          await setStoredToken(token);
-        }
-      } else if (ctx?.data && typeof ctx.data === "object") {
-        if ("token" in ctx.data && typeof ctx.data.token === "string") {
-          await setStoredToken(ctx.data.token);
-        } else if (
-          "session" in ctx.data &&
-          ctx.data.session &&
-          typeof (ctx.data.session as any).token === "string"
-        ) {
-          await setStoredToken((ctx.data.session as any).token);
         }
       }
     },

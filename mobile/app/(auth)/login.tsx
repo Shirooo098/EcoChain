@@ -4,8 +4,20 @@ import { useRouter } from "expo-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/hooks/use-auth";
-import { setStoredToken } from "@/lib/auth-client";
+import { storeTokenFromResult } from "@/lib/auth-client";
 import { loginSchema, type LoginFormData } from "@/utils/validation";
+
+const isRoleAccessError = (error?: any, message?: string): boolean => {
+  const text = (message || error?.message || "").toLowerCase();
+  const status = error?.status;
+  return (
+    status === 403 ||
+    text.includes("role") ||
+    text.includes("moderator") ||
+    text.includes("admin") ||
+    text.includes("forbidden")
+  );
+};
 
 export default function Login() {
   const router = useRouter();
@@ -34,7 +46,7 @@ export default function Login() {
 
       // Handle server error response
       if (res?.error) {
-        if (res.error.status === 403 || res.error.message?.toLowerCase().includes("role") || res.error.message?.toLowerCase().includes("moderator") || res.error.message?.toLowerCase().includes("admin")) {
+        if (isRoleAccessError(res.error)) {
           setGlobalError("This app is for user accounts only. Moderators and admins must use the web portal.");
           return;
         }
@@ -43,11 +55,7 @@ export default function Login() {
       }
 
       const resData = (res as any)?.data;
-      if (resData?.token) {
-        await setStoredToken(resData.token);
-      } else if (resData?.session?.token) {
-        await setStoredToken(resData.session.token);
-      }
+      await storeTokenFromResult(resData);
 
       // Check role gating (ADR-0005)
       if (resData?.user && resData.user.role && resData.user.role !== "user") {
@@ -60,7 +68,7 @@ export default function Login() {
       router.replace("/(tabs)/home" as any);
     } catch (err: any) {
       const msg = err?.message || "An unexpected error occurred during login.";
-      if (msg.toLowerCase().includes("role") || msg.toLowerCase().includes("forbidden") || msg.toLowerCase().includes("moderator") || msg.toLowerCase().includes("admin") || err?.status === 403) {
+      if (isRoleAccessError(err, msg)) {
         setGlobalError("This app is for user accounts only. Moderators and admins must use the web portal.");
       } else {
         setGlobalError("Invalid credentials or network failure.");

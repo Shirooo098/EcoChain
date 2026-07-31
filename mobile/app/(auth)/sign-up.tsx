@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/hooks/use-auth";
-import { setStoredToken } from "@/lib/auth-client";
+import { storeTokenFromResult } from "@/lib/auth-client";
 import { signUpSchema, normalizePhoneNumber, type SignUpFormData } from "@/utils/validation";
 
 export default function SignUp() {
@@ -44,11 +44,7 @@ export default function SignUp() {
       }
 
       const resData = (res as any)?.data;
-      if (resData?.token) {
-        await setStoredToken(resData.token);
-      } else if (resData?.session?.token) {
-        await setStoredToken(resData.session.token);
-      }
+      await storeTokenFromResult(resData);
 
       await refetchSession();
       router.replace("/(tabs)/home" as any);
@@ -62,7 +58,7 @@ export default function SignUp() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       className="flex-1 bg-gray-50"
     >
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }} className="px-6 py-12">
+      <ScrollView contentContainerClassName="flex-grow justify-center" className="px-6 py-12">
         <View className="items-center mb-8">
           <View className="bg-primary h-3 w-16 rounded-full mb-3" />
           <Text className="text-3xl font-bold text-primary mb-1">Create Account</Text>

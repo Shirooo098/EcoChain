@@ -1,6 +1,13 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { View } from "react-native";
+import { THEME_COLORS } from "../../utils/theme";
+
+const TAB_BAR_STYLE = {
+  height: 80,
+  paddingTop: 10,
+  paddingBottom: 10,
+} as const;
 
 export default function TabsLayout() {
   return (
@@ -8,13 +15,9 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: true,
-        tabBarActiveTintColor: "#6FA8DC",
-        tabBarInactiveTintColor: "gray",
-        tabBarStyle: {
-          height: 80,
-          paddingTop: 10,
-          paddingBottom: 10,
-        },
+        tabBarActiveTintColor: THEME_COLORS.accent,
+        tabBarInactiveTintColor: THEME_COLORS.inactive,
+        tabBarStyle: TAB_BAR_STYLE,
       }}
     >
       <Tabs.Screen
