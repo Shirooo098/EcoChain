@@ -15,10 +15,7 @@ import {
   moderateScale,
 } from "react-native-size-matters";
 
-type ImpactStat = {
-  value: number;
-  unit?: string;
-};
+
 
 type ImpactCardProps = {
   carbonReducedKg?: number;
@@ -221,7 +218,10 @@ const styles = StyleSheet.create({
 
 card: {
   width: scale(104),
-  marginHorizontal: scale(5), // 10px gap between cards
+  height: verticalScale(180), // Fixed height
+
+  marginHorizontal: scale(5),
+
   backgroundColor: "#fff",
   borderRadius: moderateScale(12),
   borderWidth: 1,
@@ -231,6 +231,7 @@ card: {
   paddingHorizontal: scale(6),
 
   alignItems: "center",
+  justifyContent: "space-between",
 
   shadowColor: "#000",
   shadowOpacity: 0.06,
@@ -266,14 +267,17 @@ card: {
     fontFamily: "Inter_500Medium",
   },
 
-  label: {
-    marginTop: verticalScale(6),
-    fontSize: moderateScale(11),
-    color: "#8C8C8C",
-    textAlign: "center",
-    lineHeight: moderateScale(16),
-    fontFamily: "Inter_400Regular",
-  },
+label: {
+  marginTop: verticalScale(6),
+  height: verticalScale(44), // Fixed label area
+
+  fontSize: moderateScale(11),
+  color: "#8C8C8C",
+  textAlign: "center",
+  lineHeight: moderateScale(16),
+
+  fontFamily: "Inter_400Regular",
+},
 
   modalOverlay: {
     flex: 1,
