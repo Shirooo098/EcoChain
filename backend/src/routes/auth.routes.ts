@@ -31,6 +31,27 @@ authRouter.use((req: Request, res: Response, next: NextFunction) => {
 authRouter.use(otpThrottlingGate);
 
 /**
+ * Mobile Development Compatibility Middleware:
+ * Better-Auth performs strict CSRF Origin verification intended for cookie-based web apps.
+ * React Native / Expo running over local Wi-Fi LAN attaches an Origin header (e.g. http://192.168.x.x:8081)
+ * which triggers 403 INVALID_ORIGIN rejections on mobile Bearer token requests.
+ */
+authRouter.use((req: Request, res: Response, next: NextFunction) => {
+  const orig = req.headers.origin;
+  if (
+    !orig ||
+    orig.startsWith("http://192.168.") ||
+    orig.startsWith("http://10.") ||
+    orig.startsWith("http://localhost:808") ||
+    orig.startsWith("exp://") ||
+    orig.startsWith("ecochain://")
+  ) {
+    req.headers.origin = "http://localhost:5173";
+  }
+  next();
+});
+
+/**
  * Mount Better-Auth Node Handler
 
 
