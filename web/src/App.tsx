@@ -7,8 +7,11 @@ import { AuthGuard } from "@/components/auth-guard"
 import { AppLayout } from "@/components/layout/app-layout"
 import { LoginPage } from "@/pages/login"
 import { DashboardPage } from "@/pages/dashboard"
-import { KioskMonitoringPage } from "@/pages/kiosk-monitoring"
-import  InventoryPage  from "@/pages/inventory"
+import { InventoryPage } from "@/pages/inventory"
+import { AnalyticsReportPage } from "@/pages/analytics-report"
+import { AnnouncementsPage } from "@/pages/announcements"
+import { KioskMonitoringPage } from "./pages/kiosk-monitoring"
+import { LeaderboardPage } from "./pages/leaderboard"
 
 export function App() {
   return (
@@ -24,11 +27,13 @@ export function App() {
 
               {/* Authenticated routes: redirect to /login if not logged in */}
               <Route element={<AuthGuard requireAuth={true} />}>
-
                 <Route element={<AppLayout />}>
-                  <Route path="/inventory" element={<InventoryPage />} />
                   <Route path="/dashboard" element={<DashboardPage />} />
                   <Route path="/kiosk-monitoring" element={<KioskMonitoringPage />} />
+                  <Route path="/inventory" element={<InventoryPage />} />
+                  <Route path="/analytics-reports" element={<AnalyticsReportPage />} />
+                  <Route path="/announcements" element={<AnnouncementsPage />} />
+                  <Route path="/leaderboard" element={<LeaderboardPage />} />
                 </Route>
               </Route>
 
