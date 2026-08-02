@@ -1,4 +1,8 @@
 /EcoChain*
 /.venv*
 .env
-/training*
+/training/*.png
+/training/*.jpg
+/training/*.csv
+/frames
+/videos
