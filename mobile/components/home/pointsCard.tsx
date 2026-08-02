@@ -29,7 +29,6 @@ export default function PointsCard({
 
   return (
     <View style={styles.card}>
-      
       {/* Decorative background circles */}
       <View style={styles.circleOuter} pointerEvents="none" />
       <View style={styles.circleInner} pointerEvents="none" />
@@ -62,59 +61,60 @@ export default function PointsCard({
 
       {/* Button */}
       {showButton && (
-  <Pressable
-    onPress={() => router.push("/(tabs)/reward")}
-    style={({ pressed }) => [
-      styles.button,
-      pressed && styles.buttonPressed,
-      pressed && {
-        transform: [{ scale: 0.98 }],
-      },
-    ]}
-  >
-    {({ pressed }) => (
-      <View style={styles.buttonContent}>
-        <Text
-          style={[styles.buttonText, pressed && styles.buttonTextPressed]}
+        <Pressable
+          onPress={() => router.push("/(tabs)/reward")}
+          style={({ pressed }) => [
+            styles.button,
+            pressed && styles.buttonPressed,
+            pressed && {
+              transform: [{ scale: 0.98 }],
+            },
+          ]}
         >
-          Explore rewards
-        </Text>
+          {({ pressed }) => (
+            <View style={styles.buttonContent}>
+              <Text
+                style={[styles.buttonText, pressed && styles.buttonTextPressed]}
+              >
+                Explore rewards
+              </Text>
 
-        <Ionicons
-          name="open-outline"
-          size={moderateScale(18)}
-          color={pressed ? "#6EA4D7" : "#FFFFFF"}
-          style={styles.buttonIcon}
-        />
-      </View>
-    )}
-  </Pressable>
-)}
+              <Ionicons
+                name="open-outline"
+                size={moderateScale(18)}
+                color={pressed ? "#6EA4D7" : "#FFFFFF"}
+                style={styles.buttonIcon}
+              />
+            </View>
+          )}
+        </Pressable>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#6EA4D7",
-    overflow: "hidden",
-
+    backgroundColor: "#3a8cda",
     borderRadius: moderateScale(12),
+
     padding: moderateScale(16),
     paddingBottom: moderateScale(1),
 
     marginHorizontal: scale(16),
     marginTop: verticalScale(8),
 
+    // iOS shadow
     shadowColor: "#000",
     shadowOffset: {
       width: 0,
-      height: 4,
+      height: 8,
     },
-    shadowOpacity: 0.15,
-    shadowRadius: moderateScale(10),
+    shadowOpacity: 0.25,
+    shadowRadius: moderateScale(12),
 
-    elevation: 20,
+    // Android shadow
+    elevation: 10,
   },
 
   circleOuter: {
@@ -158,7 +158,6 @@ const styles = StyleSheet.create({
     color: "#eee7e7",
     fontFamily: "Inter_600SemiBold",
     letterSpacing: 1,
-  
   },
 
   pointsContainer: {
@@ -194,21 +193,20 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
   },
 
-button: {
-  marginTop: verticalScale(6),
+  button: {
+    marginTop: verticalScale(6),
 
-  marginHorizontal: -moderateScale(16),
-  marginBottom: -moderateScale(4),
+    marginHorizontal: -moderateScale(16),
+    marginBottom: -moderateScale(4),
 
-  paddingHorizontal: moderateScale(16),
-  paddingVertical: verticalScale(12),
+    paddingHorizontal: moderateScale(16),
+    paddingVertical: verticalScale(12),
 
-  borderBottomLeftRadius: moderateScale(12),
-  borderBottomRightRadius: moderateScale(12),
+    borderBottomLeftRadius: moderateScale(12),
+    borderBottomRightRadius: moderateScale(12),
 
-  backgroundColor: "transparent",
-
-},
+    backgroundColor: "transparent",
+  },
 
   buttonContent: {
     flexDirection: "row",
@@ -230,7 +228,6 @@ button: {
   buttonIcon: {
     marginLeft: scale(6),
     color: "#eee7e7",
-
   },
 
   buttonPressed: {

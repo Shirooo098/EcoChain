@@ -27,7 +27,7 @@ type ProfileHomeProps = {
   error?: string | null;
   onRetry?: () => void;
 
-    refreshing?: boolean;
+  refreshing?: boolean;
   onRefresh?: () => void;
 
   onSignOut?: () => void;
@@ -114,23 +114,23 @@ export default function ProfileHome({
       </View>
 
       <ScrollView
-  showsVerticalScrollIndicator={false}
-  refreshControl={
-    <RefreshControl
-      refreshing={refreshing}
-      onRefresh={onRefresh}
-      colors={["#6EA4D7"]}
-      tintColor="#6EA4D7"
-    />
-  }
-  contentContainerStyle={[
-    styles.content,
-    {
-      paddingTop: insets.top + verticalScale(20),
-      zIndex: 1,
-    },
-  ]}
->
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={["#6EA4D7"]}
+            tintColor="#6EA4D7"
+          />
+        }
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingTop: insets.top + verticalScale(10),
+            zIndex: 1,
+          },
+        ]}
+      >
         <ProfileBanner
           name={name}
           barangay={barangay}

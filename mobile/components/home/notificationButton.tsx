@@ -131,7 +131,7 @@ export default function Notification({
           onPress={handleBack}
           activeOpacity={0.7}
         >
-          <Ionicons name="arrow-back" size={moderateScale(22)} color="#1D1D1D" />
+          <Ionicons name="arrow-back" size={moderateScale(28)} color="#1D1D1D" />
         </TouchableOpacity>
 
         <Text style={styles.headerTitle}>Notifications</Text>
@@ -176,12 +176,11 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(20),
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#F3F4F6",
     marginRight: scale(14),
   },
 
   headerTitle: {
-    fontSize: moderateScale(24),
+    fontSize: moderateScale(28),
     fontWeight: "700",
     color: "#1D1D1D",
   },
