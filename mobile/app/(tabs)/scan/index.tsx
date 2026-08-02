@@ -1,40 +1,6 @@
-import { View, Text, StyleSheet } from "react-native";
+import React from "react";
+import Scan from "@/components/scan/scan";
 
-export default function Scan() {
-  return (
-    <View style={styles.container}>
-
-      <Text style={styles.title}>
-        Welcome to EcoChain 
-      </Text>
-
-      <Text style={styles.subtitle}>
-        Scan Screen
-      </Text>
-
-    </View>
-  );
+export default function ScanScreen() {
+  return <Scan />;
 }
-
-const styles = StyleSheet.create({
-
-  container:{
-    flex:1,
-    justifyContent:"center",
-    alignItems:"center",
-    backgroundColor:"#fff"
-  },
-
-  title:{
-    fontSize:30,
-    fontWeight:"bold",
-    color:"#5FA8D3"
-  },
-
-  subtitle:{
-    marginTop:10,
-    fontSize:18,
-    color:"#666"
-  }
-
-});
