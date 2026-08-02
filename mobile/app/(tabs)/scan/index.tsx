@@ -1,15 +1,6 @@
 import React from "react";
-import { View, Text } from "react-native";
+import Scan from "@/components/scan/scan";
 
-export default function Scan() {
-  return (
-    <View className="flex-1 justify-center items-center bg-white">
-      <Text className="text-3xl font-bold text-primary">
-        Welcome to EcoChain
-      </Text>
-      <Text className="mt-2 text-lg text-gray-600">
-        Scan Screen
-      </Text>
-    </View>
-  );
+export default function ScanScreen() {
+  return <Scan />;
 }
