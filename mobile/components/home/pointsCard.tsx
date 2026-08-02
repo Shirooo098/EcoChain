@@ -219,6 +219,7 @@ const styles = StyleSheet.create({
     color: "#eee7e7",
     fontSize: moderateScale(14),
     fontFamily: "Inter_600SemiBold",
+    marginBottom: moderateScale(15),
   },
 
   buttonTextPressed: {
@@ -228,6 +229,7 @@ const styles = StyleSheet.create({
   buttonIcon: {
     marginLeft: scale(6),
     color: "#eee7e7",
+     marginBottom: moderateScale(15),
   },
 
   buttonPressed: {
