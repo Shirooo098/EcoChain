@@ -1,4 +1,4 @@
-
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -8,34 +8,49 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
-import { BlurView } from "expo-blur";
+import { router } from "expo-router";
 
 const { width } = Dimensions.get("window");
 
 const isSmallScreen = width < 360;
 
 export default function Header() {
+  const [hasUnread, setHasUnread] = useState(true);
 
   return (
-    
     <View style={styles.container}>
       {/* Left Side */}
-      <View style={styles.leftContainer}>
-        {/* User Avatar */}
-        <View style={styles.avatar}>
-          <Ionicons name="person" size={moderateScale(24)} color="#6B7280" />
-        </View>
+      <TouchableOpacity
+  style={styles.leftContainer}
+  activeOpacity={0.7}
+  onPress={() => router.push("/profile")}
+>
+  <View style={styles.avatar}>
+    <Ionicons
+      name="person"
+      size={moderateScale(24)}
+      color="#6B7280"
+    />
+  </View>
 
-        <View style={styles.textContainer}>
-          <Text style={styles.welcome} numberOfLines={1} ellipsizeMode="tail">
-            Welcome back,
-          </Text>
+  <View style={styles.textContainer}>
+    <Text
+      style={styles.welcome}
+      numberOfLines={1}
+      ellipsizeMode="tail"
+    >
+      Welcome back,
+    </Text>
 
-          <Text style={styles.name} numberOfLines={1} ellipsizeMode="tail">
-            Guest
-          </Text>
-        </View>
-      </View>
+    <Text
+      style={styles.name}
+      numberOfLines={1}
+      ellipsizeMode="tail"
+    >
+      Guest
+    </Text>
+  </View>
+</TouchableOpacity>
 
       {/* Right Side */}
       <View style={styles.rightContainer}>
@@ -80,15 +95,24 @@ export default function Header() {
         </TouchableOpacity> */}
 
         {/* Notification */}
-        <TouchableOpacity style={styles.notificationButton}>
-          <Ionicons
-            name="notifications-outline"
-            size={moderateScale(isSmallScreen ? 20 : 22)}
-            color="#333"
-          />
+        {/* Notification */}
 
-          <View style={styles.redDot} />
-        </TouchableOpacity>
+       <TouchableOpacity
+  style={styles.notificationButton}
+  onPress={() => {
+    setHasUnread(false);
+    router.push("/notification");
+  }}
+  activeOpacity={0.7}
+>
+  <Ionicons
+    name="notifications-outline"
+    size={moderateScale(isSmallScreen ? 20 : 22)}
+    color="#333"
+  />
+
+  {hasUnread && <View style={styles.redDot} />}
+</TouchableOpacity>
       </View>
     </View>
   );
@@ -107,8 +131,6 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: moderateScale(18),
     borderBottomRightRadius: moderateScale(18),
   },
-
-  
 
   leftContainer: {
     flexDirection: "row",
@@ -191,5 +213,4 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: "#FFFFFF",
   },
-
 });

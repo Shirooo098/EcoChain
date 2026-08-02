@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
   Dimensions,
+  RefreshControl,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
@@ -26,11 +27,15 @@ import { usePointsBalance } from "../../../hooks/usePointsBalance";
 const { width } = Dimensions.get("window");
 const isSmallScreen = width < 360;
 
+
+
 export default function Reward() {
   const insets = useSafeAreaInsets();
   const bottomPadding = Platform.OS === "ios" ? insets.bottom + 20 : 80;
 
   const { balance, spend } = usePointsBalance();
+
+  const [refreshing, setRefreshing] = useState(false);
 
   const cartRef = useRef<CartRef>(null);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);

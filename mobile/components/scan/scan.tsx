@@ -267,7 +267,6 @@ export default function Scan() {
           </View>
         </View>
 
-        {/* Status / result copy */}
         {showingResult ? (
           hasError ? (
             <Text style={styles.description}>{errorMsg}</Text>
