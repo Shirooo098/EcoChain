@@ -31,53 +31,18 @@ import { rewardStyles, SUCCESS, MUTED, INK, ACCENT } from "./rewardStyles";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
-export type RedeemReward = {
-  id: string;
-  title: string;
-  points: number;
-  icon: string;
-  description?: string;
-};
+import {
+  RedeemReward,
+  RedemptionStatus,
+  RedemptionLineItem,
+  RedemptionResult,
+} from "../../types/rewards";
 
-export type RedemptionStatus =
-  | "pending_pickup"
-  | "collected"
-  | "expired"
-  | "cancelled";
-
-export type RedemptionLineItem = {
-  id: string;
-  title: string;
-  points: number;
-  icon: string;
-  quantity: number;
-};
-
-export type RedemptionResult = {
-  id: string;
-  claimCode: string;
-  qrValue: string;
-  status: RedemptionStatus;
-  redeemedAt: string;
-  expiresAt?: string;
-  pickupLocation?: string;
-  /**
-   * Always populated — for a single "Buy Now" redemption this is the one
-   * reward; for a cart checkout this is a summary (combined title/points,
-   * bundle icon) so anything that only reads `reward` still works.
-   */
-  reward: {
-    id: string;
-    title: string;
-    points: number;
-    icon: string;
-  };
-  /**
-   * Present only for bulk/cart redemptions. One entry per distinct reward
-   * in the order, each with its own quantity. A single combined QR/claim
-   * code covers the whole order — there's no per-item QR.
-   */
-  items?: RedemptionLineItem[];
+export type {
+  RedeemReward,
+  RedemptionStatus,
+  RedemptionLineItem,
+  RedemptionResult,
 };
 
 export function generateClaimCode(length = 6): string {
@@ -102,7 +67,7 @@ function formatTimestamp(iso: string): string {
 
 type Stage = "confirm" | "processing" | "success";
 
-type RedeemModalProps = {
+export interface RedeemModalProps {
   visible: boolean;
   reward: RedeemReward | null;
   currentBalance: number;
@@ -115,7 +80,7 @@ type RedeemModalProps = {
    */
   onAddToCart?: (reward: RedeemReward) => void;
   onClose: () => void;
-};
+}
 
 export default function RedeemModal({
   visible,

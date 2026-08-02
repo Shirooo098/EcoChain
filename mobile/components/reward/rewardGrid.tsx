@@ -4,29 +4,28 @@ import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 
 import RewardList from "./rewardList";
 import WalletHistory from "./walletHistory";
-import { RedemptionResult, RedeemReward } from "./redeemModal";
+import { RedemptionResult, RedeemReward } from "../../types/rewards";
 
 type Tab = "available" | "history";
 
-type RewardGridProps = {
+export interface RewardGridProps {
   onAddToCart: (reward: RedeemReward) => void;
   history: RedemptionResult[];
-  setHistory: React.Dispatch<React.SetStateAction<RedemptionResult[]>>;
+  onAddHistoryItem: (item: RedemptionResult) => void;
   /** Controlled from the Reward screen so Cart can jump here after a bulk redeem. */
   selectedTab: Tab;
   onTabChange: (tab: Tab) => void;
-};
+}
 
 export default function RewardGrid({
   onAddToCart,
   history,
-  setHistory,
+  onAddHistoryItem,
   selectedTab,
   onTabChange,
 }: RewardGridProps) {
   return (
     <View style={styles.container}>
-      {/* Tabs */}
       {/* Tabs */}
       <View style={styles.tabs}>
         <TouchableOpacity
@@ -67,8 +66,7 @@ export default function RewardGrid({
       {/* Content */}
       {selectedTab === "available" ? (
         <RewardList
-          history={history}
-          setHistory={setHistory}
+          onAddHistoryItem={onAddHistoryItem}
           onAddToCart={onAddToCart}
         />
       ) : (

@@ -1,55 +1,75 @@
-import { useCallback, useEffect, useState } from "react";
-import type { Profile } from "../types/profile";
+import { useMemo, useState, useCallback } from "react";
+import { useRouter } from "expo-router";
+import { useAuth } from "@/hooks/use-auth";
+import { User } from "@/types/auth";
 
-type UseProfileResult = {
-  profile: Profile | null;
+export interface ProfileState {
+  profile: User | null;
   isLoading: boolean;
   error: string | null;
-  refetch: () => Promise<void>;
-};
-
-// TODO: replace this mock with a real fetch once the backend/DB is ready.
-// e.g. const { data, error } = await supabase
-//   .from("profiles")
-//   .select("*")
-//   .eq("id", userId)
-//   .single();
-async function fetchProfile(): Promise<Profile> {
-  await new Promise((resolve) => setTimeout(resolve, 400)); // simulate network
-
-  return {
-    id: "mock-user-1",
-    name: "Guest",
-    barangay: "Brgy. Unknown",
-    isVerified: true,
-    totalKg: 666,
-    points: 666,
-  };
+  refreshing: boolean;
 }
 
+export interface ProfileActions {
+  onRefresh: () => Promise<void>;
+  onRetry: () => Promise<void>;
+  onSignOut: () => Promise<void>;
+  onAccountSettings: () => void;
+  onPrivacySecurity: () => void;
+  onNotifications: () => void;
+  onHelpSupport: () => void;
+}
+
+export type UseProfileResult = {
+  state: ProfileState;
+  actions: ProfileActions;
+};
+
 export function useProfile(): UseProfileResult {
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { user, isLoading, error: authError, refetchSession, signOut } = useAuth();
+  const router = useRouter();
+  const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+  const profile = useMemo<User | null>(() => {
+    if (!user) return null;
+
+    return {
+      ...user,
+      name: user.name || "Guest",
+      image: user.image || null,
+      isVerified: Boolean(user.emailVerified || user.phoneNumberVerified || user.isVerified),
+      address: {
+        ...user.address,
+        barangay: user.address?.barangay || "Brgy. Unknown",
+      },
+    };
+  }, [user]);
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
     try {
-      const data = await fetchProfile();
-      setProfile(data);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to load profile."
-      );
+      await refetchSession();
     } finally {
-      setIsLoading(false);
+      setRefreshing(false);
     }
-  }, []);
+  }, [refetchSession]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  const state: ProfileState = {
+    profile,
+    isLoading: isLoading && !refreshing,
+    error: authError,
+    refreshing,
+  };
 
-  return { profile, isLoading, error, refetch: load };
+  const actions: ProfileActions = {
+    onRefresh: handleRefresh,
+    onRetry: handleRefresh,
+    onSignOut: signOut,
+    onAccountSettings: () => router.push("/settings/account" as any),
+    onPrivacySecurity: () => router.push("/settings/privacy" as any),
+    onNotifications: () => router.push("/settings/notifications" as any),
+    onHelpSupport: () => router.push("/support" as any),
+  };
+
+  return { state, actions };
 }

@@ -37,29 +37,29 @@ import {
   MUTED,
   INK,
 } from "./rewardStyles";
-import type { RedeemReward, RedemptionResult } from "./redeemModal";
+import type { RedeemReward, RedemptionResult, CartItem } from "../../types/rewards";
+export type { CartItem };
 
 // ---------------------------------------------------------------------------
-// Types
+// Types & Interfaces
 // ---------------------------------------------------------------------------
 
-export type CartItem = RedeemReward & {
-  quantity: number;
-};
-
-export type CartRef = {
+export interface CartRef {
   open: () => void;
   close: () => void;
-};
+}
 
 type Stage = "cart" | "loadingConfirm" | "confirm" | "processing" | "success";
 
-type CartProps = {
-  items: CartItem[];
-  currentBalance: number;
+export interface CartItemActions {
   onIncrement: (id: string) => void;
   onDecrement: (id: string) => void;
   onRemove: (id: string) => void;
+}
+
+export interface CartProps extends CartItemActions {
+  items: CartItem[];
+  currentBalance: number;
   /**
    * Redeems only the items the user checked. Resolve with ONE combined
    * RedemptionResult for the whole order (single claim code / QR covering
@@ -69,7 +69,7 @@ type CartProps = {
   onRedeemAll: (items: CartItem[]) => Promise<RedemptionResult>;
   /** Called right before the sheet closes on a successful redemption, e.g. to switch to the Wallet History tab. */
   onRedeemComplete?: () => void;
-};
+}
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 

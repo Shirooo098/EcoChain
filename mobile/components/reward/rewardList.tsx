@@ -1,11 +1,8 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
-import RedeemModal, {
-  RedeemReward,
-  RedemptionResult,
-  generateClaimCode,
-} from "./redeemModal";
+import RedeemModal, { generateClaimCode } from "./redeemModal";
+import { RedeemReward, RedemptionResult } from "../../types/rewards";
 import { usePointsBalance } from "../../hooks/usePointsBalance";
 
 const rewards: RedeemReward[] = [
@@ -17,12 +14,11 @@ const rewards: RedeemReward[] = [
   { id: "6", title: "Safeguard Soap\n(3 Bars)", points: 40, icon: "🧼" },
 ];
 
-type RewardListProps = {
-  history: RedemptionResult[];
-  setHistory: React.Dispatch<React.SetStateAction<RedemptionResult[]>>;
+export interface RewardListProps {
+  onAddHistoryItem: (item: RedemptionResult) => void;
   /** Cart state lives up in the Reward screen — this just reports upward. */
   onAddToCart: (reward: RedeemReward) => void;
-};
+}
 
 // Placeholder "API call" — swap the body of this function for a real
 // `POST /redemptions` request once the backend endpoint is ready.
@@ -54,7 +50,7 @@ function redeemRewardApi(reward: RedeemReward): Promise<RedemptionResult> {
   });
 }
 
-export default function RewardList({ history, setHistory, onAddToCart }: RewardListProps) {
+export default function RewardList({ onAddHistoryItem, onAddToCart }: RewardListProps) {
   // Shared with PointsCard — both read/write the same placeholder balance.
   const { balance, spend } = usePointsBalance();
   const [selectedReward, setSelectedReward] = useState<RedeemReward | null>(null);
@@ -68,7 +64,7 @@ export default function RewardList({ history, setHistory, onAddToCart }: RewardL
   const handleConfirm = async (reward: RedeemReward): Promise<RedemptionResult> => {
     const response = await redeemRewardApi(reward);
     spend(reward.points);
-    setHistory((prev) => [response, ...prev]);
+    onAddHistoryItem(response);
     return response;
   };
 

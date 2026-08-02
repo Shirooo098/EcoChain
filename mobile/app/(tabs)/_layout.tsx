@@ -63,12 +63,13 @@ export default function TabsLayout() {
       />
       
       <Tabs.Screen
-  name="home/notification"
-  options={{
-    href: null,          // Hide it from the tab bar
-    headerShown: false,
-  }}
-/>
+        name="home/notification"
+        options={{
+          href: null,          // Hide it from the tab bar
+          headerShown: false,
+        }}
+      />
+      
       <Tabs.Screen
         name="reward/index"
         options={{
@@ -89,18 +90,12 @@ export default function TabsLayout() {
           title: "",
           tabBarIcon: () => (
             <View
+              className="justify-center items-center bg-[#6FA8DC] shadow-md elevation-8"
               style={{
                 width: moderateScale(isSmallScreen ? 58 : 64),
                 height: moderateScale(isSmallScreen ? 58 : 64),
                 borderRadius: moderateScale(isSmallScreen ? 29 : 32),
-
-                backgroundColor: "#6FA8DC",
-
-                justifyContent: "center",
-                alignItems: "center",
-
                 marginBottom: verticalScale(16),
-
                 shadowColor: "#000",
                 shadowOpacity: 0.2,
                 shadowRadius: moderateScale(8),
@@ -108,8 +103,6 @@ export default function TabsLayout() {
                   width: 0,
                   height: 4,
                 },
-
-                elevation: 8,
               }}
             >
               <Ionicons

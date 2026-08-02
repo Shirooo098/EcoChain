@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import { usePointsBalance } from "../../hooks/usePointsBalance";
 
-type PointsCardProps = {
+export interface PointsCardProps {
   showButton?: boolean;
   title?: string;
   // Optional override — if you don't pass this, PointsCard reads the
@@ -12,7 +12,7 @@ type PointsCardProps = {
   // matches what the reward screen shows. Once the backend is ready,
   // usePointsBalance() is the only place that needs to change.
   points?: number;
-};
+}
 
 export default function PointsCard({
   showButton = true,

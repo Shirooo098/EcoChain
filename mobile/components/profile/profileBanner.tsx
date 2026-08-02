@@ -12,16 +12,16 @@ import {
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
-type ProfileBannerProps = {
-  name?: string;
-  barangay?: string;
-  avatarUri?: string;
+export interface ProfileBannerProps {
+  name?: string | null;
+  barangay?: string | null;
+  avatarUri?: string | null;
   isVerified?: boolean;
-};
+}
 
 export default function ProfileBanner({
-  name = "Guest",
-  barangay = "Brgy. Unknown",
+  name,
+  barangay,
   avatarUri,
   isVerified = true,
 }: ProfileBannerProps) {
@@ -116,8 +116,8 @@ export default function ProfileBanner({
           )}
         </View>
 
-        <Text style={styles.name}>{name}</Text>
-        <Text style={styles.barangay}>{barangay}</Text>
+        <Text style={styles.name}>{name || "Guest"}</Text>
+        <Text style={styles.barangay}>{barangay || "Brgy. Unknown"}</Text>
       </View>
 
       <Modal

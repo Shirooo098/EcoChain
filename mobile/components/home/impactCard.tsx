@@ -17,16 +17,26 @@ import {
 
 
 
-type ImpactCardProps = {
+export interface ImpactCardProps {
   carbonReducedKg?: number;
   wasteDivertedKg?: number;
   materialsRecycled?: number;
-};
+}
 
-type ModalContent = {
+interface ModalContent {
   title: string;
   description: string;
-};
+}
+
+interface StatCardProps {
+  iconBg: string;
+  icon: React.ReactNode;
+  value: string | number;
+  unit?: string;
+  label: string;
+  onPress: () => void;
+  accessibilityLabel: string;
+}
 
 function StatCard({
   iconBg,
@@ -36,15 +46,7 @@ function StatCard({
   label,
   onPress,
   accessibilityLabel,
-}: {
-  iconBg: string;
-  icon: React.ReactNode;
-  value: string | number;
-  unit?: string;
-  label: string;
-  onPress: () => void;
-  accessibilityLabel: string;
-}) {
+}: StatCardProps) {
   // subtle press-scale feedback instead of the default opacity flash only
   const scaleAnim = useRef(new Animated.Value(1)).current;
 

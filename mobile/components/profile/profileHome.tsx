@@ -15,8 +15,12 @@ import { scale, verticalScale } from "react-native-size-matters";
 import ProfileBanner from "./profileBanner";
 import ProfileBody from "./profileBody";
 import ProfileLogout from "./profileLogout";
+import { ProfileState, ProfileActions } from "@/hooks/useProfile";
 
 type ProfileHomeProps = {
+
+    state: ProfileState;
+  actions: ProfileActions;
   name?: string;
   barangay?: string;
   avatarUri?: string;
@@ -36,7 +40,7 @@ type ProfileHomeProps = {
   onNotifications?: () => void;
   onHelpSupport?: () => void;
   tabBarHeight?: number;
-};
+}
 
 const GRADIENT_COLORS = [
   "#4B84C4",
@@ -48,26 +52,20 @@ const GRADIENT_COLORS = [
 const GRADIENT_LOCATIONS = [0, 0.18, 0.35, 0.55, 1] as const;
 
 export default function ProfileHome({
-  name,
-  barangay,
-  avatarUri,
-  isVerified,
-  totalKg,
-  points,
-  isLoading = false,
-  error = null,
-  onRetry,
-
-  refreshing = false,
-  onRefresh,
-
-  onSignOut,
-  onAccountSettings,
-  onPrivacySecurity,
-  onNotifications,
-  onHelpSupport,
+  state,
+  actions,
   tabBarHeight = 0,
 }: ProfileHomeProps) {
+  const { profile, isLoading = false, error = null, refreshing = false } = state;
+  const {
+    onRetry,
+    onRefresh,
+    onSignOut,
+    onAccountSettings,
+    onPrivacySecurity,
+    onNotifications,
+    onHelpSupport,
+  } = actions;
   const insets = useSafeAreaInsets();
 
   if (isLoading) {
@@ -132,15 +130,13 @@ export default function ProfileHome({
         ]}
       >
         <ProfileBanner
-          name={name}
-          barangay={barangay}
-          avatarUri={avatarUri}
-          isVerified={isVerified}
+          name={profile?.name}
+          barangay={profile?.address?.barangay}
+          avatarUri={profile?.image}
+          isVerified={profile?.isVerified}
         />
 
         <ProfileBody
-          totalKg={totalKg}
-          points={points}
           onAccountSettings={onAccountSettings}
           onPrivacySecurity={onPrivacySecurity}
           onNotifications={onNotifications}

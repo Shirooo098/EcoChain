@@ -1,0 +1,47 @@
+{
+  "name": "ecochain-backend",
+  "version": "1.0.0",
+  "description": "EcoChain API using Express, TypeScript, Better-Auth, and Neon PostgreSQL",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "auth:generate": "better-auth generate --config ./src/lib/auth.ts",
+    "auth:migrate": "better-auth migrate --config ./src/lib/auth.ts",
+    "seed:admin": "tsx src/scripts/seed-admin.ts"
+  },
+  "keywords": [
+    "ecochain",
+    "better-auth",
+    "neon",
+    "express",
+    "typescript"
+  ],
+  "author": "EcoChain Team",
+  "license": "ISC",
+  "dependencies": {
+    "@neondatabase/serverless": "^0.10.4",
+    "better-auth": "^1.1.21",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "drizzle-orm": "^0.45.2",
+    "express": "^4.21.2",
+    "pg": "^8.13.3"
+  },
+  "devDependencies": {
+    "@better-auth/cli": "^1.1.21",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.13.5",
+    "@types/pg": "^8.11.11",
+    "@types/supertest": "^7.2.1",
+    "drizzle-kit": "^0.31.10",
+    "supertest": "^7.2.2",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3",
+    "vitest": "^4.1.10"
+  }
+}

@@ -3,18 +3,19 @@ import { View, Text, TouchableOpacity, StyleSheet, Platform } from "react-native
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
-type MenuItem = {
+interface MenuItem {
   key: string;
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
   onPress?: () => void;
-};
+}
 
 type ProfileBodyProps = {
   onAccountSettings?: () => void;
   onPrivacySecurity?: () => void;
   onDepositHistory?: () => void;
   onPreferences?: () => void;
+  onNotifications?: () => void;
   onHelpSupport?: () => void;
   onAbout?: () => void;
 };
@@ -102,49 +103,6 @@ const menuItems: MenuItem[] = [
 }
 
 const styles = StyleSheet.create({
-  statsCard: {
-    flexDirection: "row",
-    backgroundColor: "#fff",
-    borderRadius: scale(18),
-    paddingVertical: verticalScale(18),
-    marginBottom: verticalScale(16),
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOpacity: 0.06,
-        shadowRadius: 8,
-        shadowOffset: { width: 0, height: 3 },
-      },
-      android: { elevation: 2 },
-    }),
-  },
-
-  statBlock: {
-    flex: 1,
-    alignItems: "center",
-  },
-
-  statDivider: {
-    width: 1,
-    backgroundColor: "#E5E7EB",
-  },
-
-  statLabel: {
-    fontSize: moderateScale(12),
-    color: "#9CA3AF",
-    marginBottom: verticalScale(6),
-  },
-
-  statValue: {
-    fontSize: moderateScale(20),
-    fontWeight: "700",
-    color: "#1D1D1D",
-  },
-
-  pointsValue: {
-    color: "#22C55E",
-  },
-
   menuCard: {
     backgroundColor: "#fff",
     borderRadius: scale(18),
