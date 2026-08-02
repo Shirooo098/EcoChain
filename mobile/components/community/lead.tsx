@@ -11,25 +11,21 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { LeaderboardUser } from "./ranks";
-
+import { LeaderboardUser, TimeframeTab } from "../../types/community";
 import {
   scale,
   verticalScale,
   moderateScale,
 } from "react-native-size-matters";
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-// NOTE: add `previousRank?: number` to LeaderboardUser in ./ranks.ts.
-// It's what drives the up/down trend arrow on each row. When your backend
-// is ready, just have the API return each user's rank from the prior period
-// alongside their current rank — no other change needed here.
+// Re-export for any legacy import references
+export type { TimeframeTab };
 
-export type TimeframeTab = "week" | "month" | "all";
+// ---------------------------------------------------------------------------
+// Component Prop Interfaces (Modularization)
+// ---------------------------------------------------------------------------
 
-type Props = {
+export interface LeaderboardProps {
   data?: LeaderboardUser[];
   currentUserId?: string; // used to highlight "You" instead of matching by name
   loading?: boolean; // show a spinner while data is being fetched
@@ -42,7 +38,21 @@ type Props = {
   hasMore?: boolean; // false once the backend says there are no more ranks
   tabBarHeight?: number; // height of your bottom tab bar, so "You" clears it (default 0)
   bottomBackgroundColor?: string; // solid color behind the pinned footer + clearance, so list items can't peek through underneath
-};
+}
+
+interface TrendIndicatorProps {
+  rank: number;
+  previousRank?: number;
+}
+
+interface PodiumCardProps {
+  user?: LeaderboardUser;
+}
+
+interface RankRowProps {
+  item: LeaderboardUser;
+}
+
 
 // Fixed row height used by getItemLayout below. Keep in sync with listCard's
 // padding (16*2) + smallAvatar height (52) if you resize the row later.
@@ -98,7 +108,7 @@ const PODIUM_CONFIG: Record<
 // Trend arrow — compares rank to previousRank. Fully derived, so once real
 // previousRank values come from the API, arrows update automatically.
 // ---------------------------------------------------------------------------
-const TrendIndicator = ({ rank, previousRank }: { rank: number; previousRank?: number }) => {
+const TrendIndicator = ({ rank, previousRank }: TrendIndicatorProps) => {
   if (previousRank == null || previousRank === rank) {
     return <Text style={styles.trendNeutral}>–</Text>;
   }
@@ -123,7 +133,7 @@ export default function Leaderboard({
   hasMore = true,
   tabBarHeight = 0,
   bottomBackgroundColor = "#FFFFFF",
-}: Props) {
+}: LeaderboardProps) {
   const insets = useSafeAreaInsets();
   // Total space to keep clear at the very bottom of the screen: the phone's
   // own safe area (home indicator on iOS, gesture bar on Android) plus your
@@ -161,7 +171,7 @@ export default function Leaderboard({
 
   const showGapDots = false;
 
-  const PodiumCard = ({ user }: { user?: LeaderboardUser }) => {
+  const PodiumCard = ({ user }: PodiumCardProps) => {
     if (!user) return <View style={styles.podiumSlot} />;
     const config = PODIUM_CONFIG[user.rank] ?? PODIUM_CONFIG[3];
 
@@ -194,7 +204,7 @@ export default function Leaderboard({
     );
   };
 
-  const RankRow = ({ item }: { item: LeaderboardUser }) => {
+  const RankRow = ({ item }: RankRowProps) => {
     const isYou = item.id === currentUserId;
     return (
       <View style={[styles.listCard, isYou && styles.youCard]}>

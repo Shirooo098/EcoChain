@@ -26,7 +26,7 @@ export type UseProfileResult = {
 };
 
 export function useProfile(): UseProfileResult {
-  const { user, isLoading, refetchSession, signOut } = useAuth();
+  const { user, isLoading, error: authError, refetchSession, signOut } = useAuth();
   const router = useRouter();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -35,23 +35,15 @@ export function useProfile(): UseProfileResult {
 
     return {
       ...user,
-      id: user.id,
-      email: user.email,
       name: user.name || "Guest",
       image: user.image || null,
-      isVerified: Boolean(user.emailVerified || user.phoneNumberVerified || user.isVerified || true),
-      address: user.address,
-      barangay: user.barangay || user.address || "Brgy. Unknown",
+      isVerified: Boolean(user.emailVerified || user.phoneNumberVerified || user.isVerified),
+      address: {
+        ...user.address,
+        barangay: user.address?.barangay || "Brgy. Unknown",
+      },
     };
   }, [user]);
-
-  const handleSignOut = async () => {
-    try {
-      await signOut();
-    } catch (err) {
-      console.error("Sign out failed:", err);
-    }
-  };
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -65,14 +57,14 @@ export function useProfile(): UseProfileResult {
   const state: ProfileState = {
     profile,
     isLoading: isLoading && !refreshing,
-    error: null,
+    error: authError,
     refreshing,
   };
 
   const actions: ProfileActions = {
     onRefresh: handleRefresh,
-    onRetry: refetchSession,
-    onSignOut: handleSignOut,
+    onRetry: handleRefresh,
+    onSignOut: signOut,
     onAccountSettings: () => router.push("/settings/account" as any),
     onPrivacySecurity: () => router.push("/settings/privacy" as any),
     onNotifications: () => router.push("/settings/notifications" as any),
@@ -81,4 +73,3 @@ export function useProfile(): UseProfileResult {
 
   return { state, actions };
 }
-

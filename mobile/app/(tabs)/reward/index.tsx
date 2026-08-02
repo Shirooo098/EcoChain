@@ -15,12 +15,9 @@ import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 
 import PointsCard from "../../../components/home/pointsCard";
 import RewardGrid from "../../../components/reward/rewardGrid";
-import Cart, { CartItem, CartRef } from "../../../components/reward/cart";
-import {
-  RedeemReward,
-  RedemptionResult,
-  generateClaimCode,
-} from "../../../components/reward/redeemModal";
+import Cart, { CartRef } from "../../../components/reward/cart";
+import { generateClaimCode } from "../../../components/reward/redeemModal";
+import { RedeemReward, RedemptionResult, CartItem } from "../../../types/rewards";
 import { usePointsBalance } from "../../../hooks/usePointsBalance";
 
 const { width } = Dimensions.get("window");
@@ -47,6 +44,10 @@ export default function Reward() {
       }
       return [...prev, { ...reward, quantity: 1 }];
     });
+  }, []);
+
+  const handleAddHistoryItem = useCallback((item: RedemptionResult) => {
+    setHistory((prev) => [item, ...prev]);
   }, []);
 
   const handleIncrement = useCallback((id: string) => {
@@ -172,7 +173,7 @@ export default function Reward() {
         <RewardGrid
           onAddToCart={handleAddToCart}
           history={history}
-          setHistory={setHistory}
+          onAddHistoryItem={handleAddHistoryItem}
           selectedTab={selectedTab}
           onTabChange={setSelectedTab}
         />

@@ -14,7 +14,11 @@ const { width } = Dimensions.get("window");
 
 const isSmallScreen = width < 360;
 
-export default function Header() {
+export interface HeaderProps {
+  userName?: string | null;
+}
+
+export default function Header({ userName }: HeaderProps = {}) {
   const [hasUnread, setHasUnread] = useState(true);
 
   return (
@@ -47,7 +51,7 @@ export default function Header() {
       numberOfLines={1}
       ellipsizeMode="tail"
     >
-      Guest
+      {userName || "Guest"}
     </Text>
   </View>
 </TouchableOpacity>

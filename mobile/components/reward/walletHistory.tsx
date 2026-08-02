@@ -26,7 +26,7 @@ import * as Clipboard from "expo-clipboard";
 import { captureRef } from "react-native-view-shot";
 import * as MediaLibrary from "expo-media-library";
 
-import { RedemptionResult, RedemptionStatus } from "./redeemModal";
+import { RedemptionResult, RedemptionStatus } from "../../types/rewards";
 
 const ACCENT = "#6EA4D7";
 
@@ -138,15 +138,17 @@ function getReceiptHeaderText(result: RedemptionResult) {
 // Receipt modal — single reward OR a bulk order with one shared QR
 // ---------------------------------------------------------------------------
 
+interface RedemptionReceiptModalProps {
+  visible: boolean;
+  result: RedemptionResult | null;
+  onClose: () => void;
+}
+
 function RedemptionReceiptModal({
   visible,
   result,
   onClose,
-}: {
-  visible: boolean;
-  result: RedemptionResult | null;
-  onClose: () => void;
-}) {
+}: RedemptionReceiptModalProps) {
   const sheetRef = useRef<BottomSheetModal>(null);
   const qrRef = useRef<View>(null);
 
@@ -406,11 +408,11 @@ function RedemptionReceiptModal({
 // Wallet history list — bulk orders collapse into ONE row
 // ---------------------------------------------------------------------------
 
-type Props = {
+export interface WalletHistoryProps {
   history: RedemptionResult[];
-};
+}
 
-export default function WalletHistory({ history }: Props) {
+export default function WalletHistory({ history }: WalletHistoryProps) {
   const [selected, setSelected] = useState<RedemptionResult | null>(null);
 
   const handleOpen = useCallback((item: RedemptionResult) => {

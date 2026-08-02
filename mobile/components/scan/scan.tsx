@@ -309,8 +309,8 @@ export default function Scan() {
 
         <Text style={styles.footer}>
           Scan PET and HDPE bottles, aluminum and tin cans,
-{"\n"}
-plastic and paper cups, and cardboard to earn {"\n"}EcoChain points for recycling responsibly.
+          {"\n"}plastic and paper cups, and cardboard to earn
+          {"\n"}EcoChain points for recycling responsibly.
         </Text>
       </View>
     </View>

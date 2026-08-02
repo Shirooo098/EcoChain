@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -14,6 +14,7 @@ import {
 } from "react-native-size-matters";
 
 import Header from "../../../components/home/bannerHeader";
+import { useProfile } from "@/hooks/useProfile";
 import PointsCard from "../../../components/home/pointsCard";
 import Analytics from "../../../components/home/analyticsCard";
 import ImpactCard from "../../../components/home/impactCard";
@@ -21,22 +22,14 @@ import LocationCard from "../../../components/home/locationCard";
 import RecentTransaction from "../../../components/home/recentTransaction";
 
 export default function Home() {
+  const { state, actions } = useProfile();
+  const { profile, refreshing } = state;
+  const { onRefresh } = actions;
+
   const insets = useSafeAreaInsets();
-  const [refreshing, setRefreshing] = useState(false);
 
   const bottomPadding =
     Platform.OS === "ios" ? insets.bottom + 20 : 110;
-
-  const onRefresh = async () => {
-    setRefreshing(true);
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-    } catch (error) {
-      console.log("Refresh error:", error);
-    } finally {
-      setRefreshing(false);
-    }
-  };
 
   return (
     <View className="flex-1">
@@ -71,7 +64,7 @@ export default function Home() {
             paddingBottom: bottomPadding,
           }}
         >
-          <Header />
+          <Header userName={profile?.name} />
           <PointsCard />
           <LocationCard />
           <Analytics />

@@ -12,10 +12,10 @@ import {
 } from "react-native-size-matters";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
-type ProfileLogoutProps = {
+export interface ProfileLogoutProps {
   onSignOut?: () => void;
   tabBarHeight?: number;
-};
+}
 
 export default function ProfileLogout({
   onSignOut,

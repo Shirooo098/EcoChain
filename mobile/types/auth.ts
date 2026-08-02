@@ -1,4 +1,4 @@
-export type Role = "user" | "moderator" | "admin" | "superuser";
+export type Role = "user" | "moderator" | "admin";
 
 export interface User {
   id: string;
@@ -9,8 +9,18 @@ export interface User {
   phoneNumber?: string;
   phoneNumberVerified?: boolean;
   image?: string | null;
-  createdAt?: string | Date;
-  updatedAt?: string | Date;
+  isVerified?: boolean;
+  address?: UserAddress;
+}
+
+export interface UserAddress {
+  block?: string;
+  lot?: string;
+  street?: string;
+  barangay?: string;
+  stateOrProvince?: string;
+  city?: string;
+  zipCode?: string;
 }
 
 export interface Session {

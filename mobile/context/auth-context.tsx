@@ -4,6 +4,7 @@ import { authClient, getStoredToken, removeStoredToken, setStoredToken } from "@
 import type { User, Session, AuthState } from "@/types/auth";
 
 interface AuthContextType extends AuthState {
+  error: string | null;
   refetchSession: () => Promise<void>;
   signOut: () => Promise<void>;
   signIn: typeof authClient.signIn;
@@ -15,37 +16,51 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const queryClient = useQueryClient();
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, error: queryError, refetch } = useQuery({
     queryKey: ["session"],
+    retry: false,
     queryFn: async () => {
       const token = await getStoredToken();
       if (!token) {
+        // Not logged in — normal state, not an error.
         return null;
       }
+
       try {
-        const res = await authClient.getSession({
-          fetchOptions: {
-            headers: {
-              Authorization: `Bearer ${token}`,
+        const res = await Promise.race([
+          authClient.getSession({
+            fetchOptions: {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
             },
-          },
-        });
-        if (res?.error || !res?.data) {
+          }),
+          new Promise<null>((_, reject) =>
+            setTimeout(() => reject(new Error("Session request timed out")), 5000)
+          ),
+        ]);
+
+        if (!res || res.error || !res.data) {
+          // Server explicitly says session is invalid — clear token, no error.
           await removeStoredToken();
           return null;
         }
+
         const sessionData = res.data as unknown as { user: User; session: Session };
         if (!sessionData.user) {
           await removeStoredToken();
           return null;
         }
+
         if (sessionData.session?.token && sessionData.session.token !== token) {
           await setStoredToken(sessionData.session.token);
         }
+
         return sessionData;
       } catch (err) {
-        await removeStoredToken();
-        return null;
+        // Network/timeout failure — surface as retryable error, keep the token.
+        console.error("Session check failed:", err);
+        throw err;
       }
     },
   });
@@ -78,6 +93,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const user = data?.user ?? null;
   const session = data?.session ?? null;
   const isAuthenticated = !!user;
+  const error = queryError instanceof Error ? queryError.message : null;
 
   return (
     <AuthContext.Provider
@@ -86,6 +102,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         session,
         isLoading,
         isAuthenticated,
+        error,
         refetchSession,
         signOut,
         signIn: authClient.signIn,

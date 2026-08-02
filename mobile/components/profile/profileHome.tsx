@@ -112,7 +112,7 @@ export default function ProfileHome({
 >
         <ProfileBanner
           name={profile?.name}
-          barangay={profile?.barangay}
+          barangay={profile?.address?.barangay}
           avatarUri={profile?.image}
           isVerified={profile?.isVerified}
         />
