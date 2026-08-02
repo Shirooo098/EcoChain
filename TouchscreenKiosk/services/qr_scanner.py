@@ -1,16 +1,7 @@
-"""
-EcoChain Kiosk — QR Scanner Service (Placeholder)
-
-Reads QR codes from the Raspberry Pi camera using OpenCV + pyzbar.
-This module is intentionally a stub: the Connect screen uses a
-"Simulate Login" button while camera hardware is confirmed.
-
-To activate on Pi:
-  1. pip install opencv-python-headless pyzbar
-  2. Replace the placeholder body in QRScanner.start() with the real loop.
-"""
+"""QR Scanner Service — Reads QR codes from the Pi camera using OpenCV + pyzbar."""
 from __future__ import annotations
 
+import time
 import threading
 from typing import Callable
 
@@ -80,8 +71,6 @@ class QRScanner:
                     payload = obj.data.decode("utf-8", errors="replace")
                     print(f"[QRScanner] Detected: {payload}")
                     self._on_scan(payload)
-                    # Pause briefly to avoid firing multiple times on one scan
-                    import time
                     time.sleep(1.5)
         finally:
             cap.release()

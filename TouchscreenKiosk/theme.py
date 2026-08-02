@@ -1,9 +1,11 @@
-"""
-EcoChain Kiosk — Design Tokens
-Mirrors every CSS custom property from src/styles/index.css.
+"""EcoChain Kiosk — Design Tokens & UI Factories
+
 Target: 10.1-inch HDMI Touchscreen at 1024×600.
 """
 from __future__ import annotations
+
+# pyrefly: ignore [missing-import]
+import customtkinter as ctk
 
 # ── Window ────────────────────────────────────────────────────────────────────
 KIOSK_WIDTH = 1024
@@ -19,7 +21,6 @@ SURFACE_CARD = "#ffffff"
 COLOR_PRIMARY = "#4db6ac"
 COLOR_PRIMARY_HOVER = "#3a9e94"
 COLOR_PRIMARY_ACTIVE = "#2d8a82"
-# Active tab fill ≈ rgba(77, 182, 172, 0.06) blended on white
 COLOR_PRIMARY_LIGHT = "#f0faf9"
 
 # ── Text hierarchy ────────────────────────────────────────────────────────────
@@ -34,21 +35,17 @@ COLOR_ONLINE_DIM = "#14532d"
 
 # ── Logo badge ────────────────────────────────────────────────────────────────
 LOGO_BG = "#ecfdf5"
-# Glow ring animation endpoints (light → bright green, sine pulse)
 LOGO_GLOW_DIM = "#d1fae5"
 LOGO_GLOW_BRIGHT = "#6ee7b7"
 
-# ── Eco-points card (dark gradient approximation) ─────────────────────────────
+# ── Eco-points card ───────────────────────────────────────────────────────────
 POINTS_CARD_BG = "#1a2332"
-# Progress bar track ≈ rgba(255,255,255,0.12) on #1a2332
 PROGRESS_TRACK = "#2a3344"
 PROGRESS_COLOR = "#3b82f6"
-# Dimmed white text ≈ 70% opacity white on dark card
 POINTS_TEXT_DIM = "#c0c4cc"
-# Muted white text ≈ 50% opacity white on dark card
 POINTS_TEXT_MUTED = "#8892a0"
 
-# ── Checkmark glow ≈ rgba(77,182,172,0.15) on white ──────────────────────────
+# ── Checkmark glow ────────────────────────────────────────────────────────────
 CHECKMARK_GLOW_BG = "#e4f4f3"
 
 # ── Scanner / QR ──────────────────────────────────────────────────────────────
@@ -60,15 +57,64 @@ COLOR_INPUT_BORDER = "#d1d5db"
 COLOR_BORDER_LIGHT = "#e5e7eb"
 
 # ── Typography ────────────────────────────────────────────────────────────────
-# On Pi, install Inter: sudo apt install fonts-inter
-# Falls back gracefully to system sans-serif if not present.
 FONT_FAMILY = "Inter"
 
 
-def font(size: int, weight: str = "normal") -> tuple[str, int, str]:
-    """Return a Tkinter font spec tuple."""
-    return (FONT_FAMILY, size, weight)
+# ── Font factories ────────────────────────────────────────────────────────────
+
+def ctk_font(size: int, weight: str = "normal") -> ctk.CTkFont:
+    """Return a CTkFont with the kiosk font family."""
+    return ctk.CTkFont(family=FONT_FAMILY, size=size, weight=weight)
 
 
-def font_bold(size: int) -> tuple[str, int, str]:
-    return (FONT_FAMILY, size, "bold")
+def ctk_font_bold(size: int) -> ctk.CTkFont:
+    """Return a bold CTkFont with the kiosk font family."""
+    return ctk.CTkFont(family=FONT_FAMILY, size=size, weight="bold")
+
+
+# ── Widget factories ──────────────────────────────────────────────────────────
+
+def make_label(
+    parent: ctk.CTkBaseClass,
+    text: str,
+    size: int,
+    color: str,
+    *,
+    weight: str = "normal",
+    **kwargs,
+) -> ctk.CTkLabel:
+    """Create a styled CTkLabel. Extra kwargs are forwarded to CTkLabel."""
+    return ctk.CTkLabel(
+        parent,
+        text=text,
+        font=ctk_font(size, weight),
+        text_color=color,
+        fg_color="transparent",
+        **kwargs,
+    )
+
+
+def make_primary_button(
+    parent: ctk.CTkBaseClass,
+    text: str,
+    command,
+    *,
+    width: int = 220,
+    height: int = 48,
+    corner_radius: int = 28,
+    **kwargs,
+) -> ctk.CTkButton:
+    """Create the standard teal pill CTA button."""
+    return ctk.CTkButton(
+        parent,
+        text=text,
+        font=ctk_font_bold(15),
+        fg_color=COLOR_PRIMARY,
+        hover_color=COLOR_PRIMARY_HOVER,
+        text_color=TEXT_ON_PRIMARY,
+        corner_radius=corner_radius,
+        height=height,
+        width=width,
+        command=command,
+        **kwargs,
+    )

@@ -1,11 +1,4 @@
-"""
-EcoChain Touchscreen Kiosk — Entry Point
-Python GUI replacement for the TypeScript/Vite SPA.
-
-Deployment targets:
-  • Development (Windows/Linux desktop): python main.py
-  • Raspberry Pi 5 kiosk:                bash run.sh  (sets KIOSK_FULLSCREEN=1)
-"""
+"""EcoChain Touchscreen Kiosk — Entry Point."""
 from __future__ import annotations
 
 import os
@@ -20,7 +13,6 @@ from screens.dashboard import DashboardScreen
 
 
 def main() -> None:
-    # Disable CTk's automatic dark/light detection — we control all colors manually.
     ctk.set_appearance_mode("light")
     ctk.set_default_color_theme("green")
 
@@ -30,12 +22,9 @@ def main() -> None:
     window.resizable(False, False)
     window.configure(fg_color=theme.BG_DARK)
 
-    # ── Raspberry Pi / Production kiosk mode ──────────────────────────────────
-    # Activated by run.sh via the KIOSK_FULLSCREEN environment variable.
     if os.environ.get("KIOSK_FULLSCREEN") == "1":
         window.attributes("-fullscreen", True)
         window.config(cursor="none")
-    # ─────────────────────────────────────────────────────────────────────────
 
     router = Router(window)
     router.register("welcome", WelcomeScreen)
