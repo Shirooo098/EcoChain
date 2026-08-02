@@ -1,15 +1,6 @@
 import React from "react";
-import {
-  TouchableOpacity,
-  Text,
-  StyleSheet,
-  Alert,
-} from "react-native";
-import {
-  scale,
-  verticalScale,
-  moderateScale,
-} from "react-native-size-matters";
+import { TouchableOpacity, Text, StyleSheet, Alert } from "react-native";
+import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
 type ProfileLogoutProps = {
@@ -22,28 +13,24 @@ export default function ProfileLogout({
   tabBarHeight = 0,
 }: ProfileLogoutProps) {
   const handleSignOut = () => {
-    Alert.alert(
-      "Sign Out",
-      "Are you sure you want to sign out?",
-      [
-        {
-          text: "Cancel",
-          style: "cancel",
-        },
-        {
-          text: "Sign Out",
-          style: "destructive",
-          onPress: () => onSignOut?.(),
-        },
-      ]
-    );
+    Alert.alert("Sign Out", "Are you sure you want to sign out?", [
+      {
+        text: "Cancel",
+        style: "cancel",
+      },
+      {
+        text: "Sign Out",
+        style: "destructive",
+        onPress: () => onSignOut?.(),
+      },
+    ]);
   };
 
   return (
     <TouchableOpacity
       style={[
         styles.signOutButton,
-        { marginBottom: tabBarHeight + verticalScale(42) },
+        { marginBottom: tabBarHeight + verticalScale(55) },
       ]}
       onPress={handleSignOut}
       activeOpacity={0.7}
@@ -51,7 +38,7 @@ export default function ProfileLogout({
       <Ionicons
         name="log-out-outline"
         size={moderateScale(18)}
-        color="#F5F2F2"
+        color="#ffffff"
         style={{ marginRight: scale(6) }}
       />
       <Text style={styles.signOutText}>Sign Out</Text>
@@ -72,6 +59,6 @@ const styles = StyleSheet.create({
   signOutText: {
     fontSize: moderateScale(15),
     fontWeight: "600",
-    color: "#F5F2F2",
+    color: "#ffffff",
   },
 });

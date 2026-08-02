@@ -11,63 +11,63 @@ type MenuItem = {
 };
 
 type ProfileBodyProps = {
-  totalKg?: number;
-  points?: number;
   onAccountSettings?: () => void;
   onPrivacySecurity?: () => void;
-  onNotifications?: () => void;
+  onDepositHistory?: () => void;
+  onPreferences?: () => void;
   onHelpSupport?: () => void;
+  onAbout?: () => void;
 };
 
 export default function ProfileBody({
-  totalKg = 0,
-  points = 0,
   onAccountSettings,
   onPrivacySecurity,
-  onNotifications,
+  onDepositHistory,
+  onPreferences,
   onHelpSupport,
+  onAbout,
 }: ProfileBodyProps) {
-  const menuItems: MenuItem[] = [
-    {
-      key: "account",
-      label: "Account Settings",
-      icon: "settings-outline",
-      onPress: onAccountSettings,
-    },
-    {
-      key: "privacy",
-      label: "Privacy & Security",
-      icon: "shield-checkmark-outline",
-      onPress: onPrivacySecurity,
-    },
-    {
-      key: "notifications",
-      label: "Notifications",
-      icon: "notifications-outline",
-      onPress: onNotifications,
-    },
-    {
-      key: "help",
-      label: "Help & Support",
-      icon: "help-circle-outline",
-      onPress: onHelpSupport,
-    },
-  ];
+const menuItems: MenuItem[] = [
+  {
+    key: "account",
+    label: "Account Settings",
+    icon: "person-circle-outline",
+    onPress: onAccountSettings,
+  },
+  {
+    key: "privacy",
+    label: "Privacy & Security",
+    icon: "shield-checkmark-outline",
+    onPress: onPrivacySecurity,
+  },
+  {
+    key: "history",
+    label: "Deposit History",
+    icon: "archive-outline",
+    onPress: onDepositHistory,
+  },
+  {
+    key: "preferences",
+    label: "Preferences",
+    icon: "options-outline",
+    onPress: onPreferences,
+  },
+  {
+    key: "help",
+    label: "Help & Support",
+    icon: "help-circle-outline",
+    onPress: onHelpSupport,
+  },
+  {
+    key: "about",
+    label: "About",
+    icon: "information-circle-outline",
+    onPress: onAbout,
+  },
+];
 
   return (
     <View>
-      {/* Stats Card */}
-      <View style={styles.statsCard}>
-        <View style={styles.statBlock}>
-          <Text style={styles.statLabel}>Total Kg</Text>
-          <Text style={styles.statValue}>{totalKg}</Text>
-        </View>
-        <View style={styles.statDivider} />
-        <View style={styles.statBlock}>
-          <Text style={styles.statLabel}>Points</Text>
-          <Text style={[styles.statValue, styles.pointsValue]}>{points}</Text>
-        </View>
-      </View>
 
       {/* Menu Card */}
       <View style={styles.menuCard}>
