@@ -20,6 +20,8 @@ _NAV_ITEMS: list[tuple[str, str, str]] = [
     ("profile", "◎",  "Profile"),
 ]
 
+# ── Rewards data ──────────────────────────────────────────────────────────────
+
 _REWARDS: list[dict[str, str | int]] = [
     {"category": "Voucher",   "title": "₱50 GCash Credit",    "desc": "Instant transfer to your e-wallet", "points": 500},
     {"category": "Load",      "title": "₱20 Mobile Load",     "desc": "All networks supported",            "points": 220},
@@ -29,10 +31,34 @@ _REWARDS: list[dict[str, str | int]] = [
     {"category": "Eco Goods", "title": "Bamboo Utensil Set",   "desc": "Fork, spoon, knife & straw",       "points": 650},
 ]
 
-_TAG_STYLES: dict[str, tuple[str, str]] = {
+_REWARD_TAG_STYLES: dict[str, tuple[str, str]] = {
     "Voucher":   ("#e0f2fe", "#0284c7"),
     "Load":      ("#dbeafe", "#2563eb"),
     "Eco Goods": ("#ecfdf5", "#059669"),
+}
+
+# ── Guide data ────────────────────────────────────────────────────────────────
+
+_GUIDE_STEPS: list[tuple[str, str, str]] = [
+    ("1", "Collect",  "Gather your recyclable materials at home"),
+    ("2", "Deposit",  "Insert items into the kiosk scanner"),
+    ("3", "Earn",     "Eco Points are credited instantly"),
+]
+
+_MATERIALS: list[dict[str, str | int]] = [
+    {"category": "Plastic", "name": "PET Bottles",     "desc": "Water & soda bottles",          "points": 10},
+    {"category": "Plastic", "name": "HDPE Bottles",    "desc": "Shampoo & detergent bottles",   "points": 15},
+    {"category": "Metal",   "name": "Aluminum Cans",   "desc": "Soda & beer cans",              "points": 20},
+    {"category": "Metal",   "name": "Tin Cans",        "desc": "Food & sardine cans",            "points": 15},
+    {"category": "Plastic", "name": "Plastic Cups",    "desc": "Disposable drink cups",          "points": 5},
+    {"category": "Paper",   "name": "Paper Cups",      "desc": "Coffee & milk tea cups",         "points": 5},
+    {"category": "Paper",   "name": "OCC Cardboard",   "desc": "Corrugated shipping boxes",      "points": 25},
+]
+
+_MATERIAL_TAG_STYLES: dict[str, tuple[str, str]] = {
+    "Plastic": ("#e0f2fe", "#0284c7"),
+    "Metal":   ("#fef3c7", "#d97706"),
+    "Paper":   ("#ecfdf5", "#059669"),
 }
 
 
@@ -66,7 +92,11 @@ class DashboardScreen(ctk.CTkFrame):
             for child in self._content_area.winfo_children():
                 child.destroy()
 
-        views = {"home": self._show_home, "rewards": self._show_rewards}
+        views = {
+            "home": self._show_home,
+            "rewards": self._show_rewards,
+            "guide": self._show_guide,
+        }
         views.get(view, self._show_home)()
         self._highlight_nav(view)
 
@@ -75,6 +105,37 @@ class DashboardScreen(ctk.CTkFrame):
             color = theme.COLOR_PRIMARY if nav_id == active_id else theme.TEXT_MUTED
             self._nav_icons[nav_id].configure(text_color=color)
             self._nav_text_labels[nav_id].configure(text_color=color)
+
+    # ── Shared panel components ───────────────────────────────────────────────
+
+    def _build_panel_header(self, parent: ctk.CTkFrame, title: str) -> None:
+        header = ctk.CTkFrame(parent, fg_color="transparent", corner_radius=0)
+        header.pack(fill="x", pady=(0, 12))
+
+        theme.make_label(
+            header, title, size=22, color=theme.TEXT_HEADING, weight="bold",
+        ).pack(side="left")
+
+        ctk.CTkButton(
+            header, text="Close Panel",
+            font=theme.ctk_font(13),
+            fg_color="transparent",
+            hover_color=theme.COLOR_BORDER_LIGHT,
+            text_color=theme.TEXT_BODY,
+            border_width=1,
+            border_color=theme.COLOR_INPUT_BORDER,
+            corner_radius=8, height=36, width=110,
+            command=lambda: self._switch_view("home"),
+        ).pack(side="right")
+
+    def _build_category_tag(
+        self, parent: ctk.CTkFrame, category: str,
+        styles: dict[str, tuple[str, str]],
+    ) -> None:
+        tag_bg, tag_fg = styles.get(category, ("#f0f0f0", "#666666"))
+        tag = ctk.CTkFrame(parent, fg_color=tag_bg, corner_radius=6)
+        tag.pack(anchor="w", pady=(0, 8))
+        theme.make_label(tag, category, size=10, color=tag_fg, weight="bold").pack(padx=8, pady=2)
 
     # ── Top bar ───────────────────────────────────────────────────────────────
 
@@ -258,6 +319,7 @@ class DashboardScreen(ctk.CTkFrame):
         self._build_quick_card(
             side, row=1, icon="☰", title="Recycling Guide",
             subtitle="What we accept", pady=(8, 0),
+            command=lambda: self._switch_view("guide"),
         )
 
     def _build_quick_card(
@@ -290,29 +352,9 @@ class DashboardScreen(ctk.CTkFrame):
         rewards = ctk.CTkFrame(self._content_area, fg_color="transparent", corner_radius=0)
         rewards.pack(fill="both", expand=True)
 
-        self._build_rewards_header(rewards)
+        self._build_panel_header(rewards, "Rewards Catalog")
         self._build_balance_banner(rewards)
         self._build_rewards_grid(rewards)
-
-    def _build_rewards_header(self, parent: ctk.CTkFrame) -> None:
-        header = ctk.CTkFrame(parent, fg_color="transparent", corner_radius=0)
-        header.pack(fill="x", pady=(0, 12))
-
-        theme.make_label(
-            header, "Rewards Catalog", size=22, color=theme.TEXT_HEADING, weight="bold",
-        ).pack(side="left")
-
-        ctk.CTkButton(
-            header, text="Close Panel",
-            font=theme.ctk_font(13),
-            fg_color="transparent",
-            hover_color=theme.COLOR_BORDER_LIGHT,
-            text_color=theme.TEXT_BODY,
-            border_width=1,
-            border_color=theme.COLOR_INPUT_BORDER,
-            corner_radius=8, height=36, width=110,
-            command=lambda: self._switch_view("home"),
-        ).pack(side="right")
 
     def _build_balance_banner(self, parent: ctk.CTkFrame) -> None:
         banner = ctk.CTkFrame(parent, fg_color=theme.POINTS_CARD_BG, corner_radius=16, height=110)
@@ -384,7 +426,7 @@ class DashboardScreen(ctk.CTkFrame):
         inner = ctk.CTkFrame(card, fg_color="transparent", corner_radius=0)
         inner.pack(fill="both", expand=True, padx=16, pady=14)
 
-        self._build_category_tag(inner, reward["category"])
+        self._build_category_tag(inner, str(reward["category"]), _REWARD_TAG_STYLES)
 
         theme.make_label(
             inner, str(reward["title"]), size=14, color=theme.TEXT_HEADING, weight="bold", anchor="w",
@@ -396,12 +438,6 @@ class DashboardScreen(ctk.CTkFrame):
         ctk.CTkFrame(inner, fg_color="transparent", corner_radius=0).pack(fill="both", expand=True)
 
         self._build_reward_card_footer(inner, int(reward["points"]))
-
-    def _build_category_tag(self, parent: ctk.CTkFrame, category: str) -> None:
-        tag_bg, tag_fg = _TAG_STYLES.get(category, ("#f0f0f0", "#666666"))
-        tag = ctk.CTkFrame(parent, fg_color=tag_bg, corner_radius=6)
-        tag.pack(anchor="w", pady=(0, 8))
-        theme.make_label(tag, category, size=10, color=tag_fg, weight="bold").pack(padx=8, pady=2)
 
     def _build_reward_card_footer(self, parent: ctk.CTkFrame, points: int) -> None:
         footer = ctk.CTkFrame(parent, fg_color="transparent", corner_radius=0)
@@ -425,6 +461,110 @@ class DashboardScreen(ctk.CTkFrame):
             text_color=theme.TEXT_ON_PRIMARY,
             corner_radius=8, height=30, width=70,
         ).pack(side="right")
+
+    # ── Guide view ────────────────────────────────────────────────────────────
+
+    def _show_guide(self) -> None:
+        guide = ctk.CTkFrame(self._content_area, fg_color="transparent", corner_radius=0)
+        guide.pack(fill="both", expand=True)
+
+        self._build_panel_header(guide, "Recycling Guide")
+        self._build_how_it_works_banner(guide)
+        self._build_materials_section(guide)
+
+    def _build_how_it_works_banner(self, parent: ctk.CTkFrame) -> None:
+        banner = ctk.CTkFrame(parent, fg_color=theme.POINTS_CARD_BG, corner_radius=16, height=120)
+        banner.pack(fill="x", pady=(0, 14))
+        banner.pack_propagate(False)
+
+        inner = ctk.CTkFrame(banner, fg_color="transparent", corner_radius=0)
+        inner.pack(fill="both", expand=True, padx=28, pady=16)
+
+        theme.make_label(
+            inner, "How It Works", size=15, color=theme.POINTS_TEXT_DIM, weight="bold", anchor="w",
+        ).pack(fill="x", pady=(0, 10))
+
+        steps_row = ctk.CTkFrame(inner, fg_color="transparent", corner_radius=0)
+        steps_row.pack(fill="x")
+
+        for number, title, description in _GUIDE_STEPS:
+            self._build_step_item(steps_row, number, title, description)
+
+    def _build_step_item(
+        self, parent: ctk.CTkFrame,
+        number: str, title: str, description: str,
+    ) -> None:
+        item = ctk.CTkFrame(parent, fg_color="transparent", corner_radius=0)
+        item.pack(side="left", expand=True, fill="x")
+
+        top_row = ctk.CTkFrame(item, fg_color="transparent", corner_radius=0)
+        top_row.pack(fill="x", pady=(0, 4))
+
+        circle = ctk.CTkFrame(top_row, width=28, height=28, corner_radius=14, fg_color="#1e3a5f")
+        circle.pack(side="left", padx=(0, 8))
+        circle.pack_propagate(False)
+        theme.make_label(
+            circle, number, size=12, color=theme.PROGRESS_COLOR, weight="bold",
+        ).place(relx=0.5, rely=0.5, anchor="center")
+
+        theme.make_label(
+            top_row, title, size=13, color=theme.TEXT_ON_PRIMARY, weight="bold",
+        ).pack(side="left")
+
+        theme.make_label(
+            item, description, size=11, color=theme.POINTS_TEXT_MUTED, anchor="w",
+        ).pack(fill="x")
+
+    def _build_materials_section(self, parent: ctk.CTkFrame) -> None:
+        theme.make_label(
+            parent, "Accepted Materials", size=16, color=theme.TEXT_HEADING, weight="bold", anchor="w",
+        ).pack(fill="x", pady=(0, 10))
+
+        grid = ctk.CTkFrame(parent, fg_color="transparent", corner_radius=0)
+        grid.pack(fill="both", expand=True)
+
+        for col in range(4):
+            grid.columnconfigure(col, weight=1, uniform="mat_col")
+        grid.rowconfigure(0, weight=1)
+        grid.rowconfigure(1, weight=1)
+
+        for index, material in enumerate(_MATERIALS):
+            row, col = divmod(index, 4)
+            self._build_material_card(grid, material, row, col)
+
+    def _build_material_card(
+        self, parent: ctk.CTkFrame, material: dict, row: int, col: int,
+    ) -> None:
+        padx = (0 if col == 0 else 4, 0 if col == 3 else 4)
+        pady = (0 if row == 0 else 4, 4 if row == 0 else 0)
+
+        card = ctk.CTkFrame(parent, fg_color=theme.SURFACE_CARD, corner_radius=14)
+        card.grid(row=row, column=col, sticky="nsew", padx=padx, pady=pady)
+
+        inner = ctk.CTkFrame(card, fg_color="transparent", corner_radius=0)
+        inner.pack(fill="both", expand=True, padx=14, pady=12)
+
+        self._build_category_tag(inner, str(material["category"]), _MATERIAL_TAG_STYLES)
+
+        theme.make_label(
+            inner, "♻", size=22, color=theme.COLOR_PRIMARY,
+        ).pack(pady=(0, 6))
+
+        theme.make_label(
+            inner, str(material["name"]), size=13, color=theme.TEXT_HEADING,
+            weight="bold",
+        ).pack()
+
+        theme.make_label(
+            inner, str(material["desc"]), size=10, color=theme.TEXT_MUTED,
+        ).pack(pady=(2, 0))
+
+        ctk.CTkFrame(inner, fg_color="transparent", corner_radius=0).pack(fill="both", expand=True)
+
+        points_val = int(material["points"])
+        theme.make_label(
+            inner, f"{points_val} pts", size=13, color=theme.COLOR_PRIMARY, weight="bold",
+        ).pack(pady=(4, 0))
 
     # ── Bottom navigation bar ─────────────────────────────────────────────────
 
@@ -455,7 +595,7 @@ class DashboardScreen(ctk.CTkFrame):
             self._nav_icons[nav_id] = icon_lbl
             self._nav_text_labels[nav_id] = text_lbl
 
-            if nav_id in ("home", "rewards"):
+            if nav_id in ("home", "rewards", "guide"):
                 self._bind_click_recursive(item, lambda nid=nav_id: self._switch_view(nid))
 
     # ── Utilities ─────────────────────────────────────────────────────────────
