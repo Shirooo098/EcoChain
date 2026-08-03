@@ -70,9 +70,9 @@ export default function ScanScreen() {
   // Camera permissions loading state
   if (!permission) {
     return (
-      <View className="flex-1 justify-center items-center bg-gray-900">
+      <View className="items-center justify-center flex-1 bg-gray-900">
         <ActivityIndicator size="large" color="#22c55e" />
-        <Text className="text-gray-400 mt-2">Initializing Camera Hardware...</Text>
+        <Text className="mt-2 text-gray-400">Initializing Camera Hardware...</Text>
       </View>
     );
   }
@@ -80,23 +80,23 @@ export default function ScanScreen() {
   // Explanatory screen when hardware camera access is not yet granted
   if (!permission.granted) {
     return (
-      <SafeAreaView className="flex-1 bg-gray-900 justify-center items-center px-6">
-        <View className="w-24 h-24 rounded-full bg-gray-800 justify-center items-center mb-6 border border-gray-700 shadow-xl">
+      <SafeAreaView className="items-center justify-center flex-1 px-6 bg-gray-900">
+        <View className="items-center justify-center w-24 h-24 mb-6 bg-gray-800 border border-gray-700 rounded-full shadow-xl">
           <Ionicons name="camera" size={48} color="#22c55e" />
         </View>
-        <Text className="text-2xl font-extrabold text-white text-center mb-3">
+        <Text className="mb-3 text-2xl font-extrabold text-center text-white">
           Camera Access Required
         </Text>
-        <Text className="text-gray-300 text-center text-base mb-8 leading-6">
-          To capture physical items, plot bounding box detection overlays, and provide educational sustainability guidance, EcoChain requires access to your device's camera hardware.
+        <Text className="mb-8 text-base leading-6 text-center text-gray-300">
+          To capture physical items, plot bounding box detection overlays, and provide educational sustainability guidance, EcoChain requires access to your device&apos;s camera hardware.
         </Text>
         <TouchableOpacity
           onPress={requestPermission}
           activeOpacity={0.8}
-          className="bg-green-600 py-4 px-8 rounded-2xl flex-row items-center justify-center shadow-lg w-full max-w-xs"
+          className="flex-row items-center justify-center w-full max-w-xs px-8 py-4 bg-green-600 shadow-lg rounded-2xl"
         >
           <Ionicons name="lock-open" size={20} color="white" />
-          <Text className="text-white font-bold text-lg ml-2">Grant Camera Access</Text>
+          <Text className="ml-2 text-lg font-bold text-white">Grant Camera Access</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -168,12 +168,12 @@ export default function ScanScreen() {
 
         {/* Activity loading indicator rendered over captured still frame during inference */}
         {isScanning && (
-          <View className="absolute inset-0 bg-black/70 justify-center items-center px-6 z-10">
+          <View className="absolute inset-0 z-10 items-center justify-center px-6 bg-black/70">
             <ActivityIndicator size="large" color="#22c55e" />
-            <Text className="text-white font-extrabold text-xl mt-4 text-center">
+            <Text className="mt-4 text-xl font-extrabold text-center text-white">
               Analyzing Recyclability...
             </Text>
-            <Text className="text-green-400 text-sm mt-2 text-center">
+            <Text className="mt-2 text-sm text-center text-green-400">
               Streaming directly in RAM via Stateless Scanning Gateway
             </Text>
           </View>
@@ -234,45 +234,45 @@ export default function ScanScreen() {
               {detections.length > 0 ? (
                 <View className="mb-4">
                   <View className="flex-row items-center mb-1">
-                    <Text className="text-white text-xl font-extrabold flex-1">
+                    <Text className="flex-1 text-xl font-extrabold text-white">
                       ♻️ Recyclable Material Recognized!
                     </Text>
                   </View>
-                  <Text className="text-green-400 font-semibold text-sm mb-4">
+                  <Text className="mb-4 text-sm font-semibold text-green-400">
                     Total recognized items found: {detections.length}
                   </Text>
 
                   {detections.map((item, i) => (
-                    <View key={i} className="bg-gray-800/90 rounded-2xl p-4 mb-3 border border-gray-700/80 shadow">
+                    <View key={i} className="p-4 mb-3 border shadow bg-gray-800/90 rounded-2xl border-gray-700/80">
                       <View className="flex-row items-center mb-1">
-                        <View className="w-3 h-3 rounded-full bg-green-500 mr-2" />
-                        <Text className="text-white font-bold text-lg">
+                        <View className="w-3 h-3 mr-2 bg-green-500 rounded-full" />
+                        <Text className="text-lg font-bold text-white">
                           {item.consumerGuidance.label}
                         </Text>
                       </View>
-                      <Text className="text-gray-300 text-sm leading-5 pl-5">
+                      <Text className="pl-5 text-sm leading-5 text-gray-300">
                         {item.consumerGuidance.tip}
                       </Text>
                     </View>
                   ))}
                 </View>
               ) : (
-                <View className="mb-4 bg-amber-950/30 p-4 rounded-2xl border border-amber-700/50">
+                <View className="p-4 mb-4 border bg-amber-950/30 rounded-2xl border-amber-700/50">
                   <View className="flex-row items-center mb-2">
                     <Ionicons name="information-circle-outline" size={26} color="#f59e0b" />
-                    <Text className="text-amber-400 text-lg font-extrabold ml-2">
+                    <Text className="ml-2 text-lg font-extrabold text-amber-400">
                       No Recyclable Items Recognized
                     </Text>
                   </View>
-                  <Text className="text-gray-300 text-sm leading-5">
+                  <Text className="text-sm leading-5 text-gray-300">
                     We did not identify recognized recyclable materials in this photo. Please reposition the item to be clearly centered, improve surrounding lighting, or consult municipal guidelines for non-recyclable waste disposal.
                   </Text>
                 </View>
               )}
 
               {/* Explicit Educational Disclaimer */}
-              <View className="bg-gray-800/60 rounded-xl p-3 mb-6 border border-gray-700/50 flex-row">
-                <Text className="text-gray-400 text-xs leading-4">
+              <View className="flex-row p-3 mb-6 border bg-gray-800/60 rounded-xl border-gray-700/50">
+                <Text className="text-xs leading-4 text-gray-400">
                   ℹ️ <Text className="font-bold text-gray-300">Educational Disclaimer:</Text> Camera scans function purely as instructional sustainability tools to foster recycling habits and do not directly execute ledger database transactions or modify ECO token account balances.
                 </Text>
               </View>
@@ -281,10 +281,10 @@ export default function ScanScreen() {
               <TouchableOpacity
                 onPress={handleResetScan}
                 activeOpacity={0.85}
-                className="bg-green-600 py-4 rounded-2xl items-center flex-row justify-center shadow-xl mb-4"
+                className="flex-row items-center justify-center py-4 mb-4 bg-green-600 shadow-xl rounded-2xl"
               >
                 <Ionicons name="refresh" size={22} color="white" />
-                <Text className="text-white font-extrabold text-lg ml-2">Scan Another Item</Text>
+                <Text className="ml-2 text-lg font-extrabold text-white">Scan Another Item</Text>
               </TouchableOpacity>
             </ScrollView>
           </View>
@@ -296,42 +296,42 @@ export default function ScanScreen() {
   // Active Live Camera Viewport with single-tap "Scan" control
   return (
     <View className="flex-1 bg-black">
-      <CameraView ref={cameraRef} className="flex-1 justify-between">
+      <CameraView ref={cameraRef} className="justify-between flex-1">
         {/* Top Header Overlay */}
         <SafeAreaView>
-          <View className="px-6 py-4 flex-row justify-between items-center bg-gradient-to-b from-black/60 to-transparent">
+          <View className="flex-row items-center justify-between px-6 py-4 bg-gradient-to-b from-black/60 to-transparent">
             <View className="flex-row items-center">
               <View className="bg-green-500/20 px-3 py-1.5 rounded-full border border-green-500/40 flex-row items-center">
-                <View className="w-2 h-2 rounded-full bg-green-500 mr-2" />
-                <Text className="text-green-400 font-bold text-xs uppercase tracking-wider">Live AI Scanner</Text>
+                <View className="w-2 h-2 mr-2 bg-green-500 rounded-full" />
+                <Text className="text-xs font-bold tracking-wider text-green-400 uppercase">Live AI Scanner</Text>
               </View>
             </View>
-            <Text className="text-gray-300 text-xs font-semibold">Single-Tap Snapshot</Text>
+            <Text className="text-xs font-semibold text-gray-300">Single-Tap Snapshot</Text>
           </View>
         </SafeAreaView>
 
         {/* Viewfinder Center Reticle */}
-        <View className="flex-1 justify-center items-center pointer-events-none px-12">
-          <View className="w-72 h-72 border-2 border-green-500/50 rounded-3xl justify-center items-center relative bg-white/5">
+        <View className="items-center justify-center flex-1 px-12 pointer-events-none">
+          <View className="relative items-center justify-center border-2 w-72 h-72 border-green-500/50 rounded-3xl bg-white/5">
             <View className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-green-400 rounded-tl-3xl" />
             <View className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-green-400 rounded-tr-3xl" />
             <View className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-green-400 rounded-bl-3xl" />
             <View className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-green-400 rounded-br-3xl" />
-            <Text className="text-white/70 text-xs font-semibold text-center mt-2 px-4">
+            <Text className="px-4 mt-2 text-xs font-semibold text-center text-white/70">
               Position recyclable item within frame
             </Text>
           </View>
         </View>
 
         {/* Bottom Controls */}
-        <SafeAreaView className="bg-black/60 pt-4 pb-8 px-6 flex-row justify-center items-center">
+        <SafeAreaView className="flex-row items-center justify-center px-6 pt-4 pb-8 bg-black/60">
           <TouchableOpacity
             onPress={handleSingleTapScan}
             disabled={isScanning}
             activeOpacity={0.8}
-            className="w-20 h-20 rounded-full bg-white justify-center items-center border-4 border-green-500 shadow-2xl"
+            className="items-center justify-center w-20 h-20 bg-white border-4 border-green-500 rounded-full shadow-2xl"
           >
-            <View className="w-16 h-16 rounded-full bg-green-600 justify-center items-center">
+            <View className="items-center justify-center w-16 h-16 bg-green-600 rounded-full">
               <Ionicons name="camera" size={32} color="white" />
             </View>
           </TouchableOpacity>

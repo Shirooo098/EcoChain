@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 import onnxruntime as ort
 from PIL import Image
+from .domain import BoundingBox, DetectionResult, LetterboxTransform, RECYCLABLE_CLASSES
 
 logger = logging.getLogger(__name__)
 
@@ -17,20 +18,7 @@ class ModelEngine:
         self.model_path = model_path
         self.session: Optional[ort.InferenceSession] = None
         self._is_loaded: bool = False
-        self.class_names: List[str] = [
-            "aluminum_can_bad",
-            "aluminum_can_good",
-            "hdpe_bad",
-            "hdpe_good",
-            "paper_cup_bad",
-            "paper_cup_good",
-            "pet_bottle_bad",
-            "pet_bottle_good",
-            "plastic_cup_bad",
-            "plastic_cup_good",
-            "tin_can_bad",
-            "tin_can_good",
-        ]
+        self.class_names: List[str] = RECYCLABLE_CLASSES
 
     def load_model(self) -> None:
         """Warm-load the ONNX model into memory."""
@@ -53,22 +41,18 @@ class ModelEngine:
         """Check if the model is currently loaded in memory."""
         return self._is_loaded and self.session is not None
 
-    def preprocess(self, img: Image.Image) -> Tuple[Any, float, float, float]:
-        """Transform RGB Pillow image to letterboxed float32 tensor (1, 3, 640, 640)."""
+    def preprocess(self, img: Image.Image) -> Tuple[Any, LetterboxTransform]:
+        """Transform RGB Pillow image to letterboxed float32 tensor (1, 3, 640, 640) and geometric transformation metadata."""
         orig_w, orig_h = img.size
-        scale = min(640 / orig_w, 640 / orig_h)
-        new_w = int(round(orig_w * scale))
-        new_h = int(round(orig_h * scale))
+        transform = LetterboxTransform.compute(orig_w, orig_h)
 
-        resized_img = img.resize((new_w, new_h), Image.Resampling.BILINEAR)
+        resized_img = img.resize((transform.new_w, transform.new_h), Image.Resampling.BILINEAR)
         padded_img = Image.new("RGB", (640, 640), (114, 114, 114))
-        pad_x = (640 - new_w) / 2.0
-        pad_y = (640 - new_h) / 2.0
-        padded_img.paste(resized_img, (int(pad_x), int(pad_y)))
+        padded_img.paste(resized_img, (int(transform.pad_x), int(transform.pad_y)))
 
         img_data = np.array(padded_img, dtype=np.float32) / 255.0
         tensor = np.expand_dims(img_data.transpose(2, 0, 1), axis=0)
-        return tensor, float(scale), float(pad_x), float(pad_y)
+        return tensor, transform
 
     def postprocess(
         self,
@@ -77,18 +61,11 @@ class ModelEngine:
         orig_h: int,
         conf_threshold: float = 0.25,
         iou_threshold: float = 0.45,
-        scale: Optional[float] = None,
-        pad_x: Optional[float] = None,
-        pad_y: Optional[float] = None,
-    ) -> List[Dict[str, Any]]:
+        transform: Optional[LetterboxTransform] = None,
+    ) -> List[DetectionResult]:
         """Mathematically transform raw YOLO output array into scaled bounding boxes and classification labels."""
-        if scale is None:
-            scale = min(640 / orig_w, 640 / orig_h)
-        if pad_x is None or pad_y is None:
-            new_w = int(round(orig_w * scale))
-            new_h = int(round(orig_h * scale))
-            pad_x = (640 - new_w) / 2.0
-            pad_y = (640 - new_h) / 2.0
+        if transform is None:
+            transform = LetterboxTransform.compute(orig_w, orig_h)
 
         predictions: Any
         if isinstance(raw_output, list):
@@ -116,10 +93,10 @@ class ModelEngine:
 
         for pred, conf, cls_id in zip(filtered_preds, filtered_conf, filtered_ids):
             cx, cy, w, h = pred[0], pred[1], pred[2], pred[3]
-            orig_cx = (cx - pad_x) / scale
-            orig_cy = (cy - pad_y) / scale
-            orig_w_box = w / scale
-            orig_h_box = h / scale
+            orig_cx = (cx - transform.pad_x) / transform.scale
+            orig_cy = (cy - transform.pad_y) / transform.scale
+            orig_w_box = w / transform.scale
+            orig_h_box = h / transform.scale
 
             tl_x = orig_cx - orig_w_box / 2.0
             tl_y = orig_cy - orig_h_box / 2.0
@@ -131,7 +108,7 @@ class ModelEngine:
             return []
 
         indices = cv2.dnn.NMSBoxes(boxes_xywh, confidences, conf_threshold, iou_threshold)
-        results: List[Dict[str, Any]] = []
+        results: List[DetectionResult] = []
 
         if len(indices) > 0:
             flat_indices: List[int]
@@ -158,11 +135,14 @@ class ModelEngine:
                     if class_ids[i] < len(self.class_names)
                     else f"class_{class_ids[i]}"
                 )
-                results.append({
-                    "class_name": cls_name,
-                    "confidence": round(confidences[i], 4),
-                    "bounding_box": {"x1": x1, "y1": y1, "x2": x2, "y2": y2},
-                })
+                bbox = BoundingBox(x1=x1, y1=y1, x2=x2, y2=y2)
+                results.append(
+                    DetectionResult(
+                        class_name=cls_name,
+                        confidence=round(confidences[i], 4),
+                        bounding_box=bbox,
+                    )
+                )
 
         return results
 
@@ -174,7 +154,7 @@ class ModelEngine:
             raise RuntimeError("ONNX inference session not initialized. Model must be warm-loaded at boot.")
 
         assert self.session is not None
-        tensor, scale, pad_x, pad_y = self.preprocess(img)
+        tensor, transform = self.preprocess(img)
         input_name = self.session.get_inputs()[0].name
         raw_outputs = self.session.run(None, {input_name: tensor})
 
@@ -184,9 +164,7 @@ class ModelEngine:
             orig_w=orig_w,
             orig_h=orig_h,
             conf_threshold=conf_threshold,
-            scale=scale,
-            pad_x=pad_x,
-            pad_y=pad_y,
+            transform=transform,
         )
 
         duration_ms = (time.perf_counter() - start_time) * 1000.0
@@ -196,9 +174,9 @@ class ModelEngine:
             "inference_time_ms": round(duration_ms, 2),
             "summary": {
                 "total_detected": len(detections),
-                "recyclable": any(d.get("class_name", "").endswith("_good") for d in detections),
+                "recyclable": any(d.class_name in self.class_names for d in detections),
             },
-            "detections": detections,
+            "detections": [d.to_dict() for d in detections],
         }
 
 

@@ -3,8 +3,8 @@ import io
 from typing import Any, AsyncGenerator, Dict
 from PIL import Image
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
-from model_engine import engine
-from security import verify_api_key
+from .model_engine import engine
+from .security import verify_api_key
 
 
 @asynccontextmanager
