@@ -13,6 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import { uploadScanImage } from "./../../lib/scan-service";
 
+
 // ─────────────────────────────────────────────────────────────────
 // BACKEND SWITCH
 // Flip this to `false` once your real classification endpoint is
@@ -254,7 +255,10 @@ export default function Scan() {
     try {
       setStatus("capturing");
 
-      const photo = await cameraRef.current.takePictureAsync();
+      const photo = await cameraRef.current.takePictureAsync({
+        quality: 0.8,
+        skipProcessing: false,
+      });
 
       if (!photo?.uri) {
         throw new Error("No photo captured");
@@ -283,24 +287,19 @@ export default function Scan() {
   }, [status]);
 
   if (!permission) {
-    return <View className="flex-1 bg-black" />;
+    return <View />;
   }
 
   if (!permission.granted) {
     return (
-      <View className="flex-1 justify-center items-center bg-black p-6">
-        <Text className="text-white text-center mb-5 text-base font-[Inter_600SemiBold]">
-          Camera permission is required
-        </Text>
+      <View style={styles.permission}>
+        <Text style={styles.permissionText}>Camera permission is required</Text>
 
         <TouchableOpacity
-          className="rounded-full bg-[#74B2DA] flex-row items-center justify-center my-3 gap-2 px-6 py-3"
-          style={{ width: scale(220), height: verticalScale(40) }}
+          style={styles.simulateButton}
           onPress={requestPermission}
         >
-          <Text className="text-white font-[Inter_600SemiBold] font-semibold">
-            Allow Camera
-          </Text>
+          <Text style={styles.buttonText}>Allow Camera</Text>
         </TouchableOpacity>
       </View>
     );
@@ -312,122 +311,46 @@ export default function Scan() {
   const hasError = !!errorMsg;
 
   return (
-    <View className="flex-1 bg-black">
+    <View style={styles.container}>
       {/* Everything outside the scan box is solid black — no camera renders here */}
-      <View className="flex-1 items-center justify-center">
+      <View style={styles.overlay}>
+
 
         {/* Scanner box — the camera / captured photo only render inside here */}
-        <View
-          className="bg-[#1a1f1f] items-center justify-center overflow-hidden rounded-xl mb-6 relative"
-          style={[
-            { width: scale(320), height: scale(380) },
-            showingResult && !hasError && { borderColor: meta.color, borderWidth: 2 },
-          ]}
-        >
-          {showingResult ? (
-            <Image
-              source={{ uri: capturedPhoto?.uri }}
-              style={StyleSheet.absoluteFill}
-              resizeMode="cover"
-              onError={() => setImageError(true)}
-            />
-          ) : (
+        <View style={styles.scanBox}>
+          {!showingResult ? (
             <CameraView
               ref={cameraRef}
               style={StyleSheet.absoluteFill}
               facing="back"
-              onCameraReady={() => {
-                console.log("Camera Ready");
-                setIsCameraReady(true);
-                setCameraError(null);
-              }}
-              onMountError={(e) => {
-                console.log("Camera Error", e);
-                setCameraError(e?.message ?? "Camera failed to start");
-              }}
+              onCameraReady={() => console.log("Camera Ready")}
             />
-          )}
-
-          {/* Bounding Box overlay for ML detection result */}
-          {showingResult && result?.boundingBox && !hasError && (
-            <View
-              className="absolute border-2 rounded-md bg-white/15 overflow-hidden"
-              style={[
-                {
-                  borderColor: meta.color,
-                  ...computeBoundingBoxStyle(result.boundingBox, result.imageWidth, result.imageHeight),
-                },
-              ]}
-            >
-              <View
-                className="absolute top-0 left-0 px-1.5 py-0.5 rounded-br-md"
-                style={{ backgroundColor: meta.color }}
-              >
-                <Text
-                  className="text-black font-bold"
-                  style={{ fontSize: moderateScale(10) }}
-                >
-                  {meta.label} ({Math.round(result.confidence * 100)}%)
-                </Text>
-              </View>
-            </View>
-          )}
-
-          {!showingResult && (
-            <>
-              <View className="absolute top-0 left-0 w-6 h-6 border-t-[3px] border-l-[3px] border-[#6FE6A2] rounded-tl-xl" />
-              <View className="absolute top-0 right-0 w-6 h-6 border-t-[3px] border-r-[3px] border-[#6FE6A2] rounded-tr-xl" />
-              <View className="absolute bottom-0 left-0 w-6 h-6 border-b-[3px] border-l-[3px] border-[#6FE6A2] rounded-bl-xl" />
-              <View className="absolute bottom-0 right-0 w-6 h-6 border-b-[3px] border-r-[3px] border-[#6FE6A2] rounded-br-xl" />
-            </>
-          )}
-
-          {/* Activity indicator while taking photo or running ML inference */}
-          {isBusy && (
-            <View className="absolute inset-0 items-center justify-center bg-black/40">
-              <ActivityIndicator size="large" color="#B8FF3D" />
-            </View>
+          ) : (
+            <Image
+              source={{ uri: capturedPhoto?.uri }}
+              style={StyleSheet.absoluteFill}
+              resizeMode="cover"
+            />
           )}
         </View>
 
         {showingResult ? (
           hasError ? (
-            <Text
-              className="text-[#ccc] text-center px-5 mb-3"
-              style={{ fontSize: moderateScale(13) }}
-            >
-              {errorMsg}
-            </Text>
+            <Text style={styles.description}>{errorMsg}</Text>
           ) : (
-            <View className="items-center">
-              <Text
-                className="font-[Inter_600SemiBold] font-semibold mb-1 text-center"
-                style={{ fontSize: moderateScale(18), color: meta.color }}
-              >
+            <View style={{ alignItems: "center" }}>
+              <Text style={[styles.resultTitle, { color: meta.color }]}>
                 {meta.label}
               </Text>
-              <Text
-                className="text-[#ccc] text-center px-5 mb-3"
-                style={{ fontSize: moderateScale(13) }}
-              >
+              <Text style={styles.description}>
                 {result ? `${Math.round(result.confidence * 100)}% confidence` : ""}
                 {meta.points > 0 ? `  •  +${meta.points} pts` : ""}
               </Text>
-              {meta.tip ? (
-                <Text
-                  className="text-[#aaa] text-center px-6 mb-5"
-                  style={{ fontSize: moderateScale(12), lineHeight: moderateScale(18) }}
-                >
-                  {meta.tip}
-                </Text>
-              ) : null}
+              {meta.tip ? <Text style={styles.tipText}>{meta.tip}</Text> : null}
             </View>
           )
         ) : (
-          <Text
-            className="text-[#ccc] text-center px-5 mb-3"
-            style={{ fontSize: moderateScale(13) }}
-          >
+          <Text style={styles.description}>
             {status === "capturing"
               ? "Capturing…"
               : status === "classifying"
@@ -436,10 +359,9 @@ export default function Scan() {
           </Text>
         )}
 
-        {/* Capture / retake action button */}
+        {/* Capture / retake button */}
         <TouchableOpacity
-          className="rounded-full bg-[#74B2DA] flex-row items-center justify-center my-3 gap-2 shadow-sm active:opacity-80"
-          style={{ width: scale(220), height: verticalScale(40) }}
+          style={styles.simulateButton}
           onPress={showingResult ? reset : handleCapture}
           disabled={isBusy}
         >
@@ -448,15 +370,12 @@ export default function Scan() {
             size={18}
             color="#fff"
           />
-          <Text className="text-white font-[Inter_600SemiBold] font-semibold">
+          <Text style={styles.buttonText}>
             {showingResult ? "Scan Another Item" : "Scan Item"}
           </Text>
         </TouchableOpacity>
 
-        <Text
-          className="mt-5 text-[#777] text-center"
-          style={{ fontSize: moderateScale(10), lineHeight: 15 }}
-        >
+        <Text style={styles.footer}>
           Scan PET and HDPE bottles, aluminum and tin cans,
           {"\n"}plastic and paper cups, and cardboard to earn
           {"\n"}EcoChain points for recycling responsibly.
@@ -465,3 +384,182 @@ export default function Scan() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#000",
+  },
+
+  overlay: {
+    flex: 1,
+
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+
+  scanBox: {
+    width: scale(320),
+    height: scale(380),
+
+    backgroundColor: "#1a1f1f",
+
+    alignItems: "center",
+    justifyContent: "center",
+
+    marginBottom: verticalScale(25),
+
+    overflow: "hidden",
+    borderRadius: 12,
+  },
+
+  scanBoxIconLayer: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+cornerTopLeft: {
+  position: "absolute",
+  top: 0,
+  left: 0,
+  width: 25,
+  height: 25,
+  borderTopWidth: 3,
+  borderLeftWidth: 3,
+  borderColor: "#6FE6A2",
+  borderTopLeftRadius: 12,
+},
+
+  cornerTopRight: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    width: 25,
+    height: 25,
+    borderTopWidth: 3,
+    borderRightWidth: 3,
+    borderColor: "#6FE6A2",
+  borderTopRightRadius: 12,
+  },
+
+  cornerBottomLeft: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    width: 25,
+    height: 25,
+    borderBottomWidth: 3,
+    borderLeftWidth: 3,
+    borderColor: "#6FE6A2",
+      borderBottomLeftRadius: 12,
+  },
+
+  cornerBottomRight: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+    width: 25,
+    height: 25,
+    borderBottomWidth: 3,
+    borderRightWidth: 3,
+    borderColor: "#6FE6A2",
+      borderBottomRightRadius: 12,
+  },
+
+  resultTitle: {
+    fontSize: moderateScale(18),
+    fontFamily: "Inter_600SemiBold",
+    marginBottom: verticalScale(4),
+  },
+
+  description: {
+    color: "#ccc",
+    fontSize: moderateScale(13),
+    marginBottom: verticalScale(12),
+    textAlign: "center",
+    paddingHorizontal: scale(20),
+  },
+
+  tipText: {
+    color: "#aaa",
+    fontSize: moderateScale(12),
+    marginBottom: verticalScale(20),
+    textAlign: "center",
+    paddingHorizontal: scale(24),
+    lineHeight: moderateScale(18),
+  },
+
+  simulateButton: {
+    width: scale(220),
+    height: verticalScale(40),
+
+    borderRadius: 25,
+
+    backgroundColor: "#74B2DA",
+
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+
+    gap: 8,
+marginTop: verticalScale(12),
+    marginBottom: verticalScale(12),
+  },
+
+  buttonText: {
+    color: "#fff",
+    fontFamily: "Inter_600SemiBold",
+  },
+
+  footer: {
+    marginTop: verticalScale(20),
+
+    color: "#777",
+
+    fontSize: moderateScale(10),
+
+    textAlign: "center",
+
+    lineHeight: 15,
+  },
+
+  permission: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  permissionText: {
+    marginBottom: 20,
+  },
+
+  boundingBox: {
+    position: "absolute",
+    borderWidth: 2,
+    borderRadius: 6,
+    backgroundColor: "rgba(255, 255, 255, 0.15)",
+  },
+
+  boundingBoxTag: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderBottomRightRadius: 6,
+  },
+
+  boundingBoxText: {
+    color: "#000",
+    fontSize: moderateScale(10),
+    fontWeight: "bold",
+  },
+
+  cameraReleasing: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});
