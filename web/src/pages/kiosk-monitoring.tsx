@@ -1,10 +1,8 @@
-import React from "react"
-import { useNavigate } from "react-router-dom"
-import { useAuth } from "@/hooks/use-auth"
-import { DashboardHeader } from "@/components/dashboard/dashboard-header"
-import { KioskMapPreview } from "@/components/kiosk-monitoring/kiosk-map-preview"
-import { KioskTable } from "@/components/kiosk-monitoring/kiosk-table"
-import type { KioskEntry } from "@/components/kiosk-monitoring/kiosk-table"
+import React from "react";
+import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import { KioskMapPreview } from "@/components/kiosk-monitoring/kiosk-map-preview";
+import { KioskTable } from "@/components/kiosk-monitoring/kiosk-table";
+import type { KioskEntry } from "@/components/kiosk-monitoring/kiosk-table";
 
 // TODO: replace mock data with live API data once endpoints are available
 const kiosksData: KioskEntry[] = [
@@ -43,27 +41,20 @@ const kiosksData: KioskEntry[] = [
     fillLevels: { plastic: 20, paperCardboard: 15, glass: 5, metal: 0 },
     lastSync: "5 mins ago",
   },
-]
+];
 
 export const KioskMonitoringPage: React.FC = () => {
-  const { signOut } = useAuth()
-  const navigate = useNavigate()
-
-  const handleSignOut = async () => {
-    await signOut()
-    navigate("/login", { replace: true })
-  }
-
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors">
-      <DashboardHeader onSignOut={handleSignOut} />
+      <DashboardHeader />
 
-      <main className="max-w-7xl mx-auto p-6 space-y-6">
+      <main className="mx-auto max-w-7xl space-y-6 p-6">
         <div className="space-y-1">
-          <h2 className="text-2xl font-bold tracking-tight ui-label">
+          <h2 className="ui-label text-2xl font-bold tracking-tight">
             Kiosk Monitoring
           </h2>
-          <p className="text-muted-foreground ui-label">
+
+          <p className="ui-label text-muted-foreground">
             Live status and fill levels across all deployed kiosks.
           </p>
         </div>
@@ -73,5 +64,5 @@ export const KioskMonitoringPage: React.FC = () => {
         <KioskTable kiosks={kiosksData} />
       </main>
     </div>
-  )
-}
+  );
+};

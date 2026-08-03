@@ -1,11 +1,10 @@
-import React from "react"
-import { useNavigate } from "react-router-dom"
-import { useAuth } from "@/hooks/use-auth"
-import { DashboardHeader } from "@/components/dashboard/dashboard-header"
-import { StatsOverview } from "@/components/dashboard/stats-overview"
-import { CollectionTrendsChart } from "@/components/dashboard/collection-trends-chart"
-import { WasteCompositionChart } from "@/components/dashboard/waste-composition-chart"
-import { LiveActivityFeed } from "@/components/dashboard/live-activity-feed"
+import React from "react";
+
+import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import { StatsOverview } from "@/components/dashboard/stats-overview";
+import { CollectionTrendsChart } from "@/components/dashboard/collection-trends-chart";
+import { WasteCompositionChart } from "@/components/dashboard/waste-composition-chart";
+import { LiveActivityFeed } from "@/components/dashboard/live-activity-feed";
 
 // TODO: replace mock data with live API data once endpoints are available
 const statsData = {
@@ -14,7 +13,7 @@ const statsData = {
   todaysDeposits: "842",
   totalCollected: "45.8t",
   rewardsDistributed: "1250k pts",
-}
+};
 
 const collectionTrendsData = [
   { month: "Jan", paperCardboard: 600, plastic: 300 },
@@ -23,14 +22,14 @@ const collectionTrendsData = [
   { month: "Apr", paperCardboard: 650, plastic: 300 },
   { month: "May", paperCardboard: 600, plastic: 260 },
   { month: "Jun", paperCardboard: 620, plastic: 350 },
-]
+];
 
 const wasteCompositionData = [
   { name: "Plastic", value: 40, color: "hsl(var(--primary))" },
   { name: "Paper/Cardboard", value: 30, color: "hsl(38 92% 50%)" },
   { name: "Glass", value: 20, color: "hsl(160 84% 39%)" },
   { name: "Metal", value: 10, color: "hsl(var(--muted-foreground))" },
-]
+];
 
 const activityData = [
   {
@@ -54,27 +53,20 @@ const activityData = [
     weight: "3.1",
     time: "7 days ago",
   },
-]
+];
 
 export const DashboardPage: React.FC = () => {
-  const { signOut } = useAuth()
-  const navigate = useNavigate()
-
-  const handleSignOut = async () => {
-    await signOut()
-    navigate("/login", { replace: true })
-  }
-
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors">
-      <DashboardHeader onSignOut={handleSignOut} />
+      <DashboardHeader />
 
-      <main className="max-w-7xl mx-auto p-6 space-y-6">
+      <main className="mx-auto max-w-7xl space-y-6 p-6">
         <div className="space-y-1">
-          <h2 className="text-2xl font-bold tracking-tight ui-label">
+          <h2 className="ui-label text-2xl font-bold tracking-tight">
             Dashboard Overview
           </h2>
-          <p className="text-muted-foreground ui-label">
+
+          <p className="ui-label text-muted-foreground">
             Welcome to the EcoChain Governance Portal.
           </p>
         </div>
@@ -89,5 +81,5 @@ export const DashboardPage: React.FC = () => {
         <LiveActivityFeed entries={activityData} />
       </main>
     </div>
-  )
-}
+  );
+};

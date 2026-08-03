@@ -74,6 +74,14 @@
     --ring: 207 90% 61%;
   }
 
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
   .ui-label {
     user-select: none;
     cursor: default;
