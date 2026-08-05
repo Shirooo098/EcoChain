@@ -73,4 +73,22 @@
     --input: 217.2 32.6% 17.5%;
     --ring: 207 90% 61%;
   }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  .ui-label {
+    user-select: none;
+    cursor: default;
+  }
+  .recharts-wrapper:focus,
+  .recharts-wrapper *:focus,
+  .recharts-surface:focus {
+    outline: none;
+  }
 }
