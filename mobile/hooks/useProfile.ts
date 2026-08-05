@@ -40,7 +40,7 @@ export function useProfile(): UseProfileResult {
       isVerified: Boolean(user.emailVerified || user.phoneNumberVerified || user.isVerified),
       address: {
         ...user.address,
-        barangay: user.address?.barangay || "Brgy. Unknown",
+        barangay: user.address?.barangay || "Unknown",
       },
     };
   }, [user]);
@@ -61,15 +61,15 @@ export function useProfile(): UseProfileResult {
     refreshing,
   };
 
-  const actions: ProfileActions = {
-    onRefresh: handleRefresh,
-    onRetry: handleRefresh,
-    onSignOut: signOut,
-    onAccountSettings: () => router.push("/settings/account" as any),
-    onPrivacySecurity: () => router.push("/settings/privacy" as any),
-    onNotifications: () => router.push("/settings/notifications" as any),
-    onHelpSupport: () => router.push("/support" as any),
-  };
+const actions: ProfileActions = {
+  onRefresh: handleRefresh,
+  onRetry: handleRefresh,
+  onSignOut: signOut,
+  onAccountSettings: () => router.push("/profile/account-settings"),
+  onPrivacySecurity: () => router.push("/settings/privacy" as any),
+  onNotifications: () => router.push("/settings/notifications" as any),
+  onHelpSupport: () => router.push("/support" as any),
+};
 
   return { state, actions };
 }

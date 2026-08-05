@@ -2,10 +2,7 @@ import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { View, Platform, Dimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  verticalScale,
-  moderateScale,
-} from "react-native-size-matters";
+import { verticalScale, moderateScale } from "react-native-size-matters";
 
 const { width } = Dimensions.get("window");
 const isSmallScreen = width < 280;
@@ -61,15 +58,15 @@ export default function TabsLayout() {
           ),
         }}
       />
-      
+
       <Tabs.Screen
         name="home/notification"
         options={{
-          href: null,          // Hide it from the tab bar
+          href: null, // Hide it from the tab bar
           headerShown: false,
         }}
       />
-      
+
       <Tabs.Screen
         name="reward/index"
         options={{
@@ -84,45 +81,46 @@ export default function TabsLayout() {
         }}
       />
 
-    <Tabs.Screen
-  name="scan/index"
-  options={{
-    title: "",
-    tabBarIconStyle: {
-      marginTop: -verticalScale(10),
-    },
-    tabBarIcon: () => (
-      <View
-        style={{
-          width: moderateScale(isSmallScreen ? 58 : 64),
-          height: moderateScale(isSmallScreen ? 58 : 64),
-          borderRadius: moderateScale(isSmallScreen ? 29 : 32),
-          backgroundColor: "#6FA8DC",
-          justifyContent: "center",
-          alignItems: "center",
-
-          // Shadow (iOS)
-          shadowColor: "#000",
-          shadowOffset: {
-            width: 0,
-            height: 6,
+      <Tabs.Screen
+        name="scan/index"
+        options={{
+          title: "",
+          tabBarIconStyle: {
+            marginTop: -verticalScale(10),
           },
-          shadowOpacity: 0.25,
-          shadowRadius: 8,
+          tabBarIcon: () => (
+            <View
+              style={{
+                width: moderateScale(isSmallScreen ? 58 : 64),
+                height: moderateScale(isSmallScreen ? 58 : 64),
+                borderRadius: moderateScale(isSmallScreen ? 29 : 32),
+                backgroundColor: "#6FA8DC",
+                justifyContent: "center",
+                alignItems: "center",
 
-          // Shadow (Android)
-          elevation: 10,
+                // Shadow (iOS)
+                shadowColor: "#000",
+                shadowOffset: {
+                  width: 0,
+                  height: 6,
+                },
+                shadowOpacity: 0.25,
+                shadowRadius: 8,
+
+                // Shadow (Android)
+                elevation: 10,
+              }}
+            >
+              <Ionicons
+                name="scan"
+                size={moderateScale(isSmallScreen ? 24 : 28)}
+                color="white"
+              />
+            </View>
+          ),
         }}
-      >
-        <Ionicons
-          name="scan"
-          size={moderateScale(isSmallScreen ? 24 : 28)}
-          color="white"
-        />
-      </View>
-    ),
-  }}
-/>
+      />
+
       <Tabs.Screen
         name="community/index"
         options={{
@@ -138,7 +136,7 @@ export default function TabsLayout() {
       />
 
       <Tabs.Screen
-        name="profile/index"
+        name="profile"
         options={{
           title: "Profile",
           tabBarIcon: ({ color, size }) => (
@@ -149,6 +147,12 @@ export default function TabsLayout() {
             />
           ),
         }}
+        listeners={({ navigation }) => ({
+          tabPress: () => {
+            // Always reset the nested profile stack back to its first screen
+            navigation.navigate("profile", { screen: "index" });
+          },
+        })}
       />
     </Tabs>
   );

@@ -16,7 +16,6 @@ import { useRouter } from "expo-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/hooks/use-auth";
-import { storeTokenFromResult } from "@/lib/auth-client";
 import { loginSchema, type LoginFormData } from "@/utils/validation";
 
 // ---- Theme --------------------------------------------------------------
@@ -107,7 +106,6 @@ export default function Login() {
       }
 
       const resData = (res as any)?.data;
-      await storeTokenFromResult(resData);
 
       if (resData?.user && resData.user.role && resData.user.role !== "user") {
         await signOut();
@@ -116,7 +114,9 @@ export default function Login() {
       }
 
       await refetchSession();
-      router.replace("/(tabs)/home" as any);
+      // Navigation is now handled entirely by AuthGate in the root layout,
+      // which watches `isAuthenticated` and redirects once it's actually true.
+      // Don't router.replace here — doing so races AuthGate and bounces you back to login.
     } catch (err: any) {
       const msg = err?.message || "An unexpected error occurred during login.";
       if (isRoleAccessError(err, msg)) {
@@ -184,14 +184,17 @@ export default function Login() {
                   name="password"
                   render={({ field: { onChange, onBlur, value } }) => (
                     <TextInput
-                      style={[styles.input, styles.passwordInput]}
-                      placeholder="Enter your password"
-                      placeholderTextColor={COLORS.textMuted}
-                      secureTextEntry={!showPassword}
-                      onBlur={onBlur}
-                      onChangeText={onChange}
-                      value={value}
-                    />
+  style={[styles.input, styles.passwordInput]}
+  placeholder="Enter your password"
+  placeholderTextColor={COLORS.textMuted}
+  secureTextEntry={!showPassword}
+  autoCapitalize="none"
+  autoCorrect={false}
+  textContentType="password"
+  onBlur={onBlur}
+  onChangeText={onChange}
+  value={value}
+/>
                   )}
                 />
                 <TouchableOpacity

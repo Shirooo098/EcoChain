@@ -9,16 +9,10 @@ import {
   Animated,
 } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import {
-  scale,
-  verticalScale,
-  moderateScale,
-} from "react-native-size-matters";
-
-
+import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 
 export interface ImpactCardProps {
-  carbonReducedKg?: number;
+  recyclingTransactions?: number;
   wasteDivertedKg?: number;
   materialsRecycled?: number;
 }
@@ -68,7 +62,9 @@ function StatCard({
       accessibilityLabel={accessibilityLabel}
       accessibilityHint="Opens more information about this stat"
     >
-      <Animated.View style={[styles.card, { transform: [{ scale: scaleAnim }] }]}>
+      <Animated.View
+        style={[styles.card, { transform: [{ scale: scaleAnim }] }]}
+      >
         <View style={[styles.iconCircle, { backgroundColor: iconBg }]}>
           {icon}
         </View>
@@ -85,7 +81,7 @@ function StatCard({
 }
 
 export default function ImpactCard({
-  carbonReducedKg = 4.2,
+  recyclingTransactions = 24,
   wasteDivertedKg = 18.6,
   materialsRecycled = 127,
 }: ImpactCardProps) {
@@ -106,19 +102,19 @@ export default function ImpactCard({
           iconBg="#EDF3FB"
           icon={
             <Ionicons
-              name="cloud-outline"
+              name="receipt-outline"
               size={moderateScale(26)}
               color="#7A9CC6"
             />
           }
-          value={carbonReducedKg}
-          unit="kg"
-          label={"Carbon Footprint\nReduced"}
-          accessibilityLabel={`Carbon footprint reduced: ${carbonReducedKg} kilograms`}
+          value={recyclingTransactions}
+          // or replace with your transactions count variable
+          label={"Recycling\nTransactions"}
+          accessibilityLabel={`Recycling transactions: ${recyclingTransactions}`}
           onPress={() =>
             openModal(
-              "Carbon Footprint Reduced",
-              "This shows the estimated amount of greenhouse gas emissions prevented through your recycling activities. Recycling PET bottles, HDPE bottles, aluminum cans, tin cans, paper cups, plastic cups, and cardboard requires less energy than producing new materials, helping reduce your carbon footprint."
+              "Recycling Transactions",
+              "This shows the total number of recycling transactions you have successfully completed through EcoChain. Each completed deposit of accepted recyclable materials counts as one transaction, helping you track your participation and environmental contribution over time.",
             )
           }
         />
@@ -139,7 +135,7 @@ export default function ImpactCard({
           onPress={() =>
             openModal(
               "Waste Diverted from Landfill",
-              "This represents the total amount of recyclable waste you prevented from ending up in landfills. Every accepted recyclable material deposited through EcoChain contributes to cleaner communities and reduces landfill waste."
+              "This represents the total amount of recyclable waste you prevented from ending up in landfills. Every accepted recyclable material deposited through EcoChain contributes to cleaner communities and reduces landfill waste.",
             )
           }
         />
@@ -159,7 +155,7 @@ export default function ImpactCard({
           onPress={() =>
             openModal(
               "Materials Recycled",
-              "This is the total number of recyclable materials you have successfully deposited through EcoChain, including PET bottles, HDPE bottles, aluminum cans, tin cans, paper cups, plastic cups, and cardboard."
+              "This is the total number of recyclable materials you have successfully deposited through EcoChain, including PET bottles, HDPE bottles, aluminum cans, tin cans, paper cups, plastic cups, and cardboard.",
             )
           }
         />
@@ -175,7 +171,10 @@ export default function ImpactCard({
         {/* Tapping the dimmed backdrop dismisses the modal */}
         <Pressable style={styles.modalOverlay} onPress={closeModal}>
           {/* Stop propagation so tapping the card itself doesn't close it */}
-          <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
+          <Pressable
+            style={styles.modalCard}
+            onPress={(e) => e.stopPropagation()}
+          >
             <TouchableOpacity
               style={styles.modalCloseIcon}
               onPress={closeModal}
@@ -214,36 +213,36 @@ const styles = StyleSheet.create({
 
   cards: {
     flexDirection: "row",
-     justifyContent: "center", // Center the group of cards
-  alignItems: "center",
+    justifyContent: "center", // Center the group of cards
+    alignItems: "center",
   },
 
-card: {
-  width: scale(104),
-  height: verticalScale(180), // Fixed height
+  card: {
+    width: scale(104),
+    height: verticalScale(180), // Fixed height
 
-  marginHorizontal: scale(5),
+    marginHorizontal: scale(5),
 
-  backgroundColor: "#fff",
-  borderRadius: moderateScale(12),
-  borderWidth: 1,
-  borderColor: "#F1F1F1",
+    backgroundColor: "#fff",
+    borderRadius: moderateScale(12),
+    borderWidth: 1,
+    borderColor: "#F1F1F1",
 
-  paddingVertical: verticalScale(18),
-  paddingHorizontal: scale(6),
+    paddingVertical: verticalScale(18),
+    paddingHorizontal: scale(6),
 
-  alignItems: "center",
-  justifyContent: "space-between",
+    alignItems: "center",
+    justifyContent: "space-between",
 
-  shadowColor: "#000",
-  shadowOpacity: 0.06,
-  shadowRadius: moderateScale(10),
-  shadowOffset: {
-    width: 0,
-    height: 4,
+    shadowColor: "#000",
+    shadowOpacity: 0.06,
+    shadowRadius: moderateScale(10),
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    elevation: 3,
   },
-  elevation: 3,
-},
 
   iconCircle: {
     width: moderateScale(56),
@@ -269,17 +268,17 @@ card: {
     fontFamily: "Inter_500Medium",
   },
 
-label: {
-  marginTop: verticalScale(6),
-  height: verticalScale(44), // Fixed label area
+  label: {
+    marginTop: verticalScale(6),
+    height: verticalScale(44), // Fixed label area
 
-  fontSize: moderateScale(11),
-  color: "#8C8C8C",
-  textAlign: "center",
-  lineHeight: moderateScale(16),
+    fontSize: moderateScale(11),
+    color: "#8C8C8C",
+    textAlign: "center",
+    lineHeight: moderateScale(16),
 
-  fontFamily: "Inter_400Regular",
-},
+    fontFamily: "Inter_400Regular",
+  },
 
   modalOverlay: {
     flex: 1,

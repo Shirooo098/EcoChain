@@ -16,7 +16,6 @@ import { useRouter } from "expo-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/hooks/use-auth";
-import { storeTokenFromResult } from "@/lib/auth-client";
 import { signUpSchema, normalizePhoneNumber, type SignUpFormData } from "@/utils/validation";
 
 // ---- Theme --------------------------------------------------------------
@@ -95,7 +94,6 @@ export default function SignUp() {
       }
 
       const resData = (res as any)?.data;
-      await storeTokenFromResult(resData);
 
       await refetchSession();
       router.replace("/(tabs)/home" as any);
@@ -202,14 +200,17 @@ export default function SignUp() {
                   name="password"
                   render={({ field: { onChange, onBlur, value } }) => (
                     <TextInput
-                      style={[styles.input, styles.passwordInput]}
-                      placeholder="Create a password (min 8 chars)"
-                      placeholderTextColor={COLORS.textMuted}
-                      secureTextEntry={!showPassword}
-                      onBlur={onBlur}
-                      onChangeText={onChange}
-                      value={value}
-                    />
+  style={[styles.input, styles.passwordInput]}
+  placeholder="Re-enter your password"
+  placeholderTextColor={COLORS.textMuted}
+  secureTextEntry={!showConfirmPassword}
+  autoCapitalize="none"
+  autoCorrect={false}
+  textContentType="newPassword"
+  onBlur={onBlur}
+  onChangeText={onChange}
+  value={value}
+/>
                   )}
                 />
                 <TouchableOpacity

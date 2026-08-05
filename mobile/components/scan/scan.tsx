@@ -13,12 +13,8 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import { Ionicons } from "@expo/vector-icons";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 
-
 const { width } = Dimensions.get("window");
 const SCAN_SIZE = Math.min(width * 0.72, 280);
-
-
-
 
 // ─────────────────────────────────────────────────────────────────
 // BACKEND SWITCH
@@ -221,13 +217,12 @@ export default function Scan() {
     <View style={styles.container}>
       {/* Everything outside the scan box is solid black — no camera renders here */}
       <View style={styles.overlay}>
-
-
         {/* Scanner box — the camera / captured photo only render inside here */}
         <View
           style={[
             styles.scanBox,
-            showingResult && !hasError && { borderColor: meta.color, borderWidth: 2 },
+            showingResult &&
+              !hasError && { borderColor: meta.color, borderWidth: 2 },
           ]}
         >
           {showingResult && capturedPhoto ? (
@@ -259,7 +254,9 @@ export default function Scan() {
               <ActivityIndicator size="large" color="#B8FF3D" />
             ) : showingResult ? (
               <Ionicons
-                name={hasError ? "close-circle-outline" : "checkmark-circle-outline"}
+                name={
+                  hasError ? "close-circle-outline" : "checkmark-circle-outline"
+                }
                 size={48}
                 color={hasError ? "#FF6B6B" : meta.color}
               />
@@ -276,7 +273,9 @@ export default function Scan() {
                 {meta.label}
               </Text>
               <Text style={styles.description}>
-                {result ? `${Math.round(result.confidence * 100)}% confidence` : ""}
+                {result
+                  ? `${Math.round(result.confidence * 100)}% confidence`
+                  : ""}
                 {meta.points > 0 ? `  •  +${meta.points} pts` : ""}
               </Text>
             </View>
@@ -330,7 +329,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
-
   scanBox: {
     width: scale(220),
     height: scale(220),
@@ -352,17 +350,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
-cornerTopLeft: {
-  position: "absolute",
-  top: 0,
-  left: 0,
-  width: 25,
-  height: 25,
-  borderTopWidth: 3,
-  borderLeftWidth: 3,
-  borderColor: "#6FE6A2",
-  borderTopLeftRadius: 12,
-},
+  cornerTopLeft: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: 25,
+    height: 25,
+    borderTopWidth: 3,
+    borderLeftWidth: 3,
+    borderColor: "#6FE6A2",
+    borderTopLeftRadius: 12,
+  },
 
   cornerTopRight: {
     position: "absolute",
@@ -373,7 +371,7 @@ cornerTopLeft: {
     borderTopWidth: 3,
     borderRightWidth: 3,
     borderColor: "#6FE6A2",
-  borderTopRightRadius: 12,
+    borderTopRightRadius: 12,
   },
 
   cornerBottomLeft: {
@@ -385,7 +383,7 @@ cornerTopLeft: {
     borderBottomWidth: 3,
     borderLeftWidth: 3,
     borderColor: "#6FE6A2",
-      borderBottomLeftRadius: 12,
+    borderBottomLeftRadius: 12,
   },
 
   cornerBottomRight: {
@@ -397,7 +395,7 @@ cornerTopLeft: {
     borderBottomWidth: 3,
     borderRightWidth: 3,
     borderColor: "#6FE6A2",
-      borderBottomRightRadius: 12,
+    borderBottomRightRadius: 12,
   },
 
   resultTitle: {
@@ -427,7 +425,7 @@ cornerTopLeft: {
     justifyContent: "center",
 
     gap: 8,
-marginTop: verticalScale(12),
+    marginTop: verticalScale(12),
     marginBottom: verticalScale(12),
   },
 

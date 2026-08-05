@@ -145,7 +145,7 @@ export default function Reward() {
         }}
       >
         <View style={styles.header}>
-          <Text style={[styles.title, { fontSize: moderateScale(28) }]}>Rewards</Text>
+          <Text style={styles.title}>Rewards</Text>
 
           <TouchableOpacity
             style={[styles.cartButton, { width: moderateScale(isSmallScreen ? 36 : 42), height: moderateScale(isSmallScreen ? 36 : 42), borderRadius: moderateScale(isSmallScreen ? 18 : 21) }]}
@@ -201,11 +201,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  title: {
-    flex: 1,
-    fontFamily: "Inter_700Bold",
-    color: "#1D1D1D",
-  },
+title: {
+  fontSize: moderateScale(30),
+  fontFamily: "Inter_700Bold",
+  color: "#111111",
+  fontWeight: "700"
+},
   cartButton: {
     marginRight: scale(6),
     justifyContent: "center",

@@ -23,7 +23,7 @@ export default function ProfileBanner({
   name,
   barangay,
   avatarUri,
-  isVerified = true,
+  isVerified = false,
 }: ProfileBannerProps) {
   const [modalVisible, setModalVisible] = useState(false);
   const [modalTitle, setModalTitle] = useState("");
@@ -105,7 +105,8 @@ export default function ProfileBanner({
               />
             </View>
           )}
-          {isVerified && (
+
+          {isVerified ? (
             <View style={styles.verifiedBadge}>
               <Ionicons
                 name="checkmark-circle"
@@ -113,11 +114,25 @@ export default function ProfileBanner({
                 color="#3B82F6"
               />
             </View>
+          ) : (
+            <View style={styles.unverifiedBadge}>
+              <Ionicons
+                name="alert-circle"
+                size={moderateScale(20)}
+                color="#D97706"
+              />
+            </View>
           )}
         </View>
 
         <Text style={styles.name}>{name || "Guest"}</Text>
-        <Text style={styles.barangay}>{barangay || "Brgy. Unknown"}</Text>
+        <Text style={styles.barangay}>{barangay || "Unknown"}</Text>
+
+        {!isVerified && (
+          <View style={styles.unverifiedPill}>
+            <Text style={styles.unverifiedPillText}>Unverified resident</Text>
+          </View>
+        )}
       </View>
 
       <Modal
@@ -161,11 +176,11 @@ export default function ProfileBanner({
 }
 
 const styles = StyleSheet.create({
-headerTitle: {
-  fontSize: moderateScale(30),
-  fontWeight: "700",
-  color: "#111",
-},
+  headerTitle: {
+    fontSize: moderateScale(30),
+    fontWeight: "700",
+    color: "#111",
+  },
 
   avatarSection: {
     alignItems: "center",
@@ -202,6 +217,29 @@ headerTitle: {
     backgroundColor: "#fff",
     borderRadius: scale(12),
     padding: scale(1),
+  },
+
+  unverifiedBadge: {
+    position: "absolute",
+    right: -scale(2),
+    bottom: -scale(2),
+    backgroundColor: "#fff",
+    borderRadius: scale(12),
+    padding: scale(1),
+  },
+
+  unverifiedPill: {
+    marginTop: verticalScale(6),
+    backgroundColor: "#FEF3E2",
+    borderRadius: scale(10),
+    paddingVertical: verticalScale(3),
+    paddingHorizontal: scale(10),
+  },
+
+  unverifiedPillText: {
+    fontSize: moderateScale(11.5),
+    fontWeight: "600",
+    color: "#D97706",
   },
 
   name: {
@@ -247,15 +285,15 @@ headerTitle: {
     elevation: 3,
   },
 
-logoMarikina: {
-  width: scale(33),
-  height: scale(33),
-},
+  logoMarikina: {
+    width: scale(33),
+    height: scale(33),
+  },
 
-logoCemo: {
-  width: scale(38),   // adjust as needed
-  height: scale(40),  // adjust as needed
-},
+  logoCemo: {
+    width: scale(38),
+    height: scale(40),
+  },
 
   notificationButton: {
     width: scale(40),

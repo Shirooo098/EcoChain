@@ -61,9 +61,7 @@ export default function ProfileHome({
     onRetry,
     onRefresh,
     onSignOut,
-    onAccountSettings,
     onPrivacySecurity,
-    onNotifications,
     onHelpSupport,
   } = actions;
   const insets = useSafeAreaInsets();
@@ -136,12 +134,10 @@ export default function ProfileHome({
           isVerified={profile?.isVerified}
         />
 
-        <ProfileBody
-          onAccountSettings={onAccountSettings}
-          onPrivacySecurity={onPrivacySecurity}
-          onNotifications={onNotifications}
-          onHelpSupport={onHelpSupport}
-        />
+<ProfileBody
+  onPrivacySecurity={onPrivacySecurity}
+  onHelpSupport={onHelpSupport}
+/>
 
         <ProfileLogout onSignOut={onSignOut} tabBarHeight={tabBarHeight} />
       </ScrollView>
