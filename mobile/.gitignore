@@ -17,7 +17,8 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
-
+.scratch
+__tests__/
 # Metro
 .metro-health-check*
 
@@ -31,6 +32,17 @@ yarn-error.*
 *.pem
 
 # local env files
+.env*.local
 .env
 .env.*
-!.env.example
+
+
+# typescript
+*.tsbuildinfo
+
+app-example
+
+# generated native folders
+/ios
+/android
+.env

@@ -15,6 +15,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 export interface ProfileBannerProps {
   name?: string | null;
   barangay?: string | null;
+  city?: string | null;
   avatarUri?: string | null;
   isVerified?: boolean;
 }
@@ -22,6 +23,7 @@ export interface ProfileBannerProps {
 export default function ProfileBanner({
   name,
   barangay,
+  city,
   avatarUri,
   isVerified = false,
 }: ProfileBannerProps) {
@@ -126,7 +128,9 @@ export default function ProfileBanner({
         </View>
 
         <Text style={styles.name}>{name || "Guest"}</Text>
-        <Text style={styles.barangay}>{barangay || "Unknown"}</Text>
+        <Text style={styles.barangay}>
+          {[barangay, city].filter(Boolean).join(", ") || "Unknown"}
+        </Text>
 
         {!isVerified && (
           <View style={styles.unverifiedPill}>

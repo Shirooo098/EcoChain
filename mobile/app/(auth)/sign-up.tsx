@@ -16,7 +16,11 @@ import { useRouter } from "expo-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/hooks/use-auth";
-import { signUpSchema, normalizePhoneNumber, type SignUpFormData } from "@/utils/validation";
+import {
+  signUpSchema,
+  normalizePhoneNumber,
+  type SignUpFormData,
+} from "@/utils/validation";
 
 // ---- Theme --------------------------------------------------------------
 // Keep this identical to login.tsx so both screens share one brand color.
@@ -27,6 +31,7 @@ const COLORS = {
   primaryDark: "#4C82B4",
   text: "#111827",
   textMuted: "#4B5563",
+   placeholder: "#9CA3AF",
   border: "#D1D5DB",
   bg: "#F9FAFB",
   card: "#FFFFFF",
@@ -49,7 +54,8 @@ function useScale() {
   const scale = Math.min(Math.max(rawScale, 0.85), 1.35); // clamp 0.85x–1.35x
 
   const s = (size: number) => Math.round(size * scale);
-  const fs = (size: number) => Math.round(size * scale * Math.min(fontScale, 1.2));
+  const fs = (size: number) =>
+    Math.round(size * scale * Math.min(fontScale, 1.2));
 
   return { s, fs, isTablet: shortestSide >= 600 };
 }
@@ -89,7 +95,9 @@ export default function SignUp() {
       } as any);
 
       if (res?.error) {
-        setGlobalError(res.error.message || "Failed to create account. Please try again.");
+        setGlobalError(
+          res.error.message || "Failed to create account. Please try again.",
+        );
         return;
       }
 
@@ -99,8 +107,13 @@ export default function SignUp() {
       router.replace("/(tabs)/home" as any);
     } catch (err: any) {
       // TEMPORARY DEBUG LOG — remove once signup works
-      console.log("RAW SIGNUP ERROR:", JSON.stringify(err, Object.getOwnPropertyNames(err)));
-      setGlobalError(err?.message || "An unexpected error occurred during sign up.");
+      console.log(
+        "RAW SIGNUP ERROR:",
+        JSON.stringify(err, Object.getOwnPropertyNames(err)),
+      );
+      setGlobalError(
+        err?.message || "An unexpected error occurred during sign up.",
+      );
     }
   };
 
@@ -122,7 +135,9 @@ export default function SignUp() {
             <View style={styles.header}>
               <View style={styles.brandBar} />
               <Text style={styles.brandTitle}>Create account</Text>
-              <Text style={styles.brandSubtitle}>Join EcoChain Recycling System</Text>
+              <Text style={styles.brandSubtitle}>
+                Join EcoChain Recycling System
+              </Text>
             </View>
 
             {globalError ? (
@@ -147,7 +162,9 @@ export default function SignUp() {
                   />
                 )}
               />
-              {errors.name && <Text style={styles.fieldError}>{errors.name.message}</Text>}
+              {errors.name && (
+                <Text style={styles.fieldError}>{errors.name.message}</Text>
+              )}
             </View>
 
             <View style={styles.field}>
@@ -169,7 +186,9 @@ export default function SignUp() {
                   />
                 )}
               />
-              {errors.email && <Text style={styles.fieldError}>{errors.email.message}</Text>}
+              {errors.email && (
+                <Text style={styles.fieldError}>{errors.email.message}</Text>
+              )}
             </View>
 
             <View style={styles.field}>
@@ -189,7 +208,11 @@ export default function SignUp() {
                   />
                 )}
               />
-              {errors.phoneNumber && <Text style={styles.fieldError}>{errors.phoneNumber.message}</Text>}
+              {errors.phoneNumber && (
+                <Text style={styles.fieldError}>
+                  {errors.phoneNumber.message}
+                </Text>
+              )}
             </View>
 
             <View style={styles.field}>
@@ -200,17 +223,17 @@ export default function SignUp() {
                   name="password"
                   render={({ field: { onChange, onBlur, value } }) => (
                     <TextInput
-  style={[styles.input, styles.passwordInput]}
-  placeholder="Re-enter your password"
-  placeholderTextColor={COLORS.textMuted}
-  secureTextEntry={!showConfirmPassword}
-  autoCapitalize="none"
-  autoCorrect={false}
-  textContentType="newPassword"
-  onBlur={onBlur}
-  onChangeText={onChange}
-  value={value}
-/>
+                      style={[styles.input, styles.passwordInput]}
+                      placeholder="Enter your password"
+                      placeholderTextColor={COLORS.textMuted}
+                      secureTextEntry={!showPassword}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      textContentType="newPassword"
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      value={value}
+                    />
                   )}
                 />
                 <TouchableOpacity
@@ -218,10 +241,14 @@ export default function SignUp() {
                   onPress={() => setShowPassword((v) => !v)}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <Text style={styles.showHideText}>{showPassword ? "Hide" : "Show"}</Text>
+                  <Text style={styles.showHideText}>
+                    {showPassword ? "Hide" : "Show"}
+                  </Text>
                 </TouchableOpacity>
               </View>
-              {errors.password && <Text style={styles.fieldError}>{errors.password.message}</Text>}
+              {errors.password && (
+                <Text style={styles.fieldError}>{errors.password.message}</Text>
+              )}
             </View>
 
             <View style={styles.field}>
@@ -247,16 +274,23 @@ export default function SignUp() {
                   onPress={() => setShowConfirmPassword((v) => !v)}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <Text style={styles.showHideText}>{showConfirmPassword ? "Hide" : "Show"}</Text>
+                  <Text style={styles.showHideText}>
+                    {showConfirmPassword ? "Hide" : "Show"}
+                  </Text>
                 </TouchableOpacity>
               </View>
               {errors.confirmPassword && (
-                <Text style={styles.fieldError}>{errors.confirmPassword.message}</Text>
+                <Text style={styles.fieldError}>
+                  {errors.confirmPassword.message}
+                </Text>
               )}
             </View>
 
             <TouchableOpacity
-              style={[styles.signUpBtn, isSubmitting && styles.signUpBtnDisabled]}
+              style={[
+                styles.signUpBtn,
+                isSubmitting && styles.signUpBtnDisabled,
+              ]}
               onPress={handleSubmit(onSubmit)}
               disabled={isSubmitting}
               activeOpacity={0.85}
@@ -270,7 +304,9 @@ export default function SignUp() {
 
             <View style={styles.footerRow}>
               <Text style={styles.footerText}>Already have an account?</Text>
-              <TouchableOpacity onPress={() => router.replace("/(auth)/login" as any)}>
+              <TouchableOpacity
+                onPress={() => router.replace("/(auth)/login" as any)}
+              >
                 <Text style={styles.footerLink}> Sign in</Text>
               </TouchableOpacity>
             </View>
@@ -281,7 +317,11 @@ export default function SignUp() {
   );
 }
 
-function createStyles(s: (n: number) => number, fs: (n: number) => number, isTablet: boolean) {
+function createStyles(
+  s: (n: number) => number,
+  fs: (n: number) => number,
+  isTablet: boolean,
+) {
   return StyleSheet.create({
     safeArea: {
       flex: 1,

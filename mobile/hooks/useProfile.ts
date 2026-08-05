@@ -30,6 +30,9 @@ export function useProfile(): UseProfileResult {
   const router = useRouter();
   const [refreshing, setRefreshing] = useState(false);
 
+   console.log("USER:", user);
+  console.log("USER JSON:", JSON.stringify(user, null, 2));
+
   const profile = useMemo<User | null>(() => {
     if (!user) return null;
 
@@ -38,10 +41,8 @@ export function useProfile(): UseProfileResult {
       name: user.name || "Guest",
       image: user.image || null,
       isVerified: Boolean(user.emailVerified || user.phoneNumberVerified || user.isVerified),
-      address: {
-        ...user.address,
-        barangay: user.address?.barangay || "Unknown",
-      },
+      barangay: user.barangay || "Unknown",
+      city: user.city || "Unknown",
     };
   }, [user]);
 

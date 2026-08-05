@@ -18,8 +18,7 @@ import ProfileLogout from "./profileLogout";
 import { ProfileState, ProfileActions } from "@/hooks/useProfile";
 
 type ProfileHomeProps = {
-
-    state: ProfileState;
+  state: ProfileState;
   actions: ProfileActions;
   name?: string;
   barangay?: string;
@@ -40,7 +39,7 @@ type ProfileHomeProps = {
   onNotifications?: () => void;
   onHelpSupport?: () => void;
   tabBarHeight?: number;
-}
+};
 
 const GRADIENT_COLORS = [
   "#4B84C4",
@@ -56,14 +55,14 @@ export default function ProfileHome({
   actions,
   tabBarHeight = 0,
 }: ProfileHomeProps) {
-  const { profile, isLoading = false, error = null, refreshing = false } = state;
   const {
-    onRetry,
-    onRefresh,
-    onSignOut,
-    onPrivacySecurity,
-    onHelpSupport,
-  } = actions;
+    profile,
+    isLoading = false,
+    error = null,
+    refreshing = false,
+  } = state;
+  const { onRetry, onRefresh, onSignOut, onPrivacySecurity, onHelpSupport } =
+    actions;
   const insets = useSafeAreaInsets();
 
   if (isLoading) {
@@ -128,16 +127,17 @@ export default function ProfileHome({
         ]}
       >
         <ProfileBanner
-          name={profile?.name}
-          barangay={profile?.address?.barangay}
-          avatarUri={profile?.image}
-          isVerified={profile?.isVerified}
-        />
-
-<ProfileBody
-  onPrivacySecurity={onPrivacySecurity}
-  onHelpSupport={onHelpSupport}
+  name={profile?.name}
+  barangay={profile?.barangay}
+  city={profile?.city}
+  avatarUri={profile?.image}
+  isVerified={profile?.isVerified}
 />
+
+        <ProfileBody
+          onPrivacySecurity={onPrivacySecurity}
+          onHelpSupport={onHelpSupport}
+        />
 
         <ProfileLogout onSignOut={onSignOut} tabBarHeight={tabBarHeight} />
       </ScrollView>
