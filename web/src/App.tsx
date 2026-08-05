@@ -14,6 +14,7 @@ import { KioskMonitoringPage } from "./pages/kiosk-monitoring"
 import { LeaderboardPage } from "./pages/leaderboard"
 import { UserManagementPage } from "./pages/user-management"
 import { AuditLogPage } from "./pages/audit-log"
+import {TransactionModulePage} from "./pages/transaction-module"
 
 export function App() {
   return (
@@ -38,6 +39,7 @@ export function App() {
                   <Route path="/leaderboard" element={<LeaderboardPage />} />
                   <Route path="/user-management" element={<UserManagementPage />} />
                   <Route path="/audit-log" element={<AuditLogPage />} />
+                  <Route path="/transaction-module" element={<TransactionModulePage />} />
                 </Route>
               </Route>
 
