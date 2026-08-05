@@ -12,6 +12,8 @@ import { AnalyticsReportPage } from "@/pages/analytics-report"
 import { AnnouncementsPage } from "@/pages/announcements"
 import { KioskMonitoringPage } from "./pages/kiosk-monitoring"
 import { LeaderboardPage } from "./pages/leaderboard"
+import { UserManagementPage } from "./pages/user-management"
+import { AuditLogPage } from "./pages/audit-log"
 
 export function App() {
   return (
@@ -34,6 +36,8 @@ export function App() {
                   <Route path="/analytics-reports" element={<AnalyticsReportPage />} />
                   <Route path="/announcements" element={<AnnouncementsPage />} />
                   <Route path="/leaderboard" element={<LeaderboardPage />} />
+                  <Route path="/user-management" element={<UserManagementPage />} />
+                  <Route path="/audit-log" element={<AuditLogPage />} />
                 </Route>
               </Route>
 

@@ -20,6 +20,7 @@ const managementItems = [
   { label: "Inventory", href: "/inventory", icon: Package },
   { label: "User Management", href: "/user-management", icon: Users },
   { label: "Analytics and Reports", href: "/analytics-reports", icon: BarChart2 },
+  { label: "Audit Log", href: "/audit-log", icon: BarChart2 },
 ];
 
 const otherItems = [
