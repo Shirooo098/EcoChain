@@ -3,7 +3,9 @@ import { pgTable, text, timestamp, boolean, index } from "drizzle-orm/pg-core";
 
 /**
  * Better-Auth canonical database schema for Neon PostgreSQL using Drizzle ORM.
- * Supports core authentication, admin governance (roles, ban states), and SMS verification (phoneNumber).
+ * Supports core authentication, admin governance (roles, ban states), SMS
+ * verification (phoneNumber), profile identity (username, isVerified), and
+ * address fields used by the Edit Profile screen.
  */
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -24,6 +26,18 @@ export const user = pgTable("user", {
   // SMS OTP & phone verification fields
   phoneNumber: text("phone_number").unique(),
   phoneNumberVerified: boolean("phone_number_verified").default(false),
+  // Profile identity fields
+  username: text("username").unique(),
+  isVerified: boolean("is_verified").default(false),
+  // Address fields (Philippines-style address, matches UserAddress type)
+  block: text("block"),
+  lot: text("lot"),
+  houseNo: text("house_no"),
+  street: text("street"),
+  barangay: text("barangay"),
+  city: text("city"),
+  stateOrProvince: text("state_or_province"),
+  zipCode: text("zip_code"),
 });
 
 export const session = pgTable(
