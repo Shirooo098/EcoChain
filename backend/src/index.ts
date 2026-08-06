@@ -39,7 +39,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/v1", protectedRouter);
 
 // Avatar Routes
-app.use(avatarRoutes);
+app.use("/api", avatarRoutes);
 
 // Base Health Check Endpoint
 app.get("/health", (req: Request, res: Response) => {
