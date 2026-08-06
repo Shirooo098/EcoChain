@@ -28,10 +28,10 @@ export const api = {
       body: JSON.stringify({ newRole, revokeReason: "Role changed via User Management" }),
     }),
 
-  toggleUserBan: (userId: string, banned: boolean) =>
+  toggleUserBan: (userId: string, banned: boolean, banReason?: string, banExpiresIn?: number) =>
     apiFetch(`/admin/users/${userId}/ban`, {
       method: "PATCH",
-      body: JSON.stringify({ banned }),
+      body: JSON.stringify({ banned, banReason, banExpiresIn }),
     }),
 
   deleteUser: (userId: string) =>

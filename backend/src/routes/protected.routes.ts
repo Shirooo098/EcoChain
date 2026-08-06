@@ -4,6 +4,7 @@ import { db } from "../lib/db";
 import { auditLog, session as sessionTable, user as userTable } from "../lib/schema";
 import { requireAuth, requireVerifiedSMS, requireAdmin, requireModeratorOrAdmin, requireMobileUser } from "../middleware/auth.middleware";
 import multer from "multer";
+import { auth } from "../lib/auth";
 
 
 
@@ -149,24 +150,27 @@ protectedRouter.get("/audit-log", requireAdmin, async (req: Request, res: Respon
  */
 protectedRouter.post("/admin/users/:userId/governance-action", requireAdmin, async (req: Request, res: Response) => {
   const userId = String(req.params.userId);
-  const { newRole, revokeReason } = req.body;
+  const { newRole } = req.body;
 
   try {
-    console.log(`[GOVERNANCE] Executing security action on user ${userId}. Revoking all web & mobile sessions. Reason: ${revokeReason || "Role / Security modification"}`);
-    
     if (newRole) {
-      // Update target user's role in PostgreSQL
-      await db.update(userTable).set({ role: newRole }).where(eq(userTable.id, userId));
+      await auth.api.setRole({
+        body: { userId, role: newRole },
+        headers: req.headers as any,
+      });
     }
 
-    // Enforce ADR 0003 Strict Multi-Client Revocation: Immediately prune all active user sessions from PostgreSQL
-    const deletedSessions = await db.delete(sessionTable).where(eq(sessionTable.userId, userId));
-    
+    // Still enforce ADR 0003: revoke all sessions after a role change
+    await auth.api.revokeUserSessions({
+      body: { userId },
+      headers: req.headers as any,
+    });
+
     res.json({
       success: true,
-      message: `Governance action applied to user ${userId}. Strict Multi-Client Revocation enforced across all active mobile and web sessions.`,
+      message: `Role updated to ${newRole}. All active sessions revoked.`,
       targetUserId: userId,
-      assignedRole: newRole || "unmodified",
+      assignedRole: newRole,
       sessionsRevoked: true,
     });
   } catch (error: any) {
@@ -211,20 +215,30 @@ protectedRouter.get("/users", requireAdmin, async (req: Request, res: Response) 
  */
 protectedRouter.patch("/admin/users/:userId/ban", requireAdmin, async (req: Request, res: Response) => {
   const userId = String(req.params.userId);
-  const { banned } = req.body;
+  const { banned, banReason, banExpiresIn } = req.body;
 
   try {
-    await db.update(userTable).set({ banned: !!banned }).where(eq(userTable.id, userId));
-
     if (banned) {
-      console.log(`[GOVERNANCE] User ${userId} banned. Revoking all web & mobile sessions.`);
-      await db.delete(sessionTable).where(eq(sessionTable.userId, userId));
+      await auth.api.banUser({
+        body: {
+          userId,
+          banReason: banReason || "No reason provided",
+          // banExpiresIn is in seconds; omit for a permanent ban
+          ...(banExpiresIn ? { banExpiresIn } : {}),
+        },
+        headers: req.headers as any,
+      });
+    } else {
+      await auth.api.unbanUser({
+        body: { userId },
+        headers: req.headers as any,
+      });
     }
 
     res.json({
       success: true,
       message: banned
-        ? `User ${userId} banned. All active sessions revoked.`
+        ? `User ${userId} banned${banExpiresIn ? " temporarily" : " permanently"}. Sessions revoked.`
         : `User ${userId} unbanned.`,
       targetUserId: userId,
       banned: !!banned,
@@ -235,16 +249,14 @@ protectedRouter.patch("/admin/users/:userId/ban", requireAdmin, async (req: Requ
   }
 });
 
-/**
- * Admin Governance Endpoint: Remove User
- * Permanently deletes the user account. Sessions cascade-delete automatically
- * via the session table's onDelete: "cascade" foreign key.
- */
 protectedRouter.delete("/admin/users/:userId", requireAdmin, async (req: Request, res: Response) => {
   const userId = String(req.params.userId);
 
   try {
-    await db.delete(userTable).where(eq(userTable.id, userId));
+    await auth.api.removeUser({
+      body: { userId },
+      headers: req.headers as any,
+    });
 
     res.json({
       success: true,

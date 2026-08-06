@@ -28,7 +28,8 @@ import type { UserEntry, UserRole, UserStatus } from "@/types/user"
 export interface UserTableProps {
   users: UserEntry[]
   onRoleChange: (userId: string, role: UserRole) => void
-  onBanToggle: (userId: string) => void
+  onBan: (userId: string, banReason: string, banExpiresIn?: number) => void
+  onUnban: (userId: string) => void
   onRemove: (userId: string) => void
 }
 
@@ -57,7 +58,8 @@ const getInitials = (name: string) =>
 export const UserTable: React.FC<UserTableProps> = ({
   users,
   onRoleChange,
-  onBanToggle,
+  onBan,
+  onUnban,
   onRemove,
 }) => {
   const [query, setQuery] = useState("")
@@ -234,12 +236,13 @@ export const UserTable: React.FC<UserTableProps> = ({
                     </span>
                   </TableCell>
                   <TableCell className="text-right">
-                    <UserActionsMenu
-                      user={user}
-                      onRoleChange={onRoleChange}
-                      onBanToggle={onBanToggle}
-                      onRemove={onRemove}
-                    />
+                      <UserActionsMenu
+                        user={user}
+                        onRoleChange={onRoleChange}
+                        onBan={onBan}
+                        onUnban={onUnban}
+                        onRemove={onRemove}
+                      />
                   </TableCell>
                 </TableRow>
               )

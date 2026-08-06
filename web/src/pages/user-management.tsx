@@ -43,27 +43,41 @@ const handleRoleChange = async (userId: string, role: UserRole) => {
   }
 }
 
-const handleBanToggle = async (userId: string) => {
+const handleBan = async (userId: string, banReason: string, banExpiresIn?: number) => {
   const target = users.find((u) => u.id === userId)
   if (!target) return
-  const nextBanned = target.status !== "banned"
   const prev = users
-  setUsers((p) =>
-    p.map((u) => (u.id === userId ? { ...u, status: nextBanned ? "banned" : "active" } : u))
-  )
+  setUsers((p) => p.map((u) => (u.id === userId ? { ...u, status: "banned" } : u)))
   try {
-    await api.toggleUserBan(userId, nextBanned)
+    await api.toggleUserBan(userId, true, banReason, banExpiresIn)
     await api.logAuditEvent({
-      actionType: nextBanned ? "update" : "update",
-      action: nextBanned ? "Banned user" : "Unbanned user",
+      actionType: "update",
+      action: `Banned user (${banReason})`,
       target: target.name,
     })
   } catch (err) {
     setUsers(prev)
-    setError(err instanceof Error ? err.message : "Failed to update ban status")
+    setError(err instanceof Error ? err.message : "Failed to ban user")
   }
 }
 
+const handleUnban = async (userId: string) => {
+  const target = users.find((u) => u.id === userId)
+  if (!target) return
+  const prev = users
+  setUsers((p) => p.map((u) => (u.id === userId ? { ...u, status: "active" } : u)))
+  try {
+    await api.toggleUserBan(userId, false)
+    await api.logAuditEvent({
+      actionType: "update",
+      action: "Unbanned user",
+      target: target.name,
+    })
+  } catch (err) {
+    setUsers(prev)
+    setError(err instanceof Error ? err.message : "Failed to unban user")
+  }
+}
 const handleRemove = async (userId: string) => {
   const target = users.find((u) => u.id === userId)
   const prev = users
@@ -104,7 +118,8 @@ const handleRemove = async (userId: string) => {
           <UserTable
             users={users}
             onRoleChange={handleRoleChange}
-            onBanToggle={handleBanToggle}
+            onBan={handleBan}
+            onUnban={handleUnban}
             onRemove={handleRemove}
           />
         )}

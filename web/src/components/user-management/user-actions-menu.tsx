@@ -9,24 +9,28 @@ import {
 import { MoreVertical, ShieldCheck, Ban, ShieldOff, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { EditRoleDialog } from "@/components/user-management/edit-role-dialog"
+import { BanUserDialog } from "@/components/user-management/ban-user-dialog"
 import { ConfirmActionDialog } from "@/components/user-management/confirm-action-dialog"
 import type { UserEntry, UserRole } from "@/types/user"
 
 export interface UserActionsMenuProps {
   user: UserEntry
   onRoleChange: (userId: string, role: UserRole) => void
-  onBanToggle: (userId: string) => void
+  onBan: (userId: string, banReason: string, banExpiresIn?: number) => void
+  onUnban: (userId: string) => void
   onRemove: (userId: string) => void
 }
 
 export const UserActionsMenu: React.FC<UserActionsMenuProps> = ({
   user,
   onRoleChange,
-  onBanToggle,
+  onBan,
+  onUnban,
   onRemove,
 }) => {
   const [roleDialogOpen, setRoleDialogOpen] = useState(false)
   const [banDialogOpen, setBanDialogOpen] = useState(false)
+  const [unbanDialogOpen, setUnbanDialogOpen] = useState(false)
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false)
 
   const isBanned = user.status === "banned"
@@ -35,28 +39,26 @@ export const UserActionsMenu: React.FC<UserActionsMenuProps> = ({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-            render={
-                <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                aria-label={`Actions for ${user.name}`}
-                />
-            }
-            >
-            <MoreVertical className="h-4 w-4 text-muted-foreground" />
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              aria-label={`Actions for ${user.name}`}
+            />
+          }
+        >
+          <MoreVertical className="h-4 w-4 text-muted-foreground" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => setRoleDialogOpen(true)}>
             <ShieldCheck className="h-4 w-4" />
             Change Role
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setBanDialogOpen(true)}>
-            {isBanned ? (
-              <ShieldOff className="h-4 w-4" />
-            ) : (
-              <Ban className="h-4 w-4" />
-            )}
+          <DropdownMenuItem
+            onClick={() => (isBanned ? setUnbanDialogOpen(true) : setBanDialogOpen(true))}
+          >
+            {isBanned ? <ShieldOff className="h-4 w-4" /> : <Ban className="h-4 w-4" />}
             {isBanned ? "Unban User" : "Ban User"}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
@@ -77,18 +79,20 @@ export const UserActionsMenu: React.FC<UserActionsMenuProps> = ({
         onSave={onRoleChange}
       />
 
-      <ConfirmActionDialog
+      <BanUserDialog
+        user={user}
         open={banDialogOpen}
         onOpenChange={setBanDialogOpen}
-        title={isBanned ? `Unban ${user.name}?` : `Ban ${user.name}?`}
-        description={
-          isBanned
-            ? "This will restore the user's access to the platform."
-            : "This will immediately revoke the user's access to the platform."
-        }
-        confirmLabel={isBanned ? "Unban User" : "Ban User"}
-        destructive={!isBanned}
-        onConfirm={() => onBanToggle(user.id)}
+        onConfirm={onBan}
+      />
+
+      <ConfirmActionDialog
+        open={unbanDialogOpen}
+        onOpenChange={setUnbanDialogOpen}
+        title={`Unban ${user.name}?`}
+        description="This will restore the user's access to the platform."
+        confirmLabel="Unban User"
+        onConfirm={() => onUnban(user.id)}
       />
 
       <ConfirmActionDialog

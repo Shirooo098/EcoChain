@@ -30,7 +30,6 @@ export const AuditLogTable: React.FC<AuditLogTableProps> = ({ entries }) => {
                 <th className="pb-2 font-medium">User</th>
                 <th className="pb-2 font-medium">Action</th>
                 <th className="pb-2 font-medium">Target</th>
-                <th className="pb-2 font-medium">IP Address</th>
               </tr>
             </thead>
             <tbody>
@@ -55,10 +54,8 @@ export const AuditLogTable: React.FC<AuditLogTableProps> = ({ entries }) => {
                         <span className="text-muted-foreground">{entry.action}</span>
                       </div>
                     </td>
-                    <td className="py-3">{entry.target}</td>
-                    <td className="py-3 text-muted-foreground font-mono text-xs">
-                      {entry.ipAddress}
-                    </td>
+                    <td className="py-">{entry.target}</td>
+
                   </tr>
                 )
               })}
