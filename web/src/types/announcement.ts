@@ -6,3 +6,10 @@ export interface AnnouncementDraft {
   title: string;
   body: string;
 }
+
+export interface Announcement extends AnnouncementDraft {
+  id: string;
+  sentAt: string;
+  sentById: string | null;
+  sentByName: string | null;
+}
