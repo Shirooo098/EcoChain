@@ -1,6 +1,6 @@
 import { useMemo, useState, useCallback } from "react";
 import { useRouter } from "expo-router";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuthContext } from "@/context/auth-context";
 import { User } from "@/types/auth";
 
 export interface ProfileState {
@@ -26,7 +26,7 @@ export type UseProfileResult = {
 };
 
 export function useProfile(): UseProfileResult {
-  const { user, isLoading, error: authError, refetchSession, signOut } = useAuth();
+  const { user, isLoading, error: authError, refetchSession, signOut } = useAuthContext();
   const router = useRouter();
   const [refreshing, setRefreshing] = useState(false);
 

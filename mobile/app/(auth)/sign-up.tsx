@@ -15,7 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuthContext } from "@/context/auth-context";
 import { removeStoredToken } from "@/lib/auth-client";
 import {
   signUpSchema,
@@ -63,7 +63,7 @@ function useScale() {
 
 export default function SignUp() {
   const router = useRouter();
-  const { signUp, refetchSession } = useAuth();
+  const { signUp, refetchSession } = useAuthContext();
   const [globalError, setGlobalError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);

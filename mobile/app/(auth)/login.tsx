@@ -15,7 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuthContext } from "@/context/auth-context";
 import { loginSchema, type LoginFormData } from "@/utils/validation";
 
 // ---- Theme --------------------------------------------------------------
@@ -70,7 +70,7 @@ const isRoleAccessError = (error?: any, message?: string): boolean => {
 
 export default function Login() {
   const router = useRouter();
-  const { signIn, refetchSession, signOut } = useAuth();
+  const { signIn, refetchSession, signOut } = useAuthContext();
   const [globalError, setGlobalError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const { s, fs, isTablet } = useScale();
