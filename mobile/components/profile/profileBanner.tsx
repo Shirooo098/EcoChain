@@ -92,15 +92,15 @@ const styles = StyleSheet.create({
     marginBottom: verticalScale(20),
   },
 
-  avatarWrapper: {
-    width: scale(96),
-    height: scale(96),
-    borderRadius: scale(48),
-    backgroundColor: "#fff",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: verticalScale(12),
-  },
+avatarWrapper: {
+  width: scale(96),
+  height: scale(96),
+  borderRadius: scale(48),
+  backgroundColor: "transparent",
+  alignItems: "center",
+  justifyContent: "center",
+  marginBottom: verticalScale(12),
+},
 
   avatar: {
     width: scale(88),

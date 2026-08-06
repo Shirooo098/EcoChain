@@ -16,6 +16,7 @@ import { useRouter } from "expo-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/hooks/use-auth";
+import { removeStoredToken } from "@/lib/auth-client";
 import {
   signUpSchema,
   normalizePhoneNumber,
@@ -102,9 +103,9 @@ export default function SignUp() {
       }
 
       const resData = (res as any)?.data;
-
+await removeStoredToken();
       await refetchSession();
-      router.replace("/(tabs)/home" as any);
+      router.replace("/(auth)/login" as any);
     } catch (err: any) {
       // TEMPORARY DEBUG LOG — remove once signup works
       console.log(

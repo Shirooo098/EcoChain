@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import {
   View,
   Text,
+  Image,
   TouchableOpacity,
   StyleSheet,
   Dimensions,
@@ -16,107 +17,69 @@ const isSmallScreen = width < 360;
 
 export interface HeaderProps {
   userName?: string | null;
+  avatarUri?: string | null;
 }
 
-export default function Header({ userName }: HeaderProps = {}) {
+export default function Header({ userName, avatarUri }: HeaderProps = {}) {
   const [hasUnread, setHasUnread] = useState(true);
 
   return (
     <View style={styles.container}>
       {/* Left Side */}
       <TouchableOpacity
-  style={styles.leftContainer}
-  activeOpacity={0.7}
-  onPress={() => router.push("/profile")}
->
-  <View style={styles.avatar}>
-    <Ionicons
-      name="person"
-      size={moderateScale(24)}
-      color="#6B7280"
-    />
-  </View>
+        style={styles.leftContainer}
+        activeOpacity={0.7}
+        onPress={() => router.push("/profile")}
+      >
+        {avatarUri ? (
+          <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
+        ) : (
+          <View style={styles.avatar}>
+            <Ionicons
+              name="person"
+              size={moderateScale(24)}
+              color="#6B7280"
+            />
+          </View>
+        )}
 
-  <View style={styles.textContainer}>
-    <Text
-      style={styles.welcome}
-      numberOfLines={1}
-      ellipsizeMode="tail"
-    >
-      Welcome back,
-    </Text>
+        <View style={styles.textContainer}>
+          <Text
+            style={styles.welcome}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
+            Welcome back,
+          </Text>
 
-    <Text
-      style={styles.name}
-      numberOfLines={1}
-      ellipsizeMode="tail"
-    >
-      {userName || "Guest"}
-    </Text>
-  </View>
-</TouchableOpacity>
+          <Text
+            style={styles.name}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
+            {userName || "Guest"}
+          </Text>
+        </View>
+      </TouchableOpacity>
 
       {/* Right Side */}
       <View style={styles.rightContainer}>
-        {/* Marikina Logo */}
-        {/* <TouchableOpacity
-          activeOpacity={0.8}
-          style={styles.logoContainer}
-          onPress={() =>
-            openModal(
-              "City Government of Marikina",
-              "The City Government of Marikina is committed to promoting sustainable development, environmental protection, and responsible solid waste management through various city-wide programs and initiatives.",
-              "EcoChain is developed to support Marikina City's recycling initiatives by encouraging residents to properly segregate recyclable materials, use smart recycling kiosks, and earn Eco-Reward Points for their participation.",
-              require("../../assets/images/marikina.png"),
-            )
-          }
+        <TouchableOpacity
+          style={styles.notificationButton}
+          onPress={() => {
+            setHasUnread(false);
+            router.push("/notification" as any);
+          }}
+          activeOpacity={0.7}
         >
-          <Image
-            source={require("../../assets/images/marikina.png")}
-            style={styles.marikinaLogo}
-            resizeMode="contain"
+          <Ionicons
+            name="notifications-outline"
+            size={moderateScale(isSmallScreen ? 20 : 22)}
+            color="#333"
           />
-        </TouchableOpacity> */}
 
-        {/* CEMO Logo */}
-        {/* <TouchableOpacity
-          activeOpacity={0.8}
-          style={styles.logoContainer}
-          onPress={() =>
-            openModal(
-              "City Environment Management Office",
-              "The City Environment Management Office (CEMO) is responsible for implementing Marikina City's environmental protection, waste management, and recycling programs to promote a cleaner and greener community.",
-              "EcoChain partners with CEMO by providing a smart recycling kiosk that automatically identifies recyclable materials, records recycling transactions, and rewards citizens with Eco-Reward Points while supporting the city's recycling efforts.",
-              require("../../assets/images/cemo.png"),
-            )
-          }
-        >
-          <Image
-            source={require("../../assets/images/cemo.png")}
-            style={styles.cemoLogo}
-            resizeMode="contain"
-          />
-        </TouchableOpacity> */}
-
-        {/* Notification */}
-        {/* Notification */}
-
-       <TouchableOpacity
-  style={styles.notificationButton}
-  onPress={() => {
-    setHasUnread(false);
-    router.push("/notification" as any);
-  }}
-  activeOpacity={0.7}
->
-  <Ionicons
-    name="notifications-outline"
-    size={moderateScale(isSmallScreen ? 20 : 22)}
-    color="#333"
-  />
-
-  {hasUnread && <View style={styles.redDot} />}
-</TouchableOpacity>
+          {hasUnread && <View style={styles.redDot} />}
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -159,6 +122,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
 
     marginRight: scale(12),
+  },
+
+  avatarImage: {
+    width: moderateScale(isSmallScreen ? 42 : 48),
+    height: moderateScale(isSmallScreen ? 42 : 48),
+    borderRadius: moderateScale(isSmallScreen ? 21 : 24),
+    marginRight: scale(12),
+    backgroundColor: "#E5E7EB", // shows while the image loads
   },
 
   welcome: {
