@@ -4,6 +4,12 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
+console.log("=== Environment Variables Check ===");
+console.log("DATABASE_URL:", !!process.env.DATABASE_URL ? "✅ Loaded" : "❌ Missing");
+console.log("PORT:", process.env.PORT ? `✅ Loaded (${process.env.PORT})` : "⚠️ Using Default (5000)");
+console.log("FRONTEND_URL:", process.env.FRONTEND_URL ? `✅ Loaded (${process.env.FRONTEND_URL})` : "⚠️ Using Default");
+console.log("===================================");
+
 import { authRouter } from "./routes/auth.routes";
 import { protectedRouter } from "./routes/protected.routes";
 import avatarRoutes from "./routes/avatar";
