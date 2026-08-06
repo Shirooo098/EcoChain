@@ -17,7 +17,8 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
-
+.scratch
+__tests__/
 # Metro
 .metro-health-check*
 
