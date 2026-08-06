@@ -1,12 +1,13 @@
 import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+
+dotenv.config();
+
 import { authRouter } from "./routes/auth.routes";
 import { protectedRouter } from "./routes/protected.routes";
 import avatarRoutes from "./routes/avatar";
 import rewardsRoutes from "./routes/rewards.routes";
-dotenv.config();
-
 const app = express();
 const PORT = process.env.PORT || 5000;
 
