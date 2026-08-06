@@ -101,7 +101,7 @@ Set up an isolated Python virtual environment before installing required package
 ### Running the Service
 Launch the FastAPI application with Uvicorn dev reloading enabled:
 ```bash
-uvicorn src.main:app --reload --port 8000
+uvicorn src.main:app --reload --port 8000 --env-file .env
 ```
 - The service listens at **`http://localhost:8000`**.
 - Interactive API documentation (Swagger UI) is available at **`http://localhost:8000/docs`**.

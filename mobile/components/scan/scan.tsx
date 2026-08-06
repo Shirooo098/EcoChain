@@ -15,33 +15,6 @@ import { useScan } from "../../hooks/useScan";
 
 export type { MaterialLabel, ScanResult } from "../../lib/scan-service";
 
-function computeBoundingBoxStyle(
-  box: { x1: number; y1: number; x2: number; y2: number },
-  imgW?: number,
-  imgH?: number
-) {
-  if (!imgW || !imgH || imgW <= 0 || imgH <= 0) {
-    return {
-      left: "15%",
-      top: "20%",
-      width: "70%",
-      height: "60%",
-    } as any;
-  }
-
-  const left = Math.max(0, Math.min(95, (box.x1 / imgW) * 100));
-  const top = Math.max(0, Math.min(95, (box.y1 / imgH) * 100));
-  const width = Math.max(5, Math.min(100 - left, ((box.x2 - box.x1) / imgW) * 100));
-  const height = Math.max(5, Math.min(100 - top, ((box.y2 - box.y1) / imgH) * 100));
-
-  return {
-    left: `${left}%` as any,
-    top: `${top}%` as any,
-    width: `${width}%` as any,
-    height: `${height}%` as any,
-  };
-}
-
 export default function Scan() {
   const { camera, scanState, actions } = useScan();
   const { permission, requestPermission, ref: cameraRef } = camera;

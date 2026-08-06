@@ -1,8 +1,6 @@
+import "dotenv/config";
 import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
-import dotenv from "dotenv";
-
-dotenv.config();
 
 console.log("=== Environment Variables Check ===");
 console.log("DATABASE_URL:", !!process.env.DATABASE_URL ? "✅ Loaded" : "❌ Missing");
