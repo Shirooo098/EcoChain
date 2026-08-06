@@ -153,7 +153,7 @@ class ModelEngine:
         if not self.is_loaded or self.session is None:
             raise RuntimeError("ONNX inference session not initialized. Model must be warm-loaded at boot.")
 
-        assert self.session is not None
+
         tensor, transform = self.preprocess(img)
         input_name = self.session.get_inputs()[0].name
         raw_outputs = self.session.run(None, {input_name: tensor})

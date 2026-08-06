@@ -4,10 +4,6 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "./db";
 import * as schema from "./schema";
 import { validateE164 } from "./phone";
-import dotenv from "dotenv";
-
-
-dotenv.config();
 
 /**
  * Central Better-Auth configuration.

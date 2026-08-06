@@ -1,12 +1,12 @@
 import React from "react"
 import { useNavigate } from "react-router-dom"
-import { useAuth } from "@/hooks/use-auth"
+import { useAuthContext } from "@/context/auth-context"
 import { DashboardHeader } from "@/components/dashboard/dashboard-header"
 import { SessionDetailsCard } from "@/components/dashboard/session-details-card"
 import { PortalStatusCard } from "@/components/dashboard/portal-status-card"
 
 export const DashboardPage: React.FC = () => {
-  const { user, signOut } = useAuth()
+  const { user, signOut } = useAuthContext()
   const navigate = useNavigate()
 
   const handleSignOut = async () => {
