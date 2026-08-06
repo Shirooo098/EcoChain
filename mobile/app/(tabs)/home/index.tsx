@@ -1,7 +1,4 @@
 import React from "react";
-<<<<<<< HEAD
-import { View, Text } from "react-native";
-=======
 import {
   StyleSheet,
   ScrollView,
@@ -23,7 +20,6 @@ import Analytics from "../../../components/home/analyticsCard";
 import ImpactCard from "../../../components/home/impactCard";
 import LocationCard from "../../../components/home/locationCard";
 import RecentTransaction from "../../../components/home/recentTransaction";
->>>>>>> origin/feature/mobile
 
 export default function Home() {
   const { state, actions } = useProfile();
@@ -36,18 +32,6 @@ export default function Home() {
     Platform.OS === "ios" ? insets.bottom + 20 : 110;
 
   return (
-<<<<<<< HEAD
-    <View className="flex-1 justify-center items-center bg-white">
-      <Text className="text-3xl font-bold text-primary">
-        Welcome to EcoChain
-      </Text>
-      <Text className="mt-2 text-lg text-gray-600">
-        Home Screen
-      </Text>
-    </View>
-  );
-}
-=======
     <View className="flex-1">
       <LinearGradient
         colors={[
@@ -134,4 +118,3 @@ const styles = StyleSheet.create({
     right: scale(110),
   },
 });
->>>>>>> origin/feature/mobile

@@ -1,7 +1,3 @@
-<<<<<<< HEAD
-import React from "react";
-import { View, Text } from "react-native";
-=======
 import React, { useRef, useState, useCallback } from "react";
 import {
   StyleSheet,
@@ -26,7 +22,6 @@ import { usePointsBalance } from "../../../hooks/usePointsBalance";
 
 const { width } = Dimensions.get("window");
 const isSmallScreen = width < 360;
->>>>>>> origin/feature/mobile
 
 export default function Reward() {
   const insets = useSafeAreaInsets();
@@ -128,18 +123,6 @@ export default function Reward() {
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-<<<<<<< HEAD
-    <View className="flex-1 justify-center items-center bg-white">
-      <Text className="text-3xl font-bold text-primary">
-        Welcome to EcoChain
-      </Text>
-      <Text className="mt-2 text-lg text-gray-600">
-        Reward Screen
-      </Text>
-    </View>
-  );
-}
-=======
     <LinearGradient
       colors={["#4B84C4", "#6EA4D7", "#9CC6EA", "#C8E0EE", "#E7EEF3"]}
       locations={[0, 0.18, 0.35, 0.55, 1]}
@@ -290,4 +273,3 @@ title: {
     right: scale(110),
   },
 });
->>>>>>> origin/feature/mobile

@@ -1,14 +1,8 @@
-/EcoChain*
+/EcoChain-*
 /.venv*
 .env
-<<<<<<< HEAD:ml-training/.gitignore
-/train*/*.png
-/train*/*.jpg
-/train*/*.csv
-=======
 *.pt
 /training/
 /notebooks/*.pt
->>>>>>> origin/feature/mobile:mobile/docs/ml-training/.gitignore
 /frames
 /videos

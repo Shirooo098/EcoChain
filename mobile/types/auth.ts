@@ -1,22 +1,10 @@
-<<<<<<< HEAD
-export type Role = "user" | "moderator" | "admin" | "superuser";
-=======
 export type Role = "user" | "moderator" | "admin";
->>>>>>> origin/feature/mobile
 
 export interface User {
   id: string;
   email: string;
   name: string;
   role?: Role;
-<<<<<<< HEAD
-  emailVerified?: boolean;
-  phoneNumber?: string;
-  phoneNumberVerified?: boolean;
-  image?: string | null;
-  createdAt?: string | Date;
-  updatedAt?: string | Date;
-=======
 
   emailVerified?: boolean;
   phoneNumber?: string;
@@ -45,7 +33,6 @@ export interface UserAddress {
   stateOrProvince?: string;
   city?: string;
   zipCode?: string;
->>>>>>> origin/feature/mobile
 }
 
 export interface Session {

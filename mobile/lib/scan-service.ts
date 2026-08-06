@@ -48,8 +48,6 @@ export async function uploadScanImage(imageUri: string): Promise<ParsedDetection
   const data = await response.json();
   return parseDetectionResults(data);
 }
-<<<<<<< HEAD
-=======
 
 // ─────────────────────────────────────────────────────────────────
 // BACKEND SWITCH
@@ -237,4 +235,3 @@ export async function classifyRecyclable(photo: Photo): Promise<ScanResult> {
   return raw;
 }
 
->>>>>>> origin/feature/mobile

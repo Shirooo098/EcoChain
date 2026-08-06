@@ -1,22 +1,11 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-<<<<<<< HEAD
-import { View } from "react-native";
-import { THEME_COLORS } from "../../utils/theme";
-
-const TAB_BAR_STYLE = {
-  height: 80,
-  paddingTop: 10,
-  paddingBottom: 10,
-} as const;
-=======
 import { View, Platform, Dimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { verticalScale, moderateScale } from "react-native-size-matters";
 
 const { width } = Dimensions.get("window");
 const isSmallScreen = width < 280;
->>>>>>> origin/feature/mobile
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
@@ -26,11 +15,6 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: true,
-<<<<<<< HEAD
-        tabBarActiveTintColor: THEME_COLORS.accent,
-        tabBarInactiveTintColor: THEME_COLORS.inactive,
-        tabBarStyle: TAB_BAR_STYLE,
-=======
         tabBarActiveTintColor: "#6FA8DC",
         tabBarInactiveTintColor: "#808080",
 
@@ -59,7 +43,6 @@ export default function TabsLayout() {
           marginBottom: verticalScale(2),
           fontFamily: "Inter_500Medium",
         },
->>>>>>> origin/feature/mobile
       }}
     >
       <Tabs.Screen
@@ -106,10 +89,6 @@ export default function TabsLayout() {
             marginTop: -verticalScale(10),
           },
           tabBarIcon: () => (
-<<<<<<< HEAD
-            <View className="w-[70px] h-[70px] rounded-[35px] bg-accent justify-center items-center mb-[30px] shadow-lg">
-              <Ionicons name="scan" size={28} color="white" />
-=======
             <View
               style={{
                 width: moderateScale(isSmallScreen ? 58 : 64),
@@ -137,7 +116,6 @@ export default function TabsLayout() {
                 size={moderateScale(isSmallScreen ? 24 : 28)}
                 color="white"
               />
->>>>>>> origin/feature/mobile
             </View>
           ),
         }}

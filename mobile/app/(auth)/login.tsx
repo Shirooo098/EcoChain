@@ -1,7 +1,4 @@
 import React, { useState } from "react";
-<<<<<<< HEAD
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from "react-native";
-=======
 import {
   View,
   Text,
@@ -15,16 +12,10 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
->>>>>>> origin/feature/mobile
 import { useRouter } from "expo-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/hooks/use-auth";
-<<<<<<< HEAD
-import { storeTokenFromResult } from "@/lib/auth-client";
-import { loginSchema, type LoginFormData } from "@/utils/validation";
-
-=======
 import { loginSchema, type LoginFormData } from "@/utils/validation";
 
 // ---- Theme --------------------------------------------------------------
@@ -65,7 +56,6 @@ function useScale() {
   return { s, fs, width, height, isTablet: shortestSide >= 600 };
 }
 
->>>>>>> origin/feature/mobile
 const isRoleAccessError = (error?: any, message?: string): boolean => {
   const text = (message || error?.message || "").toLowerCase();
   const status = error?.status;
@@ -82,11 +72,8 @@ export default function Login() {
   const router = useRouter();
   const { signIn, refetchSession, signOut } = useAuth();
   const [globalError, setGlobalError] = useState<string | null>(null);
-<<<<<<< HEAD
-=======
   const [showPassword, setShowPassword] = useState(false);
   const { s, fs, isTablet } = useScale();
->>>>>>> origin/feature/mobile
 
   const {
     control,
@@ -119,10 +106,6 @@ export default function Login() {
       }
 
       const resData = (res as any)?.data;
-<<<<<<< HEAD
-      await storeTokenFromResult(resData);
-=======
->>>>>>> origin/feature/mobile
 
       if (resData?.user && resData.user.role && resData.user.role !== "user") {
         await signOut();
@@ -131,13 +114,9 @@ export default function Login() {
       }
 
       await refetchSession();
-<<<<<<< HEAD
-      router.replace("/(tabs)/home" as any);
-=======
       // Navigation is now handled entirely by AuthGate in the root layout,
       // which watches `isAuthenticated` and redirects once it's actually true.
       // Don't router.replace here — doing so races AuthGate and bounces you back to login.
->>>>>>> origin/feature/mobile
     } catch (err: any) {
       const msg = err?.message || "An unexpected error occurred during login.";
       if (isRoleAccessError(err, msg)) {
@@ -148,85 +127,6 @@ export default function Login() {
     }
   };
 
-<<<<<<< HEAD
-  return (
-    <View className="flex-1 justify-center px-6 bg-gray-50">
-      <View className="items-center mb-8">
-        <View className="bg-primary h-3 w-16 rounded-full mb-3" />
-        <Text className="text-4xl font-bold text-primary mb-1">EcoChain</Text>
-        <Text className="text-base text-gray-600">Smart Recycling System</Text>
-      </View>
-
-      {globalError ? (
-        <View className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6">
-          <Text className="text-red-600 text-center text-sm font-medium">{globalError}</Text>
-        </View>
-      ) : null}
-
-      <View className="mb-4">
-        <Text className="text-sm font-medium text-gray-700 mb-2">Email</Text>
-        <Controller
-          control={control}
-          name="email"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <TextInput
-              className="bg-white border border-gray-300 rounded-xl p-4 text-gray-900 text-base"
-              placeholder="Enter your email"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              onBlur={onBlur}
-              onChangeText={onChange}
-              value={value}
-            />
-          )}
-        />
-        {errors.email && <Text className="text-red-500 text-sm mt-1">{errors.email.message}</Text>}
-      </View>
-
-      <View className="mb-6">
-        <Text className="text-sm font-medium text-gray-700 mb-2">Password</Text>
-        <Controller
-          control={control}
-          name="password"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <TextInput
-              className="bg-white border border-gray-300 rounded-xl p-4 text-gray-900 text-base"
-              placeholder="Enter your password"
-              secureTextEntry
-              onBlur={onBlur}
-              onChangeText={onChange}
-              value={value}
-            />
-          )}
-        />
-        {errors.password && <Text className="text-red-500 text-sm mt-1">{errors.password.message}</Text>}
-      </View>
-
-      <TouchableOpacity
-        className="bg-primary p-4 rounded-xl items-center shadow-sm"
-        onPress={handleSubmit(onSubmit)}
-        disabled={isSubmitting}
-      >
-        {isSubmitting ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text className="text-white font-bold text-lg">Sign In</Text>
-        )}
-      </TouchableOpacity>
-
-      <View className="flex-row justify-between items-center mt-6 px-1">
-        <TouchableOpacity onPress={() => router.push("/(auth)/forgot-password" as any)}>
-          <Text className="text-primary text-sm font-medium">Forgot password?</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity onPress={() => router.push("/(auth)/sign-up" as any)}>
-          <Text className="text-accent text-sm font-semibold">Create account</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
-=======
   const styles = createStyles(s, fs, isTablet);
 
   return (
@@ -468,5 +368,4 @@ function createStyles(s: (n: number) => number, fs: (n: number) => number, isTab
       fontWeight: "600",
     },
   });
->>>>>>> origin/feature/mobile
 }

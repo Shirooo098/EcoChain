@@ -40,9 +40,6 @@
           }
         }
       ],
-<<<<<<< HEAD
-      "expo-secure-store"
-=======
       "expo-secure-store",
       [
         "expo-location",
@@ -59,7 +56,6 @@
           "isAccessMediaLocationEnabled": true
         }
       ]
->>>>>>> origin/feature/mobile
     ],
     "experiments": {
       "typedRoutes": true,

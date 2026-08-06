@@ -1,7 +1,4 @@
-<<<<<<< HEAD
-=======
 // lib/auth-client.ts
->>>>>>> origin/feature/mobile
 import { createAuthClient } from "better-auth/react";
 import * as SecureStore from "expo-secure-store";
 
@@ -31,42 +28,11 @@ export const removeStoredToken = async (): Promise<void> => {
   }
 };
 
-<<<<<<< HEAD
-export const storeTokenFromResult = async (resData: any): Promise<boolean> => {
-  if (resData?.token && typeof resData.token === "string") {
-    await setStoredToken(resData.token);
-    return true;
-  }
-  if (resData?.session?.token && typeof resData.session?.token === "string") {
-    await setStoredToken(resData.session.token);
-    return true;
-  }
-  return false;
-};
-
-=======
->>>>>>> origin/feature/mobile
 const baseURL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:5000";
 
 export const authClient = createAuthClient({
   baseURL,
   fetchOptions: {
-<<<<<<< HEAD
-    onRequest: async (req: any) => {
-      const token = await getStoredToken();
-      if (token) {
-        if (req?.headers && typeof req.headers.set === "function") {
-          req.headers.set("Authorization", `Bearer ${token}`);
-        } else if (req?.headers && typeof req.headers === "object") {
-          req.headers["Authorization"] = `Bearer ${token}`;
-        } else if (req) {
-          req.headers = { Authorization: `Bearer ${token}` };
-        }
-      }
-    },
-  },
-});
-=======
     // Attaches "Authorization: Bearer <token>" to every outgoing request
     auth: {
       type: "Bearer",
@@ -96,4 +62,3 @@ export const authClient = createAuthClient({
     },
   },
 });
->>>>>>> origin/feature/mobile

@@ -1,31 +1,15 @@
 import React from "react";
-<<<<<<< HEAD
-import { View, Text } from "react-native";
-=======
 import { StyleSheet, Platform, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scale, verticalScale } from "react-native-size-matters";
 import Leaderboard from "../../../components/community/lead";
->>>>>>> origin/feature/mobile
 
 export default function Community() {
   const insets = useSafeAreaInsets();
   const tabBarHeight = Platform.OS === "ios" ? 20 : 80 - insets.bottom;
 
   return (
-<<<<<<< HEAD
-    <View className="flex-1 justify-center items-center bg-white">
-      <Text className="text-3xl font-bold text-primary">
-        Welcome to EcoChain
-      </Text>
-      <Text className="mt-2 text-lg text-gray-600">
-        Community Screen
-      </Text>
-    </View>
-  );
-}
-=======
     <LinearGradient
       colors={["#4B84C4", "#6EA4D7", "#9CC6EA", "#C8E0EE", "#E7EEF3"]}
       locations={[0, 0.18, 0.35, 0.55, 1]}
@@ -100,4 +84,3 @@ const styles = StyleSheet.create({
     right: scale(110),
   },
 });
->>>>>>> origin/feature/mobile
