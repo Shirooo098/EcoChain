@@ -1,4 +1,4 @@
-import React, { useState } from "react"
+import React, { useMemo, useState } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   Table,
@@ -23,11 +23,12 @@ import {
 import { Search, Filter, BadgeCheck } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { UserActionsMenu } from "@/components/user-management/user-actions-menu"
-import type { UserEntry, UserRole, UserStatus } from "@/types/user"
+import type { Role } from "@/types/auth"
+import type { UserEntry, UserStatus } from "@/types/user"
 
 export interface UserTableProps {
   users: UserEntry[]
-  onRoleChange: (userId: string, role: UserRole) => void
+  onRoleChange: (userId: string, role: Role) => void
   onBan: (userId: string, banReason: string, banExpiresIn?: number) => void
   onUnban: (userId: string) => void
   onRemove: (userId: string) => void
@@ -38,14 +39,14 @@ const statusConfig: Record<UserStatus, { label: string; className: string }> = {
   banned: { label: "Banned", className: "text-red-600 dark:text-red-400" },
 }
 
-const roleConfig: Record<UserRole, { label: string; className: string }> = {
+const roleConfig: Record<Role, { label: string; className: string }> = {
   admin: { label: "Admin", className: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
   moderator: { label: "Moderator", className: "bg-blue-500/10 text-blue-600 dark:text-blue-400" },
   user: { label: "User", className: "bg-muted text-muted-foreground" },
 }
 
 const allStatuses: UserStatus[] = ["active", "banned"]
-const allRoles: UserRole[] = ["admin", "moderator", "user"]
+const allRoles: Role[] = ["admin", "moderator", "user"]
 
 const getInitials = (name: string) =>
   name
@@ -54,6 +55,26 @@ const getInitials = (name: string) =>
     .join("")
     .slice(0, 2)
     .toUpperCase()
+
+const formatBanDuration = (banExpires?: string | null) => {
+  if (!banExpires) return "Permanent"
+
+  const expiresDate = new Date(banExpires)
+  const now = new Date()
+  const diffMs = expiresDate.getTime() - now.getTime()
+
+  if (diffMs <= 0) return "Expired"
+
+  const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24))
+  if (diffDays === 1) return "1 day left"
+  if (diffDays < 30) return `${diffDays} days left`
+
+  return expiresDate.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  })
+}
 
 export const UserTable: React.FC<UserTableProps> = ({
   users,
@@ -65,7 +86,7 @@ export const UserTable: React.FC<UserTableProps> = ({
   const [query, setQuery] = useState("")
   const [barangayFilter, setBarangayFilter] = useState("")
   const [statusFilter, setStatusFilter] = useState<Set<UserStatus>>(new Set())
-  const [roleFilter, setRoleFilter] = useState<Set<UserRole>>(new Set())
+  const [roleFilter, setRoleFilter] = useState<Set<Role>>(new Set())
 
   const toggleStatus = (status: UserStatus) => {
     setStatusFilter((prev) => {
@@ -75,7 +96,7 @@ export const UserTable: React.FC<UserTableProps> = ({
     })
   }
 
-  const toggleRole = (role: UserRole) => {
+  const toggleRole = (role: Role) => {
     setRoleFilter((prev) => {
       const next = new Set(prev)
       next.has(role) ? next.delete(role) : next.add(role)
@@ -90,16 +111,21 @@ export const UserTable: React.FC<UserTableProps> = ({
 
   const activeFilterCount = statusFilter.size + roleFilter.size
 
-  const filteredUsers = users.filter((user) => {
-    const haystack = `${user.name} ${user.id}`.toLowerCase()
-    const matchesQuery = haystack.includes(query.toLowerCase())
-    const matchesBarangay = user.barangay
-      .toLowerCase()
-      .includes(barangayFilter.toLowerCase())
-    const matchesStatus = statusFilter.size === 0 || statusFilter.has(user.status)
-    const matchesRole = roleFilter.size === 0 || roleFilter.has(user.role)
-    return matchesQuery && matchesBarangay && matchesStatus && matchesRole
-  })
+  // Memoized so filtering only recomputes when inputs actually change,
+  // rather than on every render of the table (e.g. dropdown open/close).
+  const filteredUsers = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase()
+    const normalizedBarangay = barangayFilter.trim().toLowerCase()
+
+    return users.filter((user) => {
+      const haystack = `${user.name} ${user.id}`.toLowerCase()
+      const matchesQuery = haystack.includes(normalizedQuery)
+      const matchesBarangay = user.barangay.toLowerCase().includes(normalizedBarangay)
+      const matchesStatus = statusFilter.size === 0 || statusFilter.has(user.status)
+      const matchesRole = roleFilter.size === 0 || roleFilter.has(user.role)
+      return matchesQuery && matchesBarangay && matchesStatus && matchesRole
+    })
+  }, [users, query, barangayFilter, statusFilter, roleFilter])
 
   return (
     <Card>
@@ -123,9 +149,7 @@ export const UserTable: React.FC<UserTableProps> = ({
 
           <DropdownMenu>
             <DropdownMenuTrigger
-              render={
-                <Button variant="outline" size="sm" className="gap-2 relative" />
-              }
+              render={<Button variant="outline" size="sm" className="gap-2 relative" />}
             >
               <Filter className="h-4 w-4" />
               Filter
@@ -135,61 +159,63 @@ export const UserTable: React.FC<UserTableProps> = ({
                 </span>
               )}
             </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-  <DropdownMenuGroup>
-    <DropdownMenuLabel>Status</DropdownMenuLabel>
-    {allStatuses.map((status) => (
-      <DropdownMenuCheckboxItem
-        key={status}
-        checked={statusFilter.has(status)}
-        onCheckedChange={() => toggleStatus(status)}
-      >
-        {statusConfig[status].label}
-      </DropdownMenuCheckboxItem>
-    ))}
-  </DropdownMenuGroup>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Status</DropdownMenuLabel>
+                {allStatuses.map((status) => (
+                  <DropdownMenuCheckboxItem
+                    key={status}
+                    checked={statusFilter.has(status)}
+                    onCheckedChange={() => toggleStatus(status)}
+                  >
+                    {statusConfig[status].label}
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuGroup>
 
-  <DropdownMenuSeparator />
+              <DropdownMenuSeparator />
 
-  <DropdownMenuGroup>
-    <DropdownMenuLabel>Role</DropdownMenuLabel>
-    {allRoles.map((role) => (
-      <DropdownMenuCheckboxItem
-        key={role}
-        checked={roleFilter.has(role)}
-        onCheckedChange={() => toggleRole(role)}
-      >
-        {roleConfig[role].label}
-      </DropdownMenuCheckboxItem>
-    ))}
-  </DropdownMenuGroup>
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Role</DropdownMenuLabel>
+                {allRoles.map((role) => (
+                  <DropdownMenuCheckboxItem
+                    key={role}
+                    checked={roleFilter.has(role)}
+                    onCheckedChange={() => toggleRole(role)}
+                  >
+                    {roleConfig[role].label}
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuGroup>
 
-  {activeFilterCount > 0 && (
-    <>
-      <DropdownMenuSeparator />
-      <Button
-        variant="ghost"
-        size="sm"
-        className="w-full justify-center text-xs"
-        onClick={clearFilters}
-      >
-        Clear filters
-      </Button>
-    </>
-  )}
-</DropdownMenuContent>
+              {activeFilterCount > 0 && (
+                <>
+                  <DropdownMenuSeparator />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full justify-center text-xs"
+                    onClick={clearFilters}
+                  >
+                    Clear filters
+                  </Button>
+                </>
+              )}
+            </DropdownMenuContent>
           </DropdownMenu>
         </div>
 
-        <Table>
+        <div className="w-full overflow-x-auto">
+        <Table className="min-w-[900px]">
           <TableHeader>
             <TableRow className="ui-label">
-              <TableHead>User</TableHead>
-              <TableHead>Barangay</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead className="text-right">Points Balance</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead className="px-4 py-3">User</TableHead>
+              <TableHead className="px-4 py-3">Barangay</TableHead>
+              <TableHead className="px-4 py-3">Role</TableHead>
+              <TableHead className="px-4 py-3 text-right">Points Balance</TableHead>
+              <TableHead className="px-4 py-3">Status</TableHead>
+              <TableHead className="px-4 py-3">Ban Duration</TableHead>
+              <TableHead className="px-4 py-3 text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -198,64 +224,68 @@ export const UserTable: React.FC<UserTableProps> = ({
               const role = roleConfig[user.role]
               return (
                 <TableRow key={user.id}>
-                  <TableCell>
+                  <TableCell className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <Avatar
-                        src={user.avatarUrl}
-                        alt={user.name}
-                        fallback={getInitials(user.name)}
-                      />
+                      <Avatar src={user.avatarUrl} alt={user.name} fallback={getInitials(user.name)} />
                       <div>
                         <div className="flex items-center gap-1 font-semibold">
                           {user.name}
-                          {user.verified && (
-                            <BadgeCheck className="h-3.5 w-3.5 text-blue-500" />
-                          )}
+                          {user.verified && <BadgeCheck className="h-3.5 w-3.5 text-blue-500" />}
                         </div>
-                        <div className="text-xs text-muted-foreground">
-                          {user.id}
-                        </div>
+                        <div className="text-xs text-muted-foreground">{user.id}</div>
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {user.barangay}
-                  </TableCell>
-                  <TableCell>
-                    <span className={cn("inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium", role.className)}>
+                  <TableCell className="px-4 py-3 text-muted-foreground whitespace-nowrap">{user.barangay}</TableCell>
+                  <TableCell className="px-4 py-3">
+                    <span
+                      className={cn(
+                        "inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap",
+                        role.className
+                      )}
+                    >
                       {role.label}
                     </span>
                   </TableCell>
-                  <TableCell className="text-right font-medium">
+                  <TableCell className="px-4 py-3 text-right font-medium whitespace-nowrap">
                     {user.pointsBalance.toLocaleString()}
                   </TableCell>
-                  <TableCell>
-                    <span className={cn("inline-flex items-center gap-1.5 text-xs font-medium", status.className)}>
+                  <TableCell className="px-4 py-3">
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap",
+                        status.className
+                      )}
+                    >
                       <span className="h-1.5 w-1.5 rounded-full bg-current" />
                       {status.label}
                     </span>
                   </TableCell>
-                  <TableCell className="text-right">
-                      <UserActionsMenu
-                        user={user}
-                        onRoleChange={onRoleChange}
-                        onBan={onBan}
-                        onUnban={onUnban}
-                        onRemove={onRemove}
-                      />
+                  <TableCell className="px-4 py-3 text-muted-foreground text-xs whitespace-nowrap">
+                    {user.status === "banned" ? formatBanDuration(user.banExpires) : "—"}
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-right">
+                    <UserActionsMenu
+                      user={user}
+                      onRoleChange={onRoleChange}
+                      onBan={onBan}
+                      onUnban={onUnban}
+                      onRemove={onRemove}
+                    />
                   </TableCell>
                 </TableRow>
               )
             })}
             {filteredUsers.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="py-6 text-center text-muted-foreground ui-label">
+                <TableCell colSpan={7} className="py-6 text-center text-muted-foreground ui-label">
                   No users match your filters.
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
+        </div>
       </CardContent>
     </Card>
   )

@@ -1,4 +1,4 @@
-export type UserRole = "user" | "admin" | "moderator"
+import type { Role } from "@/types/auth.ts"
 export type UserStatus = "active" | "banned"
 
 export interface UserEntry {
@@ -9,5 +9,7 @@ export interface UserEntry {
   barangay: string
   pointsBalance: number
   status: UserStatus
-  role: UserRole
+  role: Role
+  banReason?: string | null
+  banExpires?: string | null
 }

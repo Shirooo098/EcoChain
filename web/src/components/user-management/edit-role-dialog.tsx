@@ -14,16 +14,17 @@ import {
   SelectItem,
 } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
-import type { UserEntry, UserRole } from "@/types/user"
+import type { Role } from "@/types/auth"
+import type { UserEntry } from "@/types/user"
 
 export interface EditRoleDialogProps {
   user: UserEntry | null
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSave: (userId: string, role: UserRole) => void
+  onSave: (userId: string, role: Role) => void
 }
 
-const roleOptions: { value: UserRole; label: string }[] = [
+const roleOptions: { value: Role; label: string }[] = [
   { value: "user", label: "User" },
   { value: "moderator", label: "Moderator" },
   { value: "admin", label: "Admin" },
@@ -35,7 +36,7 @@ export const EditRoleDialog: React.FC<EditRoleDialogProps> = ({
   onOpenChange,
   onSave,
 }) => {
-  const [selectedRole, setSelectedRole] = useState<UserRole>("user")
+  const [selectedRole, setSelectedRole] = useState<Role>("user")
 
   useEffect(() => {
     if (user) setSelectedRole(user.role)
@@ -50,7 +51,7 @@ export const EditRoleDialog: React.FC<EditRoleDialogProps> = ({
           <DialogTitle>Change role for {user.name}</DialogTitle>
         </DialogHeader>
 
-        <Select value={selectedRole} onValueChange={(v) => setSelectedRole(v as UserRole)}>
+        <Select value={selectedRole} onValueChange={(v) => setSelectedRole(v as Role)}>
           <SelectTrigger>
             <SelectValue placeholder="Select role" />
           </SelectTrigger>

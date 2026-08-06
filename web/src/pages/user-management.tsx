@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react"
 import { DashboardHeader } from "@/components/dashboard/dashboard-header"
 import { UserTable } from "@/components/user-management/user-table"
 import { api } from "@/lib/api"
-import type { UserEntry, UserRole } from "@/types/user"
+import type { Role } from "@/types/auth"
+import type { UserEntry } from "@/types/user"
 
 export const UserManagementPage: React.FC = () => {
   const [users, setUsers] = useState<UserEntry[]>([])
@@ -26,28 +27,35 @@ export const UserManagementPage: React.FC = () => {
     loadUsers()
   }, [])
 
-const handleRoleChange = async (userId: string, role: UserRole) => {
-  const prev = users
-  const target = users.find((u) => u.id === userId)
-  setUsers((p) => p.map((u) => (u.id === userId ? { ...u, role } : u)))
-  try {
-    await api.updateUserRole(userId, role)
-    await api.logAuditEvent({
-      actionType: "update",
-      action: `Changed role to ${role}`,
-      target: target?.name ?? userId,
-    })
-  } catch (err) {
-    setUsers(prev) // revert on failure
-    setError(err instanceof Error ? err.message : "Failed to update role")
+  const handleRoleChange = async (userId: string, role: Role) => {
+    const prev = users
+    const target = users.find((u) => u.id === userId)
+    setUsers((p) => p.map((u) => (u.id === userId ? { ...u, role } : u)))
+    try {
+      await api.updateUserRole(userId, role)
+      await api.logAuditEvent({
+        actionType: "update",
+        action: `Changed role to ${role}`,
+        target: target?.name ?? userId,
+      })
+    } catch (err) {
+      setUsers(prev) // revert on failure
+      setError(err instanceof Error ? err.message : "Failed to update role")
+    }
   }
-}
 
-const handleBan = async (userId: string, banReason: string, banExpiresIn?: number) => {
+  const handleBan = async (userId: string, banReason: string, banExpiresIn?: number) => {
   const target = users.find((u) => u.id === userId)
   if (!target) return
   const prev = users
-  setUsers((p) => p.map((u) => (u.id === userId ? { ...u, status: "banned" } : u)))
+
+  const banExpires = banExpiresIn
+    ? new Date(Date.now() + banExpiresIn * 1000).toISOString()
+    : null
+
+  setUsers((p) =>
+    p.map((u) => (u.id === userId ? { ...u, status: "banned", banExpires } : u))
+  )
   try {
     await api.toggleUserBan(userId, true, banReason, banExpiresIn)
     await api.logAuditEvent({
@@ -61,39 +69,40 @@ const handleBan = async (userId: string, banReason: string, banExpiresIn?: numbe
   }
 }
 
-const handleUnban = async (userId: string) => {
-  const target = users.find((u) => u.id === userId)
-  if (!target) return
-  const prev = users
-  setUsers((p) => p.map((u) => (u.id === userId ? { ...u, status: "active" } : u)))
-  try {
-    await api.toggleUserBan(userId, false)
-    await api.logAuditEvent({
-      actionType: "update",
-      action: "Unbanned user",
-      target: target.name,
-    })
-  } catch (err) {
-    setUsers(prev)
-    setError(err instanceof Error ? err.message : "Failed to unban user")
+  const handleUnban = async (userId: string) => {
+    const target = users.find((u) => u.id === userId)
+    if (!target) return
+    const prev = users
+    setUsers((p) => p.map((u) => (u.id === userId ? { ...u, status: "active" } : u)))
+    try {
+      await api.toggleUserBan(userId, false)
+      await api.logAuditEvent({
+        actionType: "update",
+        action: "Unbanned user",
+        target: target.name,
+      })
+    } catch (err) {
+      setUsers(prev)
+      setError(err instanceof Error ? err.message : "Failed to unban user")
+    }
   }
-}
-const handleRemove = async (userId: string) => {
-  const target = users.find((u) => u.id === userId)
-  const prev = users
-  setUsers((p) => p.filter((u) => u.id !== userId))
-  try {
-    await api.deleteUser(userId)
-    await api.logAuditEvent({
-      actionType: "delete",
-      action: "Removed user",
-      target: target?.name ?? userId,
-    })
-  } catch (err) {
-    setUsers(prev)
-    setError(err instanceof Error ? err.message : "Failed to remove user")
+
+  const handleRemove = async (userId: string) => {
+    const target = users.find((u) => u.id === userId)
+    const prev = users
+    setUsers((p) => p.filter((u) => u.id !== userId))
+    try {
+      await api.deleteUser(userId)
+      await api.logAuditEvent({
+        actionType: "delete",
+        action: "Removed user",
+        target: target?.name ?? userId,
+      })
+    } catch (err) {
+      setUsers(prev)
+      setError(err instanceof Error ? err.message : "Failed to remove user")
+    }
   }
-}
 
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors">

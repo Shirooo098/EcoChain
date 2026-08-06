@@ -11,11 +11,12 @@ import { Button } from "@/components/ui/button"
 import { EditRoleDialog } from "@/components/user-management/edit-role-dialog"
 import { BanUserDialog } from "@/components/user-management/ban-user-dialog"
 import { ConfirmActionDialog } from "@/components/user-management/confirm-action-dialog"
-import type { UserEntry, UserRole } from "@/types/user"
+import type { Role } from "@/types/auth"
+import type { UserEntry } from "@/types/user"
 
 export interface UserActionsMenuProps {
   user: UserEntry
-  onRoleChange: (userId: string, role: UserRole) => void
+  onRoleChange: (userId: string, role: Role) => void
   onBan: (userId: string, banReason: string, banExpiresIn?: number) => void
   onUnban: (userId: string) => void
   onRemove: (userId: string) => void

@@ -195,7 +195,8 @@ protectedRouter.get("/users", requireAdmin, async (req: Request, res: Response) 
         verified: u.phoneNumberVerified ?? false,
         status: u.banned ? "banned" : "active",
         role: u.role || "user",
-        // TODO: barangay & pointsBalance have no backing columns yet
+        banReason: u.banReason ?? null,
+        banExpires: u.banExpires ?? null, 
         barangay: "—",
         pointsBalance: 0,
       })),
