@@ -3,6 +3,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import { authRouter } from "./routes/auth.routes";
 import { protectedRouter } from "./routes/protected.routes";
+import avatarRoutes from "./routes/avatar";
 
 dotenv.config();
 
@@ -22,6 +23,7 @@ app.use(cors({
   ],
   credentials: true, // Required for Web cookie authentication
   allowedHeaders: ["Content-Type", "Authorization"], // Crucial for Mobile Bearer Tokens
+  exposedHeaders: ["set-auth-token"], // ← the missing piece; lets the RN client read the token back
 }));
 
 /**
@@ -36,6 +38,8 @@ app.use("/api/auth", authRouter);
 
 // Protected Domain API Routes (/api/v1/*) gated by Auth & verified SMS OTP
 app.use("/api/v1", protectedRouter);
+
+app.use("/api", avatarRoutes);
 
 // Base Health Check Endpoint
 app.get("/health", (req: Request, res: Response) => {

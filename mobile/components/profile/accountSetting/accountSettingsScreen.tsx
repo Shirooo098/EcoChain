@@ -160,7 +160,7 @@ export default function AccountSettingsScreen({
                 size={moderateScale(13)}
                 color="#D97706"
               />
-              <Text style={styles.unverifiedBadgeText}> verified</Text>
+              <Text style={styles.unverifiedBadgeText}>Not verified</Text>
             </View>
           )}
         </View>

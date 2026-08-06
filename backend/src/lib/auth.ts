@@ -56,6 +56,50 @@ export const auth = betterAuth({
         required: false,
         defaultValue: "user", // Default role assigned to new sign-ups
       },
+      // --- Profile identity ---
+      username: {
+        type: "string",
+        required: false,
+        unique: true,
+      },
+      isVerified: {
+        type: "boolean",
+        required: false,
+        defaultValue: false,
+      },
+      // --- Address (Philippines-style) ---
+      block: {
+        type: "string",
+        required: false,
+      },
+      lot: {
+        type: "string",
+        required: false,
+      },
+      houseNo: {
+        type: "string",
+        required: false,
+      },
+      street: {
+        type: "string",
+        required: false,
+      },
+      barangay: {
+        type: "string",
+        required: false,
+      },
+      city: {
+        type: "string",
+        required: false,
+      },
+      stateOrProvince: {
+        type: "string",
+        required: false,
+      },
+      zipCode: {
+        type: "string",
+        required: false,
+      },
     },
   },
   socialProviders: {

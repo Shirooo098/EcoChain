@@ -12,14 +12,15 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scale, verticalScale } from "react-native-size-matters";
 
+import { isProfileComplete } from "@/utils/profileVerification";
+
 import ProfileBanner from "./profileBanner";
 import ProfileBody from "./profileBody";
 import ProfileLogout from "./profileLogout";
 import { ProfileState, ProfileActions } from "@/hooks/useProfile";
 
 type ProfileHomeProps = {
-
-    state: ProfileState;
+  state: ProfileState;
   actions: ProfileActions;
   name?: string;
   barangay?: string;
@@ -40,7 +41,7 @@ type ProfileHomeProps = {
   onNotifications?: () => void;
   onHelpSupport?: () => void;
   tabBarHeight?: number;
-}
+};
 
 const GRADIENT_COLORS = [
   "#4B84C4",
@@ -56,14 +57,24 @@ export default function ProfileHome({
   actions,
   tabBarHeight = 0,
 }: ProfileHomeProps) {
-  const { profile, isLoading = false, error = null, refreshing = false } = state;
   const {
-    onRetry,
-    onRefresh,
-    onSignOut,
-    onPrivacySecurity,
-    onHelpSupport,
-  } = actions;
+    profile,
+    isLoading = false,
+    error = null,
+    refreshing = false,
+  } = state;
+
+  const computedIsVerified = isProfileComplete({
+    name: profile?.name,
+    houseNo: profile?.houseNo,
+    street: profile?.street,
+    barangay: profile?.barangay,
+    city: profile?.city,
+    province: profile?.stateOrProvince, // or profile?.province if that's your field
+    zipCode: profile?.zipCode,
+  });
+  const { onRetry, onRefresh, onSignOut, onPrivacySecurity, onHelpSupport } =
+    actions;
   const insets = useSafeAreaInsets();
 
   if (isLoading) {
@@ -129,15 +140,16 @@ export default function ProfileHome({
       >
         <ProfileBanner
           name={profile?.name}
-          barangay={profile?.address?.barangay}
+          barangay={profile?.barangay}
+          city={profile?.city}
           avatarUri={profile?.image}
-          isVerified={profile?.isVerified}
+          isVerified={computedIsVerified}
         />
 
-<ProfileBody
-  onPrivacySecurity={onPrivacySecurity}
-  onHelpSupport={onHelpSupport}
-/>
+        <ProfileBody
+          onPrivacySecurity={onPrivacySecurity}
+          onHelpSupport={onHelpSupport}
+        />
 
         <ProfileLogout onSignOut={onSignOut} tabBarHeight={tabBarHeight} />
       </ScrollView>

@@ -1,6 +1,5 @@
 import { useCallback } from "react";
-import { useRouter } from "expo-router";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import EditProfileScreen from "../../../components/profile/accountSetting/editProfile";
 import { authClient, getStoredToken } from "@/lib/auth-client";
 
