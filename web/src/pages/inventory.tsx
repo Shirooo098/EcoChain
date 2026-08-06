@@ -12,11 +12,11 @@ import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import type { Reward } from "@/types/reward";
 
 const INITIAL_REWARDS: Reward[] = [
-  { id: "1", title: "Jollibee ₱50 Voucher", category: "food", points: 500, status: "Active" },
-  { id: "2", title: "Grab Ride ₱100", category: "transport", points: 950, status: "Active" },
-  { id: "3", title: "Bayad Center ₱200 Credit", category: "bills", points: 1800, status: "Active" },
-  { id: "4", title: "Plant 1 Tree Donation", category: "eco", points: 300, status: "Active" },
-  { id: "5", title: "SM Cinema Ticket", category: "entertainment", points: 2500, status: "Draft" },
+  { id: "1", title: "Jollibee ₱50 Voucher", category: "Food", points: 500, quantity: 120, status: "Active", stockStatus: "In Stock", description: "Redeemable at any Jollibee branch nationwide.", image: "" },
+  { id: "2", title: "Grab Ride ₱100", category: "Transport", points: 950, quantity: 40, status: "Active", stockStatus: "In Stock", description: "₱100 off your next Grab ride.", image: "" },
+  { id: "3", title: "Bayad Center ₱200 Credit", category: "Bills", points: 1800, quantity: 5, status: "Active", stockStatus: "Limited Stock", description: "₱200 credit toward any Bayad Center bill.", image: "" },
+  { id: "4", title: "Plant 1 Tree Donation", category: "Eco", points: 300, quantity: 999, status: "Active", stockStatus: "In Stock", description: "We plant a tree on your behalf.", image: "" },
+  { id: "5", title: "SM Cinema Ticket", category: "Entertainment", points: 2500, quantity: 0, status: "Draft", stockStatus: "Out of Stock", description: "One regular SM Cinema ticket.", image: "" },
 ];
 
 export function InventoryPage() {

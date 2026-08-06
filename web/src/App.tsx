@@ -15,6 +15,7 @@ import { LeaderboardPage } from "./pages/leaderboard"
 import { UserManagementPage } from "./pages/user-management"
 import { AuditLogPage } from "./pages/audit-log"
 import {TransactionModulePage} from "./pages/transaction-module"
+import { SystemSettingsPage } from "./pages/system-settings"
 
 export function App() {
   return (
@@ -35,11 +36,12 @@ export function App() {
                   <Route path="/kiosk-monitoring" element={<KioskMonitoringPage />} />
                   <Route path="/inventory" element={<InventoryPage />} />
                   <Route path="/analytics-reports" element={<AnalyticsReportPage />} />
-                  <Route path="/announcements" element={<AnnouncementsPage />} />
-                  <Route path="/leaderboard" element={<LeaderboardPage />} />
                   <Route path="/user-management" element={<UserManagementPage />} />
                   <Route path="/audit-log" element={<AuditLogPage />} />
                   <Route path="/transaction-module" element={<TransactionModulePage />} />
+                  <Route path="/announcements" element={<AnnouncementsPage />} />
+                  <Route path="/leaderboard" element={<LeaderboardPage />} />
+                  <Route path="/system-settings" element={<SystemSettingsPage />} />
                 </Route>
               </Route>
 
