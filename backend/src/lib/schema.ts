@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, index } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, integer, index } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -124,3 +124,25 @@ export const auditLog = pgTable("audit_log", {
   ipAddress: text("ip_address"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+export const reward = pgTable(
+  "reward",
+  {
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    category: text("category").notNull(),
+    points: integer("points").notNull(),
+    quantity: integer("quantity").notNull().default(0),
+    status: text("status").notNull().default("Draft"), 
+    stockStatus: text("stock_status").notNull().default("In Stock"),
+    description: text("description").default(""),
+    image: text("image").default(""),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [index("reward_sortOrder_idx").on(table.sortOrder)]
+);

@@ -31,7 +31,6 @@ import {
   IconGripVertical,
   IconLayoutColumns,
   IconLoader,
-  IconPencil,
   IconPhoto,
 } from "@tabler/icons-react"
 import {
@@ -55,14 +54,12 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-} from "@/components/ui/drawer"
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -92,8 +89,9 @@ import {
 
 import {
   REWARD_CATEGORY_SUGGESTIONS,
-  STOCK_STATUSES,
+  getStockStatus,
   type Reward,
+  type RewardInput,
   type RewardStatus,
   type StockStatus,
 } from "@/types/reward"
@@ -176,7 +174,7 @@ function DescriptionCell({ reward, onSave }: DescriptionCellProps) {
           if (e.key === "Escape") cancel()
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) commit()
         }}
-        className="min-w-56 resize-none text-sm"
+        className="w-72 resize-none text-sm"
       />
     )
   }
@@ -185,7 +183,7 @@ function DescriptionCell({ reward, onSave }: DescriptionCellProps) {
     <button
       type="button"
       onClick={() => setEditing(true)}
-      className="line-clamp-2 max-w-64 text-left text-sm text-muted-foreground hover:text-foreground"
+      className="line-clamp-2 w-72 text-left text-sm text-muted-foreground hover:text-foreground"
     >
       {reward.description || <span className="italic">Click to add description...</span>}
     </button>
@@ -193,28 +191,38 @@ function DescriptionCell({ reward, onSave }: DescriptionCellProps) {
 }
 
 // ---------------------------------------------------------------------------
-// Row-level edit drawer — opened via the reward name OR the pencil button
+// Edit reward — centered modal, no Cancel button (close via the X in the
+// corner, same as Add Reward). Stock status is shown read-only, computed
+// live from the quantity field.
 // ---------------------------------------------------------------------------
 
-interface RewardDrawerProps {
+type UpdateRewardFn = (
+  id: string,
+  updates: Partial<RewardInput>,
+  imageFile?: File | null,
+  removeImage?: boolean
+) => Promise<void>
+
+interface EditRewardDialogProps {
   reward: Reward
-  onSave: (id: string, updates: Partial<Omit<Reward, "id">>) => void
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onSave: UpdateRewardFn
 }
 
-function RewardDrawer({ reward, onSave }: RewardDrawerProps) {
-  const [open, setOpen] = React.useState(false)
+function EditRewardDialog({ reward, open, onOpenChange, onSave }: EditRewardDialogProps) {
   const [title, setTitle] = React.useState(reward.title)
   const [category, setCategory] = React.useState(reward.category)
   const [points, setPoints] = React.useState(String(reward.points))
   const [quantity, setQuantity] = React.useState(String(reward.quantity))
   const [status, setStatus] = React.useState<RewardStatus>(reward.status)
-  const [stockStatus, setStockStatus] = React.useState<StockStatus>(reward.stockStatus)
   const [description, setDescription] = React.useState(reward.description)
-  const [image, setImage] = React.useState(reward.image)
+  const [imagePreview, setImagePreview] = React.useState(reward.image)
+  const [imageFile, setImageFile] = React.useState<File | null>(null)
   const [error, setError] = React.useState<string | null>(null)
+  const [saving, setSaving] = React.useState(false)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
 
-  // Reset the form to the latest row data whenever the drawer is (re)opened.
   React.useEffect(() => {
     if (open) {
       setTitle(reward.title)
@@ -222,12 +230,15 @@ function RewardDrawer({ reward, onSave }: RewardDrawerProps) {
       setPoints(String(reward.points))
       setQuantity(String(reward.quantity))
       setStatus(reward.status)
-      setStockStatus(reward.stockStatus)
       setDescription(reward.description)
-      setImage(reward.image)
+      setImagePreview(reward.image)
+      setImageFile(null)
       setError(null)
     }
   }, [open, reward])
+
+  const quantityNum = Number(quantity)
+  const previewStock = Number.isFinite(quantityNum) ? getStockStatus(quantityNum) : reward.stockStatus
 
   function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -238,12 +249,19 @@ function RewardDrawer({ reward, onSave }: RewardDrawerProps) {
       return
     }
 
+    setImageFile(file)
     const reader = new FileReader()
-    reader.onload = () => setImage(reader.result as string)
+    reader.onload = () => setImagePreview(reader.result as string)
     reader.readAsDataURL(file)
   }
 
-  function handleSave() {
+  function handleRemoveImage() {
+    setImagePreview("")
+    setImageFile(null)
+    if (fileInputRef.current) fileInputRef.current.value = ""
+  }
+
+  async function handleSave() {
     if (!title.trim()) {
       setError("Reward name is required.")
       return
@@ -263,174 +281,208 @@ function RewardDrawer({ reward, onSave }: RewardDrawerProps) {
       return
     }
 
-    onSave(reward.id, {
-      title: title.trim(),
-      category: category.trim(),
-      points: numericPoints,
-      quantity: numericQuantity,
-      status,
-      stockStatus,
-      description: description.trim(),
-      image,
-    })
-    toast.success(`Saved ${title.trim()}`)
-    setOpen(false)
+    const removeImage = !imagePreview && !imageFile && !!reward.image
+
+    setError(null)
+    setSaving(true)
+    try {
+      await onSave(
+        reward.id,
+        {
+          title: title.trim(),
+          category: category.trim(),
+          points: numericPoints,
+          quantity: numericQuantity,
+          status,
+          description: description.trim(),
+        },
+        imageFile,
+        removeImage
+      )
+      toast.success(`Saved ${title.trim()}`)
+      onOpenChange(false)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save reward.")
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
-    <>
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="w-fit truncate text-left font-medium text-foreground hover:underline"
-        >
-          {reward.title}
-        </button>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-          aria-label={`Edit ${reward.title}`}
-        >
-          <IconPencil className="size-3.5" />
-        </button>
-      </div>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Edit reward</DialogTitle>
+        </DialogHeader>
 
-      <Drawer open={open} onOpenChange={setOpen} swipeDirection="right">
-        <DrawerContent>
-          <DrawerHeader className="gap-1">
-            <DrawerTitle>Edit reward</DrawerTitle>
-            <DrawerDescription>Update this reward's details.</DrawerDescription>
-          </DrawerHeader>
-
-          <div className="flex flex-col gap-4 overflow-y-auto px-4 text-sm">
-            <div className="flex flex-col gap-3">
-              <Label>Image</Label>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleImageChange}
-              />
-              <div className="flex items-center gap-3">
-                <div className="flex size-16 items-center justify-center overflow-hidden rounded-lg border bg-muted">
-                  {image ? (
-                    <img src={image} alt={title} className="size-full object-cover" />
-                  ) : (
-                    <IconPhoto className="size-5 text-muted-foreground" />
-                  )}
-                </div>
-                <div className="flex gap-2">
-                  <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
-                    {image ? "Replace" : "Upload"}
+        <div className="grid max-h-[70vh] gap-4 overflow-y-auto py-2 pr-1 text-sm">
+          <div className="flex flex-col gap-3">
+            <Label>Image</Label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleImageChange}
+            />
+            <div className="flex items-center gap-3">
+              <div className="flex size-20 items-center justify-center overflow-hidden rounded-lg border bg-muted">
+                {imagePreview ? (
+                  <img src={imagePreview} alt={title} className="size-full object-cover" />
+                ) : (
+                  <IconPhoto className="size-6 text-muted-foreground" />
+                )}
+              </div>
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
+                  {imagePreview ? "Replace" : "Upload"}
+                </Button>
+                {imagePreview && (
+                  <Button type="button" variant="ghost" size="sm" onClick={handleRemoveImage}>
+                    Remove
                   </Button>
-                  {image && (
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setImage("")}>
-                      Remove
-                    </Button>
-                  )}
-                </div>
+                )}
               </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <Label htmlFor="edit-title">Reward name</Label>
+            <Input id="edit-title" value={title} onChange={(e) => setTitle(e.target.value)} />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-3">
+              <Label htmlFor="edit-category">Category</Label>
+              <Input
+                id="edit-category"
+                list="edit-category-suggestions"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              />
+              <datalist id="edit-category-suggestions">
+                {REWARD_CATEGORY_SUGGESTIONS.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
             </div>
 
             <div className="flex flex-col gap-3">
-              <Label htmlFor="drawer-title">Reward name</Label>
-              <Input id="drawer-title" value={title} onChange={(e) => setTitle(e.target.value)} />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-3">
-                <Label htmlFor="drawer-category">Category</Label>
-                <Input
-                  id="drawer-category"
-                  list="drawer-category-suggestions"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                />
-                <datalist id="drawer-category-suggestions">
-                  {REWARD_CATEGORY_SUGGESTIONS.map((c) => (
-                    <option key={c} value={c} />
-                  ))}
-                </datalist>
-              </div>
-
-              <div className="flex flex-col gap-3">
-                <Label htmlFor="drawer-status">Status</Label>
-                <Select value={status} onValueChange={(v) => setStatus(v as RewardStatus)}>
-                  <SelectTrigger id="drawer-status" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Active">Active</SelectItem>
-                    <SelectItem value="Draft">Draft</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-3">
-                <Label htmlFor="drawer-points">Points required</Label>
-                <Input
-                  id="drawer-points"
-                  type="number"
-                  min={1}
-                  value={points}
-                  onChange={(e) => setPoints(e.target.value)}
-                />
-              </div>
-
-              <div className="flex flex-col gap-3">
-                <Label htmlFor="drawer-quantity">Quantity in stock</Label>
-                <Input
-                  id="drawer-quantity"
-                  type="number"
-                  min={0}
-                  value={quantity}
-                  onChange={(e) => setQuantity(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-3">
-              <Label htmlFor="drawer-stock">Stock status</Label>
-              <Select value={stockStatus} onValueChange={(v) => setStockStatus(v as StockStatus)}>
-                <SelectTrigger id="drawer-stock" className="w-full">
+              <Label htmlFor="edit-status">Status</Label>
+              <Select value={status} onValueChange={(v) => setStatus(v as RewardStatus)}>
+                <SelectTrigger id="edit-status" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {STOCK_STATUSES.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {s}
-                    </SelectItem>
-                  ))}
+                  <SelectItem value="Active">Active</SelectItem>
+                  <SelectItem value="Draft">Draft</SelectItem>
                 </SelectContent>
               </Select>
             </div>
+          </div>
 
+          <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-3">
-              <Label htmlFor="drawer-description">Description</Label>
-              <Textarea
-                id="drawer-description"
-                rows={3}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
+              <Label htmlFor="edit-points">Points required</Label>
+              <Input
+                id="edit-points"
+                type="number"
+                min={1}
+                value={points}
+                onChange={(e) => setPoints(e.target.value)}
               />
             </div>
 
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            <div className="flex flex-col gap-3">
+              <Label htmlFor="edit-quantity">Quantity in stock</Label>
+              <Input
+                id="edit-quantity"
+                type="number"
+                min={0}
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+              />
+            </div>
           </div>
 
-          <DrawerFooter>
-            <Button onClick={handleSave}>Save changes</Button>
-            <DrawerClose>
-              <Button variant="outline">Cancel</Button>
-            </DrawerClose>
-          </DrawerFooter>
-        </DrawerContent>
-      </Drawer>
+          <div className="flex flex-col gap-2">
+            <Label>Stock status</Label>
+            <div>
+              <Badge variant="outline" className={`px-1.5 ${stockBadgeClass(previewStock)}`}>
+                {previewStock}
+              </Badge>
+              <span className="ml-2 text-xs text-muted-foreground">Set automatically from quantity</span>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <Label htmlFor="edit-description">Description</Label>
+            <Textarea
+              id="edit-description"
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </div>
+
+          {error && <p className="text-sm text-destructive">{error}</p>}
+        </div>
+
+        <DialogFooter>
+          <Button onClick={handleSave} disabled={saving}>
+            {saving ? "Saving..." : "Save changes"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Row actions — 3-dot menu drives Edit / Mark Active / Delete
+// ---------------------------------------------------------------------------
+
+interface RowActionsProps {
+  reward: Reward
+  onSave: UpdateRewardFn
+  onDelete: (id: string) => void
+}
+
+function RowActions({ reward, onSave, onDelete }: RowActionsProps) {
+  const [editOpen, setEditOpen] = React.useState(false)
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger>
+          <Button
+            variant="ghost"
+            className="flex size-8 text-muted-foreground data-[state=open]:bg-muted"
+            size="icon"
+          >
+            <IconDotsVertical />
+            <span className="sr-only">Open menu</span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-40">
+          <DropdownMenuItem onClick={() => setEditOpen(true)}>Edit</DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() =>
+              onSave(reward.id, {
+                status: reward.status === "Active" ? "Draft" : "Active",
+              })
+            }
+          >
+            {reward.status === "Active" ? "Move to Draft" : "Mark Active"}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onClick={() => onDelete(reward.id)}>
+            Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <EditRewardDialog reward={reward} open={editOpen} onOpenChange={setEditOpen} onSave={onSave} />
     </>
   )
 }
@@ -440,7 +492,7 @@ function RewardDrawer({ reward, onSave }: RewardDrawerProps) {
 // ---------------------------------------------------------------------------
 
 function buildColumns(
-  onSave: (id: string, updates: Partial<Omit<Reward, "id">>) => void,
+  onSave: UpdateRewardFn,
   onDelete: (id: string) => void
 ): ColumnDef<Reward>[] {
   return [
@@ -474,10 +526,10 @@ function buildColumns(
     },
     {
       accessorKey: "title",
-      header: "Reward",
+      header: () => <div className="w-56">Reward</div>,
       cell: ({ row }) => (
-        <div className="flex items-center gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
+        <div className="flex w-56 items-center gap-3">
+          <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
             {row.original.image ? (
               <img
                 src={row.original.image}
@@ -485,112 +537,88 @@ function buildColumns(
                 className="size-full object-cover"
               />
             ) : (
-              <IconPhoto className="size-4 text-muted-foreground" />
+              <IconPhoto className="size-5 text-muted-foreground" />
             )}
           </div>
-          <RewardDrawer reward={row.original} onSave={onSave} />
+          <span className="truncate font-medium text-foreground">{row.original.title}</span>
         </div>
       ),
       enableHiding: false,
     },
     {
       accessorKey: "category",
-      header: "Category",
+      header: () => <div className="w-28">Category</div>,
       cell: ({ row }) => (
-        <Badge variant="outline" className="px-1.5 text-muted-foreground">
-          {row.original.category}
-        </Badge>
+        <div className="w-28">
+          <Badge variant="outline" className="px-1.5 text-muted-foreground">
+            {row.original.category}
+          </Badge>
+        </div>
       ),
     },
     {
       accessorKey: "description",
-      header: "Description",
+      header: () => <div className="w-72">Description</div>,
       cell: ({ row }) => <DescriptionCell reward={row.original} onSave={onSave} />,
     },
     {
       accessorKey: "points",
-      header: () => <div className="w-full pr-6 text-right">Points</div>,
+      header: () => <div className="w-24 pr-4 text-right">Points</div>,
       cell: ({ row }) => (
-        <div className="pr-6 text-right font-medium text-emerald-600">
+        <div className="w-24 pr-4 text-right font-medium text-emerald-600">
           {row.original.points} pts
         </div>
       ),
     },
     {
       accessorKey: "quantity",
-      header: () => <div className="w-full pl-2 pr-6 text-right">Quantity</div>,
+      header: () => <div className="w-24 pr-4 text-right">Quantity</div>,
       cell: ({ row }) => (
-        <div className="pl-2 pr-6 text-right font-medium text-foreground">
+        <div className="w-24 pr-4 text-right font-medium text-foreground">
           {row.original.quantity}
         </div>
       ),
     },
     {
       accessorKey: "stockStatus",
-      header: () => <div className="pl-2">Stock</div>,
+      header: () => <div className="w-32 pl-2">Stock</div>,
+      cell: ({ row }) => {
+        const computed = getStockStatus(row.original.quantity)
+        return (
+          <div className="w-32 pl-2">
+            <Badge variant="outline" className={`px-1.5 ${stockBadgeClass(computed)}`}>
+              {computed}
+            </Badge>
+          </div>
+        )
+      },
+    },
+    {
+      accessorKey: "status",
+      header: () => <div className="w-28">Status</div>,
       cell: ({ row }) => (
-        <div className="pl-2">
-          <Badge variant="outline" className={`px-1.5 ${stockBadgeClass(row.original.stockStatus)}`}>
-            {row.original.stockStatus}
+        <div className="w-28">
+          <Badge
+            variant="outline"
+            className={
+              row.original.status === "Active"
+                ? "gap-1 border-emerald-200 bg-emerald-100 px-1.5 text-emerald-700"
+                : "gap-1 px-1.5 text-muted-foreground"
+            }
+          >
+            {row.original.status === "Active" ? (
+              <IconCircleCheckFilled className="size-3.5 fill-emerald-500" />
+            ) : (
+              <IconLoader className="size-3.5" />
+            )}
+            {row.original.status}
           </Badge>
         </div>
       ),
     },
     {
-      accessorKey: "status",
-      header: "Status",
-      cell: ({ row }) => (
-        <Badge
-          variant="outline"
-          className={
-            row.original.status === "Active"
-              ? "gap-1 border-emerald-200 bg-emerald-100 px-1.5 text-emerald-700"
-              : "gap-1 px-1.5 text-muted-foreground"
-          }
-        >
-          {row.original.status === "Active" ? (
-            <IconCircleCheckFilled className="size-3.5 fill-emerald-500" />
-          ) : (
-            <IconLoader className="size-3.5" />
-          )}
-          {row.original.status}
-        </Badge>
-      ),
-    },
-    {
       id: "actions",
-      cell: ({ row }) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger>
-            <Button
-              variant="ghost"
-              className="flex size-8 text-muted-foreground data-[state=open]:bg-muted"
-              size="icon"
-            >
-              <IconDotsVertical />
-              <span className="sr-only">Open menu</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-40">
-            <DropdownMenuItem
-              onClick={() =>
-                onSave(row.original.id, {
-                  status: row.original.status === "Active" ? "Draft" : "Active",
-                })
-              }
-            >
-              {row.original.status === "Active" ? "Move to Draft" : "Mark Active"}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() => onDelete(row.original.id)}
-            >
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ),
+      cell: ({ row }) => <RowActions reward={row.original} onSave={onSave} onDelete={onDelete} />,
     },
   ]
 }
@@ -630,9 +658,8 @@ function DraggableRow({ row }: { row: Row<Reward> }) {
 
 interface RewardsDataTableProps {
   data: Reward[]
-  onUpdateReward: (id: string, updates: Partial<Omit<Reward, "id">>) => void
+  onUpdateReward: UpdateRewardFn
   onDeleteReward: (id: string) => void
-  /** Optional: bubble the drag-reordered list back up to the parent's source of truth. */
   onReorder?: (data: Reward[]) => void
 }
 

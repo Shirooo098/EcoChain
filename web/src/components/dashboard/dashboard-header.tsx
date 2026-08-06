@@ -11,7 +11,7 @@ export const DashboardHeader: React.FC = () => {
 
           <div>
             <h1 className="ui-label text-lg font-semibold leading-tight">
-              EcoChain Web Governance
+              EcoChain 
             </h1>
             <p className="ui-label text-xs text-muted-foreground">
               Administration Portal

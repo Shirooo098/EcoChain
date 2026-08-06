@@ -80,12 +80,12 @@ export function Sidebar() {
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex min-h-screen shrink-0 flex-col bg-black text-gray-300 transition-all duration-200",
-          "lg:static lg:z-auto",
-          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
-          collapsed ? "lg:w-16" : "lg:w-60",
-          "w-60"
-        )}
+    "fixed inset-y-0 left-0 z-50 flex h-screen shrink-0 flex-col bg-black text-gray-300 transition-all duration-200",
+    "lg:sticky lg:top-0 lg:z-auto",
+    mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
+    collapsed ? "lg:w-16" : "lg:w-60",
+    "w-60"
+  )}
       >
         {/* Logo */}
         <div className="flex items-center justify-between gap-2 px-5 pt-6 pb-4">

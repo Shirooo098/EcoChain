@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import { authRouter } from "./routes/auth.routes";
 import { protectedRouter } from "./routes/protected.routes";
 import avatarRoutes from "./routes/avatar";
+import rewardsRoutes from "./routes/rewards.routes";
 dotenv.config();
 
 const app = express();
@@ -36,7 +37,8 @@ app.use(express.urlencoded({ extended: true }));
 app.use("/api/auth", authRouter);
 
 // Protected Domain API Routes (/api/v1/*) gated by Auth & verified SMS OTP
-app.use("/api/v1", protectedRouter);
+app.use("/api/v1/rewards", rewardsRoutes);  
+app.use("/api/v1", protectedRouter);        
 
 // Avatar Routes
 app.use("/api", avatarRoutes);

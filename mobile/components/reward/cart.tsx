@@ -37,7 +37,7 @@ import {
   MUTED,
   INK,
 } from "./rewardStyles";
-import type { RedeemReward, RedemptionResult, CartItem } from "../../types/rewards";
+import type {  RedemptionResult, CartItem } from "../../types/rewards";
 export type { CartItem };
 
 // ---------------------------------------------------------------------------

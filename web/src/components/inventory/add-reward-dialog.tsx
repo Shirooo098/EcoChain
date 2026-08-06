@@ -13,23 +13,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
-import {
-  REWARD_CATEGORY_SUGGESTIONS,
-  STOCK_STATUSES,
-  type Reward,
-  type StockStatus,
-} from "@/types/reward";
+import { REWARD_CATEGORY_SUGGESTIONS, type RewardInput } from "@/types/reward";
 
 interface AddRewardDialogProps {
-  onAddReward: (reward: Omit<Reward, "id">) => void;
+  onAddReward: (reward: RewardInput, imageFile: File | null) => Promise<void>;
 }
 
 const emptyForm = {
@@ -38,18 +26,20 @@ const emptyForm = {
   points: "",
   quantity: "",
   description: "",
-  stockStatus: "In Stock" as StockStatus,
-  image: "",
+  imagePreview: "",
 };
 
 export function AddRewardDialog({ onAddReward }: AddRewardDialogProps) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   function resetAndClose() {
     setForm(emptyForm);
+    setImageFile(null);
     setError(null);
     setOpen(false);
   }
@@ -63,14 +53,22 @@ export function AddRewardDialog({ onAddReward }: AddRewardDialogProps) {
       return;
     }
 
+    setImageFile(file);
+
     const reader = new FileReader();
     reader.onload = () => {
-      setForm((f) => ({ ...f, image: reader.result as string }));
+      setForm((f) => ({ ...f, imagePreview: reader.result as string }));
     };
     reader.readAsDataURL(file);
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  function removeImage() {
+    setForm((f) => ({ ...f, imagePreview: "" }));
+    setImageFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
     if (!form.title.trim()) {
@@ -92,18 +90,26 @@ export function AddRewardDialog({ onAddReward }: AddRewardDialogProps) {
       return;
     }
 
-    onAddReward({
-      title: form.title.trim(),
-      category: form.category.trim(),
-      points,
-      quantity,
-      status: "Draft",
-      stockStatus: form.stockStatus,
-      description: form.description.trim(),
-      image: form.image,
-    });
-
-    resetAndClose();
+    setError(null);
+    setSubmitting(true);
+    try {
+      await onAddReward(
+        {
+          title: form.title.trim(),
+          category: form.category.trim(),
+          points,
+          quantity,
+          status: "Draft",
+          description: form.description.trim(),
+        },
+        imageFile
+      );
+      resetAndClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to add reward.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -113,6 +119,7 @@ export function AddRewardDialog({ onAddReward }: AddRewardDialogProps) {
         setOpen(next);
         if (!next) {
           setForm(emptyForm);
+          setImageFile(null);
           setError(null);
         }
       }}
@@ -141,16 +148,16 @@ export function AddRewardDialog({ onAddReward }: AddRewardDialogProps) {
                 onChange={handleImageChange}
               />
 
-              {form.image ? (
+              {form.imagePreview ? (
                 <div className="relative w-fit">
                   <img
-                    src={form.image}
+                    src={form.imagePreview}
                     alt="Reward preview"
                     className="size-24 rounded-lg border object-cover"
                   />
                   <button
                     type="button"
-                    onClick={() => setForm((f) => ({ ...f, image: "" }))}
+                    onClick={removeImage}
                     className="absolute -right-2 -top-2 rounded-full bg-destructive p-1 text-destructive-foreground"
                     aria-label="Remove image"
                   >
@@ -173,7 +180,7 @@ export function AddRewardDialog({ onAddReward }: AddRewardDialogProps) {
               <Label htmlFor="reward-title">Reward name</Label>
               <Input
                 id="reward-title"
-                placeholder="e.g. Jollibee ₱50 Voucher"
+                placeholder="Enter the reward name"
                 value={form.title}
                 onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                 autoFocus
@@ -185,7 +192,7 @@ export function AddRewardDialog({ onAddReward }: AddRewardDialogProps) {
               <Input
                 id="reward-category"
                 list="reward-category-suggestions"
-                placeholder="e.g. Food, or type your own"
+                placeholder="Select or enter a category"
                 value={form.category}
                 onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
               />
@@ -203,7 +210,7 @@ export function AddRewardDialog({ onAddReward }: AddRewardDialogProps) {
                   id="reward-points"
                   type="number"
                   min={1}
-                  placeholder="e.g. 500"
+                  placeholder="Enter points required"
                   value={form.points}
                   onChange={(e) => setForm((f) => ({ ...f, points: e.target.value }))}
                 />
@@ -215,7 +222,7 @@ export function AddRewardDialog({ onAddReward }: AddRewardDialogProps) {
                   id="reward-quantity"
                   type="number"
                   min={0}
-                  placeholder="e.g. 50"
+                  placeholder="Enter available quantity"
                   value={form.quantity}
                   onChange={(e) => setForm((f) => ({ ...f, quantity: e.target.value }))}
                 />
@@ -223,31 +230,10 @@ export function AddRewardDialog({ onAddReward }: AddRewardDialogProps) {
             </div>
 
             <div className="grid gap-2">
-              <Label htmlFor="reward-stock">Stock status</Label>
-              <Select
-                value={form.stockStatus}
-                onValueChange={(value) =>
-                  setForm((f) => ({ ...f, stockStatus: value as StockStatus }))
-                }
-              >
-                <SelectTrigger id="reward-stock" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {STOCK_STATUSES.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {s}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="grid gap-2">
               <Label htmlFor="reward-description">Description</Label>
               <Textarea
                 id="reward-description"
-                placeholder="What is this reward, and any redemption details..."
+                placeholder="Enter reward details, eligibility, and redemption terms. (Optional) "
                 value={form.description}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 rows={3}
@@ -258,10 +244,12 @@ export function AddRewardDialog({ onAddReward }: AddRewardDialogProps) {
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={resetAndClose}>
+            <Button type="button" variant="outline" onClick={resetAndClose} disabled={submitting}>
               Cancel
             </Button>
-            <Button type="submit">Add reward</Button>
+            <Button type="submit" disabled={submitting}>
+              {submitting ? "Adding..." : "Add reward"}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
