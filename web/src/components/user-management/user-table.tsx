@@ -1,44 +1,50 @@
 import React, { useState } from "react"
 import { Card, CardContent } from "@/components/ui/card"
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table"
 import { Avatar } from "@/components/ui/avatar"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Search, Filter, BadgeCheck, MoreVertical } from "lucide-react"
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuCheckboxItem,
+  DropdownMenuSeparator,
+  DropdownMenuGroup,
+} from "@/components/ui/dropdown-menu"
+import { Search, Filter, BadgeCheck } from "lucide-react"
 import { cn } from "@/lib/utils"
-
-export type UserStatus = "active" | "suspended" | "pending"
-
-export interface UserEntry {
-  id: string
-  name: string
-  avatarUrl?: string
-  verified: boolean
-  barangay: string
-  pointsBalance: number
-  status: UserStatus
-}
+import { UserActionsMenu } from "@/components/user-management/user-actions-menu"
+import type { UserEntry, UserRole, UserStatus } from "@/types/user"
 
 export interface UserTableProps {
   users: UserEntry[]
-  onFilterClick?: () => void
-  onUserActionsClick?: (user: UserEntry) => void
+  onRoleChange: (userId: string, role: UserRole) => void
+  onBanToggle: (userId: string) => void
+  onRemove: (userId: string) => void
 }
 
 const statusConfig: Record<UserStatus, { label: string; className: string }> = {
   active: { label: "Active", className: "text-emerald-600 dark:text-emerald-400" },
-  suspended: { label: "Suspended", className: "text-red-600 dark:text-red-400" },
-  pending: { label: "Pending", className: "text-amber-600 dark:text-amber-400" },
+  banned: { label: "Banned", className: "text-red-600 dark:text-red-400" },
 }
 
-const StatusPill: React.FC<{ status: UserStatus }> = ({ status }) => {
-  const config = statusConfig[status]
-  return (
-    <span className={cn("inline-flex items-center gap-1.5 text-xs font-medium", config.className)}>
-      <span className="h-1.5 w-1.5 rounded-full bg-current" />
-      {config.label}
-    </span>
-  )
+const roleConfig: Record<UserRole, { label: string; className: string }> = {
+  admin: { label: "Admin", className: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
+  moderator: { label: "Moderator", className: "bg-blue-500/10 text-blue-600 dark:text-blue-400" },
+  user: { label: "User", className: "bg-muted text-muted-foreground" },
 }
+
+const allStatuses: UserStatus[] = ["active", "banned"]
+const allRoles: UserRole[] = ["admin", "moderator", "user"]
 
 const getInitials = (name: string) =>
   name
@@ -50,11 +56,37 @@ const getInitials = (name: string) =>
 
 export const UserTable: React.FC<UserTableProps> = ({
   users,
-  onFilterClick,
-  onUserActionsClick,
+  onRoleChange,
+  onBanToggle,
+  onRemove,
 }) => {
   const [query, setQuery] = useState("")
   const [barangayFilter, setBarangayFilter] = useState("")
+  const [statusFilter, setStatusFilter] = useState<Set<UserStatus>>(new Set())
+  const [roleFilter, setRoleFilter] = useState<Set<UserRole>>(new Set())
+
+  const toggleStatus = (status: UserStatus) => {
+    setStatusFilter((prev) => {
+      const next = new Set(prev)
+      next.has(status) ? next.delete(status) : next.add(status)
+      return next
+    })
+  }
+
+  const toggleRole = (role: UserRole) => {
+    setRoleFilter((prev) => {
+      const next = new Set(prev)
+      next.has(role) ? next.delete(role) : next.add(role)
+      return next
+    })
+  }
+
+  const clearFilters = () => {
+    setStatusFilter(new Set())
+    setRoleFilter(new Set())
+  }
+
+  const activeFilterCount = statusFilter.size + roleFilter.size
 
   const filteredUsers = users.filter((user) => {
     const haystack = `${user.name} ${user.id}`.toLowerCase()
@@ -62,7 +94,9 @@ export const UserTable: React.FC<UserTableProps> = ({
     const matchesBarangay = user.barangay
       .toLowerCase()
       .includes(barangayFilter.toLowerCase())
-    return matchesQuery && matchesBarangay
+    const matchesStatus = statusFilter.size === 0 || statusFilter.has(user.status)
+    const matchesRole = roleFilter.size === 0 || roleFilter.has(user.role)
+    return matchesQuery && matchesBarangay && matchesStatus && matchesRole
   })
 
   return (
@@ -84,27 +118,85 @@ export const UserTable: React.FC<UserTableProps> = ({
             onChange={(e) => setBarangayFilter(e.target.value)}
             className="w-48"
           />
-          <Button variant="outline" size="sm" onClick={onFilterClick} className="gap-2">
-            <Filter className="h-4 w-4" />
-            Filter
-          </Button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button variant="outline" size="sm" className="gap-2 relative" />
+              }
+            >
+              <Filter className="h-4 w-4" />
+              Filter
+              {activeFilterCount > 0 && (
+                <span className="ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-medium text-primary-foreground">
+                  {activeFilterCount}
+                </span>
+              )}
+            </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+  <DropdownMenuGroup>
+    <DropdownMenuLabel>Status</DropdownMenuLabel>
+    {allStatuses.map((status) => (
+      <DropdownMenuCheckboxItem
+        key={status}
+        checked={statusFilter.has(status)}
+        onCheckedChange={() => toggleStatus(status)}
+      >
+        {statusConfig[status].label}
+      </DropdownMenuCheckboxItem>
+    ))}
+  </DropdownMenuGroup>
+
+  <DropdownMenuSeparator />
+
+  <DropdownMenuGroup>
+    <DropdownMenuLabel>Role</DropdownMenuLabel>
+    {allRoles.map((role) => (
+      <DropdownMenuCheckboxItem
+        key={role}
+        checked={roleFilter.has(role)}
+        onCheckedChange={() => toggleRole(role)}
+      >
+        {roleConfig[role].label}
+      </DropdownMenuCheckboxItem>
+    ))}
+  </DropdownMenuGroup>
+
+  {activeFilterCount > 0 && (
+    <>
+      <DropdownMenuSeparator />
+      <Button
+        variant="ghost"
+        size="sm"
+        className="w-full justify-center text-xs"
+        onClick={clearFilters}
+      >
+        Clear filters
+      </Button>
+    </>
+  )}
+</DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-xs text-muted-foreground border-b border-border ui-label">
-                <th className="pb-2 font-medium">User</th>
-                <th className="pb-2 font-medium">Barangay</th>
-                <th className="pb-2 font-medium text-right">Points Balance</th>
-                <th className="pb-2 font-medium text-right">Status</th>
-                <th className="pb-2 font-medium text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredUsers.map((user) => (
-                <tr key={user.id} className="border-b border-border last:border-0">
-                  <td className="py-3">
+        <Table>
+          <TableHeader>
+            <TableRow className="ui-label">
+              <TableHead>User</TableHead>
+              <TableHead>Barangay</TableHead>
+              <TableHead>Role</TableHead>
+              <TableHead className="text-right">Points Balance</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredUsers.map((user) => {
+              const status = statusConfig[user.status]
+              const role = roleConfig[user.role]
+              return (
+                <TableRow key={user.id}>
+                  <TableCell>
                     <div className="flex items-center gap-3">
                       <Avatar
                         src={user.avatarUrl}
@@ -123,35 +215,44 @@ export const UserTable: React.FC<UserTableProps> = ({
                         </div>
                       </div>
                     </div>
-                  </td>
-                  <td className="py-3 text-muted-foreground">{user.barangay}</td>
-                  <td className="py-3 text-right font-medium">
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {user.barangay}
+                  </TableCell>
+                  <TableCell>
+                    <span className={cn("inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium", role.className)}>
+                      {role.label}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-right font-medium">
                     {user.pointsBalance.toLocaleString()}
-                  </td>
-                  <td className="py-3 text-right font-medium">
-                    <StatusPill status={user.status} />
-                  </td>
-                  <td className="py-3 text-right">
-                    <button
-                      onClick={() => onUserActionsClick?.(user)}
-                      className="p-1 rounded-md hover:bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      aria-label={`Actions for ${user.name}`}
-                    >
-                      <MoreVertical className="h-4 w-4 text-muted-foreground" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {filteredUsers.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="py-6 text-center text-muted-foreground ui-label">
-                    No users match your search.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                  </TableCell>
+                  <TableCell>
+                    <span className={cn("inline-flex items-center gap-1.5 text-xs font-medium", status.className)}>
+                      <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                      {status.label}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <UserActionsMenu
+                      user={user}
+                      onRoleChange={onRoleChange}
+                      onBanToggle={onBanToggle}
+                      onRemove={onRemove}
+                    />
+                  </TableCell>
+                </TableRow>
+              )
+            })}
+            {filteredUsers.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={6} className="py-6 text-center text-muted-foreground ui-label">
+                  No users match your filters.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </CardContent>
     </Card>
   )

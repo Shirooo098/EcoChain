@@ -1,65 +1,54 @@
-import React, { useState } from "react"
+import React, { useEffect, useMemo, useState } from "react"
 import { DashboardHeader } from "@/components/dashboard/dashboard-header"
 import { AuditLogToolbar } from "@/components/audit-log/audit-log-toolbar"
 import { AuditLogTable } from "@/components/audit-log/audit-log-table"
-import type { AuditLogEntry } from "@/types/audit"
+import { api } from "@/lib/api"
+import type { AuditLogEntry, AuditActionType } from "@/types/audit"
 
-// TODO: replace mock data with live API data once endpoints are available
-const auditLogData: AuditLogEntry[] = [
-  {
-    id: "AL-1001",
-    timestamp: "2026-08-03 09:12 AM",
-    actor: { name: "Admin User", role: "CEMO Director" },
-    actionType: "update",
-    action: "changed status to Maintenance",
-    target: "Kiosk K-401",
-    ipAddress: "192.168.1.24",
-  },
-  {
-    id: "AL-1000",
-    timestamp: "2026-08-02 04:45 PM",
-    actor: { name: "Elena Reyes", role: "Moderator" },
-    actionType: "approval",
-    action: "approved reward redemption",
-    target: "Reward RWD-2201",
-    ipAddress: "192.168.1.31",
-  },
-  {
-    id: "AL-0999",
-    timestamp: "2026-08-02 11:03 AM",
-    actor: { name: "Admin User", role: "CEMO Director" },
-    actionType: "create",
-    action: "added new kiosk",
-    target: "Kiosk K-205",
-    ipAddress: "192.168.1.24",
-  },
-  {
-    id: "AL-0998",
-    timestamp: "2026-08-01 08:20 AM",
-    actor: { name: "Mark Bautista", role: "User" },
-    actionType: "login",
-    action: "signed in",
-    target: "Web Portal",
-    ipAddress: "10.0.4.12",
-  },
-  {
-    id: "AL-0997",
-    timestamp: "2026-07-31 02:15 PM",
-    actor: { name: "Admin User", role: "CEMO Director" },
-    actionType: "delete",
-    action: "removed suspended user",
-    target: "USR-7912",
-    ipAddress: "192.168.1.24",
-  },
+// audit.ts only exports the union type, not a value array, so it's listed here.
+// Keep this in sync with AuditActionType in types/audit.ts.
+const ALL_ACTION_TYPES: AuditActionType[] = [
+  "create",
+  "update",
+  "delete",
+  "login",
+  "approval",
+  "export",
+  "access_denied",
 ]
+
+const ALL_ROLES = ["user", "moderator", "admin"]
 
 export const AuditLogPage: React.FC = () => {
   const [query, setQuery] = useState("")
+  const [entries, setEntries] = useState<AuditLogEntry[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [selectedActionTypes, setSelectedActionTypes] = useState<AuditActionType[]>([])
+  const [selectedRoles, setSelectedRoles] = useState<string[]>([])
 
-  const filteredEntries = auditLogData.filter((entry) => {
-    const haystack = `${entry.actor.name} ${entry.action} ${entry.target}`.toLowerCase()
-    return haystack.includes(query.toLowerCase())
-  })
+  useEffect(() => {
+    api
+      .getAuditLog()
+      .then(({ entries }) => setEntries(entries))
+      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load audit log"))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const filteredEntries = useMemo(() => {
+    return entries.filter((entry) => {
+      const haystack = `${entry.actor.name} ${entry.action} ${entry.target}`.toLowerCase()
+      const matchesQuery = haystack.includes(query.toLowerCase())
+
+      const matchesActionType =
+        selectedActionTypes.length === 0 || selectedActionTypes.includes(entry.actionType)
+
+      const matchesRole =
+        selectedRoles.length === 0 || selectedRoles.includes(entry.actor.role)
+
+      return matchesQuery && matchesActionType && matchesRole
+    })
+  }, [entries, query, selectedActionTypes, selectedRoles])
 
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors">
@@ -75,9 +64,28 @@ export const AuditLogPage: React.FC = () => {
           </p>
         </div>
 
-        <AuditLogToolbar query={query} onQueryChange={setQuery} />
+        <AuditLogToolbar
+          query={query}
+          onQueryChange={setQuery}
+          actionTypes={ALL_ACTION_TYPES}
+          selectedActionTypes={selectedActionTypes}
+          onActionTypesChange={setSelectedActionTypes}
+          roles={ALL_ROLES}
+          selectedRoles={selectedRoles}
+          onRolesChange={setSelectedRoles}
+        />
 
-        <AuditLogTable entries={filteredEntries} />
+        {error && (
+          <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <p className="text-sm text-muted-foreground ui-label">Loading audit log...</p>
+        ) : (
+          <AuditLogTable entries={filteredEntries} />
+        )}
       </main>
     </div>
   )

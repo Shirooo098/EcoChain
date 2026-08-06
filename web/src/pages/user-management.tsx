@@ -1,69 +1,113 @@
-import React from "react"
-import { useNavigate } from "react-router-dom"
-import { useAuth } from "@/hooks/use-auth"
+import React, { useEffect, useState } from "react"
 import { DashboardHeader } from "@/components/dashboard/dashboard-header"
 import { UserTable } from "@/components/user-management/user-table"
-import type { UserEntry } from "@/components/user-management/user-table"
-
-// TODO: replace mock data with live API data once endpoints are available
-const usersData: UserEntry[] = [
-  {
-    id: "USR-8000",
-    name: "Juan Dela Cruz",
-    verified: true,
-    barangay: "San Isidro",
-    pointsBalance: 15420,
-    status: "active",
-  },
-  {
-    id: "USR-8001",
-    name: "Elena Reyes",
-    verified: false,
-    barangay: "Bagong Silang",
-    pointsBalance: 14890,
-    status: "active",
-  },
-  {
-    id: "USR-8002",
-    name: "Mark Bautista",
-    verified: true,
-    barangay: "Maligaya",
-    pointsBalance: 13200,
-    status: "active",
-  },
-  {
-    id: "USR-8003",
-    name: "Ana Lim",
-    verified: false,
-    barangay: "San Isidro",
-    pointsBalance: 12150,
-    status: "active",
-  },
-  {
-    id: "USR-8004",
-    name: "Pedro Garcia",
-    verified: true,
-    barangay: "Rosario",
-    pointsBalance: 11800,
-    status: "active",
-  },
-]
+import { api } from "@/lib/api"
+import type { UserEntry, UserRole } from "@/types/user"
 
 export const UserManagementPage: React.FC = () => {
-    
+  const [users, setUsers] = useState<UserEntry[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const loadUsers = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const { users } = await api.getUsers()
+      setUsers(users)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load users")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadUsers()
+  }, [])
+
+const handleRoleChange = async (userId: string, role: UserRole) => {
+  const prev = users
+  const target = users.find((u) => u.id === userId)
+  setUsers((p) => p.map((u) => (u.id === userId ? { ...u, role } : u)))
+  try {
+    await api.updateUserRole(userId, role)
+    await api.logAuditEvent({
+      actionType: "update",
+      action: `Changed role to ${role}`,
+      target: target?.name ?? userId,
+    })
+  } catch (err) {
+    setUsers(prev) // revert on failure
+    setError(err instanceof Error ? err.message : "Failed to update role")
+  }
+}
+
+const handleBanToggle = async (userId: string) => {
+  const target = users.find((u) => u.id === userId)
+  if (!target) return
+  const nextBanned = target.status !== "banned"
+  const prev = users
+  setUsers((p) =>
+    p.map((u) => (u.id === userId ? { ...u, status: nextBanned ? "banned" : "active" } : u))
+  )
+  try {
+    await api.toggleUserBan(userId, nextBanned)
+    await api.logAuditEvent({
+      actionType: nextBanned ? "update" : "update",
+      action: nextBanned ? "Banned user" : "Unbanned user",
+      target: target.name,
+    })
+  } catch (err) {
+    setUsers(prev)
+    setError(err instanceof Error ? err.message : "Failed to update ban status")
+  }
+}
+
+const handleRemove = async (userId: string) => {
+  const target = users.find((u) => u.id === userId)
+  const prev = users
+  setUsers((p) => p.filter((u) => u.id !== userId))
+  try {
+    await api.deleteUser(userId)
+    await api.logAuditEvent({
+      actionType: "delete",
+      action: "Removed user",
+      target: target?.name ?? userId,
+    })
+  } catch (err) {
+    setUsers(prev)
+    setError(err instanceof Error ? err.message : "Failed to remove user")
+  }
+}
 
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors">
-        <DashboardHeader />
+      <DashboardHeader />
 
-      <main className="max-w-7xl mx-auto p-6 space-y-6">
+      <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
         <div className="space-y-1">
-          <h2 className="text-2xl font-bold tracking-tight ui-label">
+          <h2 className="ui-label text-2xl font-bold tracking-tight">
             User Management
           </h2>
         </div>
 
-        <UserTable users={usersData} />
+        {error && (
+          <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <p className="text-sm text-muted-foreground ui-label">Loading users...</p>
+        ) : (
+          <UserTable
+            users={users}
+            onRoleChange={handleRoleChange}
+            onBanToggle={handleBanToggle}
+            onRemove={handleRemove}
+          />
+        )}
       </main>
     </div>
   )

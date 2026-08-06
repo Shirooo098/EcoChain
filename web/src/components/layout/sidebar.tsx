@@ -17,10 +17,13 @@ import {
   ChevronsLeft,
   ChevronsRight,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useAuthContext } from "@/context/auth-context";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 import { IconQrcode } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
+
 
 const managementItems = [
   { label: "Overview", href: "/dashboard", icon: LayoutGrid },
@@ -32,6 +35,7 @@ const managementItems = [
   { label: "Transaction Module", href: "/transaction-module", icon: IconQrcode },
 ];
 
+
 const otherItems = [
   { label: "Announcements", href: "/announcements", icon: Megaphone },
   { label: "Leaderboard", href: "/leaderboard", icon: Crown },
@@ -41,9 +45,18 @@ export function Sidebar() {
   const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  
+  const navigate = useNavigate();
+  const { signOut } = useAuthContext();
 
   const isActive = (href: string) => pathname === href;
   const closeMobile = () => setMobileOpen(false);
+
+  const handleLogout = async () => {
+    await signOut();
+    navigate("/login", { replace: true });
+  };
+
 
   return (
     <>
@@ -200,6 +213,7 @@ export function Sidebar() {
             </button>
 
             <button
+              onClick={handleLogout}
               title={collapsed ? "Logout" : undefined}
               className={cn(
                 "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-gray-400 transition-colors hover:bg-white/5 hover:text-white whitespace-nowrap",

@@ -1,40 +1,20 @@
-import { View, Text, StyleSheet } from "react-native";
+import React from "react";
+import { Platform } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import ProfileHome from "../../../components/profile/profileHome";
+import { useProfile } from "@/hooks/useProfile";
 
 export default function Profile() {
+  const { state, actions } = useProfile();
+  const insets = useSafeAreaInsets();
+
+  const tabBarHeight = Platform.OS === "ios" ? 20 : 80 - insets.bottom;
+
   return (
-    <View style={styles.container}>
-
-      <Text style={styles.title}>
-        Welcome to EcoChain 
-      </Text>
-
-      <Text style={styles.subtitle}>
-        Profile Screen
-      </Text>
-
-    </View>
+    <ProfileHome
+      state={state}
+      actions={actions}
+      tabBarHeight={tabBarHeight}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-
-  container:{
-    flex:1,
-    justifyContent:"center",
-    alignItems:"center",
-    backgroundColor:"#fff"
-  },
-
-  title:{
-    fontSize:30,
-    fontWeight:"bold",
-    color:"#5FA8D3"
-  },
-
-  subtitle:{
-    marginTop:10,
-    fontSize:18,
-    color:"#666"
-  }
-
-});

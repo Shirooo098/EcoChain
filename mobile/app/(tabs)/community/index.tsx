@@ -1,40 +1,86 @@
-import { View, Text, StyleSheet } from "react-native";
+import React from "react";
+import { StyleSheet, Platform, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { scale, verticalScale } from "react-native-size-matters";
+import Leaderboard from "../../../components/community/lead";
 
 export default function Community() {
+  const insets = useSafeAreaInsets();
+  const tabBarHeight = Platform.OS === "ios" ? 20 : 80 - insets.bottom;
+
   return (
-    <View style={styles.container}>
+    <LinearGradient
+      colors={["#4B84C4", "#6EA4D7", "#9CC6EA", "#C8E0EE", "#E7EEF3"]}
+      locations={[0, 0.18, 0.35, 0.55, 1]}
+      style={styles.gradient}
+    >
+      <View pointerEvents="none" style={styles.decorLayer}>
+        <View style={styles.highlight} />
+        <View style={styles.circle1} />
+        <View style={styles.circle2} />
+        <View style={styles.circle3} />
+      </View>
 
-      <Text style={styles.title}>
-        Welcome to EcoChain 
-      </Text>
-
-      <Text style={styles.subtitle}>
-        Community Screen
-      </Text>
-
-    </View>
+      <View style={[styles.content, { paddingTop: verticalScale(35), paddingBottom: verticalScale(10) }]}>
+        <Leaderboard tabBarHeight={tabBarHeight} bottomBackgroundColor="#E7EEF3" />
+      </View>
+    </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
-
-  container:{
-    flex:1,
-    justifyContent:"center",
-    alignItems:"center",
-    backgroundColor:"#fff"
+  gradient: {
+    flex: 1,
   },
-
-  title:{
-    fontSize:30,
-    fontWeight:"bold",
-    color:"#5FA8D3"
+  decorLayer: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 0,
   },
-
-  subtitle:{
-    marginTop:10,
-    fontSize:18,
-    color:"#666"
-  }
-
+  content: {
+    flex: 1,
+    zIndex: 10,
+    
+  },
+  highlight: {
+    position: "absolute",
+    width: scale(420),
+    height: verticalScale(120),
+    top: -70,
+    left: -70,
+    borderRadius: scale(220),
+    backgroundColor: "rgba(255,255,255,0.12)",
+    transform: [{ rotate: "-12deg" }],
+  },
+  circle1: {
+    position: "absolute",
+    width: scale(260),
+    height: scale(260),
+    borderRadius: scale(130),
+    backgroundColor: "rgba(255,255,255,0.10)",
+    top: -90,
+    right: -70,
+  },
+  circle2: {
+    position: "absolute",
+    width: scale(180),
+    height: scale(180),
+    borderRadius: scale(90),
+    backgroundColor: "rgba(255,255,255,0.07)",
+    bottom: -60,
+    left: -40,
+  },
+  circle3: {
+    position: "absolute",
+    width: scale(120),
+    height: scale(120),
+    borderRadius: scale(60),
+    backgroundColor: "rgba(255,255,255,0.12)",
+    top: verticalScale(120),
+    right: scale(110),
+  },
 });

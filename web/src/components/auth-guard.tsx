@@ -4,10 +4,11 @@ import { useAuth } from "@/hooks/use-auth"
 
 interface AuthGuardProps {
   requireAuth?: boolean
+  allowedRoles?: string[]
 }
 
-export const AuthGuard: React.FC<AuthGuardProps> = ({ requireAuth = true }) => {
-  const { isAuthenticated, isLoading } = useAuth()
+export const AuthGuard: React.FC<AuthGuardProps> = ({ requireAuth = true, allowedRoles }) => {
+  const { isAuthenticated, isLoading, user } = useAuth()
 
   if (isLoading) {
     return (
@@ -23,6 +24,10 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({ requireAuth = true }) => {
 
   if (!requireAuth && isAuthenticated) {
     return <Navigate to="/dashboard" replace />
+  }
+
+  if (requireAuth && allowedRoles && user && !allowedRoles.includes(user.role || "user")) {
+    return <Navigate to="/unauthorized" replace />
   }
 
   return <Outlet />

@@ -5,6 +5,8 @@ export type AuditActionType =
   | "login"
   | "approval"
   | "export"
+  | "access_denied"
+  
 
 export interface AuditLogEntry {
   id: string

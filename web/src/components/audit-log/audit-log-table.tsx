@@ -15,6 +15,7 @@ const actionConfig: Record<AuditActionType, { label: string; className: string }
   login: { label: "Login", className: "bg-muted text-muted-foreground" },
   approval: { label: "Approval", className: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
   export: { label: "Export", className: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+  access_denied: { label: "Access Denied", className: "bg-red-500/10 text-red-600 dark:text-red-400" },
 }
 
 export const AuditLogTable: React.FC<AuditLogTableProps> = ({ entries }) => {

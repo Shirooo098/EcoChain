@@ -28,7 +28,11 @@ export const auth = betterAuth({
     // Web applications (Cookies via CORS)
     process.env.FRONTEND_URL || "http://localhost:3000",
     "http://localhost:5173", // Common Vite web port
-    // Mobile applications (Custom UI schemes for React Native / Expo / Flutter)
+    // Mobile applications (Custom UI schemes & local dev servers for React Native / Expo / Flutter)
+    "http://localhost:8081",
+    "http://localhost:8082",
+    "http://192.168.1.247:8082",
+    "http://10.0.2.2:8081",
     "ecochain://",
     "exp://",
   ],
@@ -87,7 +91,7 @@ export const auth = betterAuth({
     phoneNumber({
       sendOTP: async ({ phoneNumber, code }, request) => {
         console.log(`[SMS VERIFICATION] Dispatching OTP ${code} via Semaphore to ${phoneNumber}`);
-        
+
         const apiKey = process.env.SEMAPHORE_API_KEY;
         const senderName = process.env.SEMAPHORE_SENDER_NAME || "SEMAPHORE";
 
@@ -117,7 +121,7 @@ export const auth = betterAuth({
         }
       },
       phoneNumberValidator: (num) => validateE164(num), // Rejects non-canonical phone strings
-      requireVerification: true, // Enforces SMS OTP verification before signing in
+      // requireVerification: true, // Enforces SMS OTP verification before signing in
     }),
 
   ],
