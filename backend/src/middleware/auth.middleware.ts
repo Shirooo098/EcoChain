@@ -122,32 +122,6 @@ export const requireRole = (allowedRoles: string[]) => {
   };
 };
 
-export const requireMobileUser = (req: Request, res: Response, next: NextFunction): void => {
-  if (!req.user) {
-    res.status(401).json({ error: "Unauthorized", message: "Authentication required via stateless Bearer token." });
-    return;
-  }
-
-  const authHeader = req.headers["authorization"] || req.headers["Authorization"];
-  if (!authHeader || typeof authHeader !== "string" || !authHeader.toLowerCase().startsWith("bearer ")) {
-    res.status(403).json({
-      error: "Forbidden",
-      message: "Strict Platform-Role Gating: Consumer mobile operations require authentication via stateless Bearer tokens.",
-    });
-    return;
-  }
-
-  const userRole = req.user.role || "user";
-  if (userRole !== "user") {
-    res.status(403).json({
-      error: "Forbidden",
-      message: `Strict Platform-Role Gating: Role '${userRole}' is prohibited from accessing consumer mobile routes.`,
-    });
-    return;
-  }
-
-  next();
-};
 
 // Convenience shortcuts for canonical roles
 export const requireAdmin = requireRole(["admin"]);
