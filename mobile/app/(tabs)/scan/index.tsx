@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import React, { useState, useRef } from "react";
 import {
   View,
@@ -339,4 +340,10 @@ export default function ScanScreen() {
       </CameraView>
     </View>
   );
+=======
+import Scan from "@/components/scan/scan";
+
+export default function ScanScreen() {
+  return <Scan />;
+>>>>>>> origin/feature/mobile
 }

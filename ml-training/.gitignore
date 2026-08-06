@@ -1,8 +1,0 @@
-/EcoChain*
-/.venv*
-.env
-/train*/*.png
-/train*/*.jpg
-/train*/*.csv
-/frames
-/videos

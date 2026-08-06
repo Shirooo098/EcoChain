@@ -1,3 +1,7 @@
+<<<<<<< HEAD
+=======
+// lib/auth-client.ts
+>>>>>>> origin/feature/mobile
 import { createAuthClient } from "better-auth/react";
 import * as SecureStore from "expo-secure-store";
 
@@ -27,6 +31,7 @@ export const removeStoredToken = async (): Promise<void> => {
   }
 };
 
+<<<<<<< HEAD
 export const storeTokenFromResult = async (resData: any): Promise<boolean> => {
   if (resData?.token && typeof resData.token === "string") {
     await setStoredToken(resData.token);
@@ -39,11 +44,14 @@ export const storeTokenFromResult = async (resData: any): Promise<boolean> => {
   return false;
 };
 
+=======
+>>>>>>> origin/feature/mobile
 const baseURL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:5000";
 
 export const authClient = createAuthClient({
   baseURL,
   fetchOptions: {
+<<<<<<< HEAD
     onRequest: async (req: any) => {
       const token = await getStoredToken();
       if (token) {
@@ -58,3 +66,34 @@ export const authClient = createAuthClient({
     },
   },
 });
+=======
+    // Attaches "Authorization: Bearer <token>" to every outgoing request
+    auth: {
+      type: "Bearer",
+      token: async () => (await getStoredToken()) ?? "",
+    },
+    // Captures the token whenever the server issues/rotates one
+    // (sign-in, sign-up, and any other successful auth response)
+    onSuccess: async (ctx) => {
+  console.log(
+    "Headers on this response:",
+    [...ctx.response.headers.entries()]
+  );
+
+  const authToken = ctx.response.headers.get("set-auth-token");
+
+  console.log("Captured token:", authToken);
+
+  if (authToken) {
+    await setStoredToken(authToken);
+    console.log("Token saved to SecureStore");
+  } else {
+    console.warn("No set-auth-token header found.");
+  }
+},
+    onError: (ctx) => {
+      console.error("[authClient] request failed:", ctx.error);
+    },
+  },
+});
+>>>>>>> origin/feature/mobile

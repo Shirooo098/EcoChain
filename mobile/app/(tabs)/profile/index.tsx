@@ -1,4 +1,5 @@
 import React from "react";
+<<<<<<< HEAD
 import { View, Text, TouchableOpacity } from "react-native";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -20,5 +21,24 @@ export default function Profile() {
         <Text className="text-white font-bold text-base">Sign Out</Text>
       </TouchableOpacity>
     </View>
+=======
+import { Platform } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import ProfileHome from "../../../components/profile/profileHome";
+import { useProfile } from "@/hooks/useProfile";
+
+export default function Profile() {
+  const { state, actions } = useProfile();
+  const insets = useSafeAreaInsets();
+
+  const tabBarHeight = Platform.OS === "ios" ? 20 : 80 - insets.bottom;
+
+  return (
+    <ProfileHome
+      state={state}
+      actions={actions}
+      tabBarHeight={tabBarHeight}
+    />
+>>>>>>> origin/feature/mobile
   );
 }

@@ -1,10 +1,6 @@
 import { relations } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, index } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, integer, index } from "drizzle-orm/pg-core";
 
-/**
- * Better-Auth canonical database schema for Neon PostgreSQL using Drizzle ORM.
- * Supports core authentication, admin governance (roles, ban states), and SMS verification (phoneNumber).
- */
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -16,14 +12,24 @@ export const user = pgTable("user", {
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
-  // Admin plugin fields
   role: text("role").default("user"),
   banned: boolean("banned").default(false),
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires"),
-  // SMS OTP & phone verification fields
   phoneNumber: text("phone_number").unique(),
   phoneNumberVerified: boolean("phone_number_verified").default(false),
+  // Profile identity fields
+  username: text("username").unique(),
+  isVerified: boolean("is_verified").default(false),
+  // Address fields (Philippines-style address)
+  block: text("block"),
+  lot: text("lot"),
+  houseNo: text("house_no"),
+  street: text("street"),
+  barangay: text("barangay"),
+  city: text("city"),
+  stateOrProvince: text("state_or_province"),
+  zipCode: text("zip_code"),
 });
 
 export const session = pgTable(
@@ -106,3 +112,37 @@ export const accountRelations = relations(account, ({ one }) => ({
     references: [user.id],
   }),
 }));
+
+export const auditLog = pgTable("audit_log", {
+  id: text("id").primaryKey(),
+  actorId: text("actor_id").notNull(),
+  actorName: text("actor_name").notNull(),
+  actorRole: text("actor_role").notNull(),
+  actionType: text("action_type").notNull(),
+  action: text("action").notNull(),
+  target: text("target").notNull(),
+  ipAddress: text("ip_address"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const reward = pgTable(
+  "reward",
+  {
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    category: text("category").notNull(),
+    points: integer("points").notNull(),
+    quantity: integer("quantity").notNull().default(0),
+    status: text("status").notNull().default("Draft"), 
+    stockStatus: text("stock_status").notNull().default("In Stock"),
+    description: text("description").default(""),
+    image: text("image").default(""),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [index("reward_sortOrder_idx").on(table.sortOrder)]
+);

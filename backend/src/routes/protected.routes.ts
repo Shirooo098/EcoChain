@@ -1,9 +1,10 @@
 import { Router, Request, Response } from "express";
-import { eq } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import { db } from "../lib/db";
-import { session as sessionTable, user as userTable } from "../lib/schema";
+import { auditLog, session as sessionTable, user as userTable } from "../lib/schema";
 import { requireAuth, requireVerifiedSMS, requireAdmin, requireModeratorOrAdmin, requireMobileUser } from "../middleware/auth.middleware";
 import multer from "multer";
+import { auth } from "../lib/auth";
 
 export const protectedRouter = Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -11,6 +12,28 @@ const upload = multer({ storage: multer.memoryStorage() });
 // Apply requireAuth requirement to all routes in this router
 protectedRouter.use(requireAuth);
 
+
+protectedRouter.post("/audit-log", requireAuth, async (req: Request, res: Response) => {
+  const { actionType, action, target } = req.body;
+
+  try {
+    await db.insert(auditLog).values({
+      id: crypto.randomUUID(),
+      actorId: req.user.id,
+      actorName: req.user.name,
+      actorRole: req.user.role || "user",
+      actionType,
+      action,
+      target,
+      ipAddress: req.ip,
+      createdAt: new Date(),
+    });
+    res.json({ success: true });
+  } catch (error: any) {
+    console.error("Failed to write audit log:", error);
+    res.status(500).json({ error: "Failed to log event" });
+  }
+});
 /**
  * Reusable User Metadata Projection Helper.
  * Ensures consistent serialization of user profile fields and verification status across endpoints.
@@ -136,6 +159,38 @@ protectedRouter.get("/admin/system-governance", requireAdmin, (req: Request, res
   });
 });
 
+protectedRouter.get("/audit-log", requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const entries = await db
+      .select()
+      .from(auditLog)
+      .orderBy(desc(auditLog.createdAt))
+      .limit(100);
+
+    res.json({
+      success: true,
+      entries: entries.map((e) => ({
+        id: e.id,
+        timestamp: e.createdAt.toLocaleString("en-US", {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "numeric",
+          minute: "2-digit",
+        }),
+        actor: { name: e.actorName, role: e.actorRole },
+        actionType: e.actionType,
+        action: e.action,
+        target: e.target,
+        ipAddress: e.ipAddress ?? "—",
+      })),
+    });
+  } catch (error: any) {
+    console.error("Failed to fetch audit log:", error);
+    res.status(500).json({ error: "Failed to fetch audit log" });
+  }
+});
+
 /**
  * Admin Governance Endpoint: Modify Role & Strict Multi-Client Revocation
  * Enforces immediate session termination across all devices (Web cookies & Mobile Bearer tokens)
@@ -143,24 +198,27 @@ protectedRouter.get("/admin/system-governance", requireAdmin, (req: Request, res
  */
 protectedRouter.post("/admin/users/:userId/governance-action", requireAdmin, async (req: Request, res: Response) => {
   const userId = String(req.params.userId);
-  const { newRole, revokeReason } = req.body;
+  const { newRole } = req.body;
 
   try {
-    console.log(`[GOVERNANCE] Executing security action on user ${userId}. Revoking all web & mobile sessions. Reason: ${revokeReason || "Role / Security modification"}`);
-    
     if (newRole) {
-      // Update target user's role in PostgreSQL
-      await db.update(userTable).set({ role: newRole }).where(eq(userTable.id, userId));
+      await auth.api.setRole({
+        body: { userId, role: newRole },
+        headers: req.headers as any,
+      });
     }
 
-    // Enforce ADR 0003 Strict Multi-Client Revocation: Immediately prune all active user sessions from PostgreSQL
-    const deletedSessions = await db.delete(sessionTable).where(eq(sessionTable.userId, userId));
-    
+    // Still enforce ADR 0003: revoke all sessions after a role change
+    await auth.api.revokeUserSessions({
+      body: { userId },
+      headers: req.headers as any,
+    });
+
     res.json({
       success: true,
-      message: `Governance action applied to user ${userId}. Strict Multi-Client Revocation enforced across all active mobile and web sessions.`,
+      message: `Role updated to ${newRole}. All active sessions revoked.`,
       targetUserId: userId,
-      assignedRole: newRole || "unmodified",
+      assignedRole: newRole,
       sessionsRevoked: true,
     });
   } catch (error: any) {
@@ -168,3 +226,95 @@ protectedRouter.post("/admin/users/:userId/governance-action", requireAdmin, asy
     res.status(500).json({ error: "Governance execution failed", details: error.message });
   }
 });
+
+/////luis added
+
+
+protectedRouter.get("/users", requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const users = await db.select().from(userTable);
+
+    res.json({
+      success: true,
+      users: users.map((u) => ({
+        id: u.id,
+        name: u.name,
+        avatarUrl: u.image ?? undefined,
+        verified: u.phoneNumberVerified ?? false,
+        status: u.banned ? "banned" : "active",
+        role: u.role || "user",
+        banReason: u.banReason ?? null,
+        banExpires: u.banExpires ?? null, 
+        barangay: "—",
+        pointsBalance: 0,
+      })),
+    });
+  } catch (error: any) {
+    console.error("Error fetching users:", error);
+    res.status(500).json({ error: "Failed to fetch users", details: error.message });
+  }
+});
+
+/**
+ * Admin Governance Endpoint: Ban / Unban User
+ * Banning enforces ADR 0003 Strict Multi-Client Revocation, identical to role changes:
+ * setting banned=true immediately deletes all active sessions (web & mobile) so the
+ * ban takes effect on the user's very next request rather than at token expiry.
+ * Unbanning does not touch sessions — there is nothing to revoke.
+ */
+protectedRouter.patch("/admin/users/:userId/ban", requireAdmin, async (req: Request, res: Response) => {
+  const userId = String(req.params.userId);
+  const { banned, banReason, banExpiresIn } = req.body;
+
+  try {
+    if (banned) {
+      await auth.api.banUser({
+        body: {
+          userId,
+          banReason: banReason || "No reason provided",
+          // banExpiresIn is in seconds; omit for a permanent ban
+          ...(banExpiresIn ? { banExpiresIn } : {}),
+        },
+        headers: req.headers as any,
+      });
+    } else {
+      await auth.api.unbanUser({
+        body: { userId },
+        headers: req.headers as any,
+      });
+    }
+
+    res.json({
+      success: true,
+      message: banned
+        ? `User ${userId} banned${banExpiresIn ? " temporarily" : " permanently"}. Sessions revoked.`
+        : `User ${userId} unbanned.`,
+      targetUserId: userId,
+      banned: !!banned,
+    });
+  } catch (error: any) {
+    console.error("Error updating ban status:", error);
+    res.status(500).json({ error: "Failed to update ban status", details: error.message });
+  }
+});
+
+protectedRouter.delete("/admin/users/:userId", requireAdmin, async (req: Request, res: Response) => {
+  const userId = String(req.params.userId);
+
+  try {
+    await auth.api.removeUser({
+      body: { userId },
+      headers: req.headers as any,
+    });
+
+    res.json({
+      success: true,
+      message: `User ${userId} removed.`,
+      targetUserId: userId,
+    });
+  } catch (error: any) {
+    console.error("Error removing user:", error);
+    res.status(500).json({ error: "Failed to remove user", details: error.message });
+  }
+});
+

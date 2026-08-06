@@ -5,14 +5,7 @@ import { db } from "./db";
 import * as schema from "./schema";
 import { validateE164 } from "./phone";
 
-/**
- * Central Better-Auth configuration.
- * - Uses Drizzle ORM adapter connecting to Neon PostgreSQL.
- * - Usable for both Web (Cookies) and Mobile (Bearer Token plugin).
- * - Roles supported via Admin plugin: 'user', 'moderator', 'admin'.
- * - SMS Verification via phoneNumber plugin with unique phone number constraint.
- * - Google OAuth and basic email/password providers configured.
- */
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -21,7 +14,6 @@ export const auth = betterAuth({
   secret: process.env.BETTER_AUTH_SECRET || "fallback-dev-secret-please-change",
   baseURL: process.env.BETTER_AUTH_URL || "http://localhost:5000",
   trustedOrigins: [
-    // Web applications (Cookies via CORS)
     process.env.FRONTEND_URL || "http://localhost:3000",
     "http://localhost:5173", // Common Vite web port
     // Mobile applications (Custom UI schemes & local dev servers for React Native / Expo / Flutter)
@@ -40,7 +32,7 @@ export const auth = betterAuth({
       phoneNumber: {
         type: "string",
         required: false,
-        unique: true, // Enforces unique telephone number across users in DB schema
+        unique: true,
       },
       phoneNumberVerified: {
         type: "boolean",
@@ -50,7 +42,49 @@ export const auth = betterAuth({
       role: {
         type: "string",
         required: false,
-        defaultValue: "user", // Default role assigned to new sign-ups
+        defaultValue: "user",
+      },
+      username: {
+        type: "string",
+        required: false,
+        unique: true,
+      },
+      isVerified: {
+        type: "boolean",
+        required: false,
+        defaultValue: false,
+      },
+      block: {
+        type: "string",
+        required: false,
+      },
+      lot: {
+        type: "string",
+        required: false,
+      },
+      houseNo: {
+        type: "string",
+        required: false,
+      },
+      street: {
+        type: "string",
+        required: false,
+      },
+      barangay: {
+        type: "string",
+        required: false,
+      },
+      city: {
+        type: "string",
+        required: false,
+      },
+      stateOrProvince: {
+        type: "string",
+        required: false,
+      },
+      zipCode: {
+        type: "string",
+        required: false,
       },
     },
   },
@@ -61,29 +95,11 @@ export const auth = betterAuth({
     },
   },
   plugins: [
-    /**
-     * Bearer Token Plugin:
-     * Essential for Mobile Apps (React Native, iOS, Android).
-     * Converts Authorization: Bearer <session_token> headers into session objects
-     * automatically alongside typical web browser cookie authentication.
-     */
     bearer(),
-
-    /**
-     * Admin Plugin:
-     * Configures role-based permissions supporting 'user', 'moderator', and 'admin'.
-     * Allows system administration endpoints directly natively within Better-Auth.
-     */
     admin({
       defaultRole: "user",
-      adminRole: ["admin", "moderator"], // Authorizes admin helpers for admins & mods
+      adminRole: ["admin", "moderator"],
     }),
-
-    /**
-     * PhoneNumber & SMS Verification Plugin:
-     * Manages OTP generation, dispatch via SMS, and verification.
-     * Prevents login completion if phone verification is unverified when logging in via phone.
-     */
     phoneNumber({
       sendOTP: async ({ phoneNumber, code }, request) => {
         console.log(`[SMS VERIFICATION] Dispatching OTP ${code} via Semaphore to ${phoneNumber}`);
@@ -119,7 +135,6 @@ export const auth = betterAuth({
       phoneNumberValidator: (num) => validateE164(num), // Rejects non-canonical phone strings
       // requireVerification: true, // Enforces SMS OTP verification before signing in
     }),
-
   ],
 });
 
