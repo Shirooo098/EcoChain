@@ -18,29 +18,34 @@ export default function EditProfileRoute() {
   );
 
   const uploadAvatar = async (localUri: string): Promise<string> => {
-    const token = await getStoredToken();
-    const baseURL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:5000";
+  const token = await getStoredToken();
+  const baseURL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:5000";
 
-    const formData = new FormData();
-    formData.append("file", {
-      uri: localUri,
-      name: "avatar.jpg",
-      type: "image/jpeg",
-    } as any);
+  const formData = new FormData();
+  formData.append("file", {
+    uri: localUri,
+    name: "avatar.jpg",
+    type: "image/jpeg",
+  } as any);
 
-    const res = await fetch(`${baseURL}/api/upload-avatar`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        // Do NOT set Content-Type manually — RN sets the multipart boundary itself
-      },
-      body: formData,
-    });
+  const res = await fetch(`${baseURL}/api/upload-avatar`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      // Do NOT set Content-Type manually — RN sets the multipart boundary itself
+    },
+    body: formData,
+  });
 
-    if (!res.ok) throw new Error("Avatar upload failed");
-    const { url } = await res.json();
-    return url as string;
-  };
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    console.log("Upload failed:", res.status, text); // <-- new line
+    throw new Error(text || "Avatar upload failed"); // <-- changed
+  }
+
+  const { url } = await res.json();
+  return url as string;
+};
 
   return (
     <EditProfileScreen
