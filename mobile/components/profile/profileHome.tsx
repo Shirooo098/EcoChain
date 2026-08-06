@@ -12,6 +12,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scale, verticalScale } from "react-native-size-matters";
 
+import { isProfileComplete } from "@/utils/profileVerification";
+
 import ProfileBanner from "./profileBanner";
 import ProfileBody from "./profileBody";
 import ProfileLogout from "./profileLogout";
@@ -61,6 +63,16 @@ export default function ProfileHome({
     error = null,
     refreshing = false,
   } = state;
+
+  const computedIsVerified = isProfileComplete({
+    name: profile?.name,
+    houseNo: profile?.houseNo,
+    street: profile?.street,
+    barangay: profile?.barangay,
+    city: profile?.city,
+    province: profile?.stateOrProvince, // or profile?.province if that's your field
+    zipCode: profile?.zipCode,
+  });
   const { onRetry, onRefresh, onSignOut, onPrivacySecurity, onHelpSupport } =
     actions;
   const insets = useSafeAreaInsets();
@@ -127,12 +139,12 @@ export default function ProfileHome({
         ]}
       >
         <ProfileBanner
-  name={profile?.name}
-  barangay={profile?.barangay}
-  city={profile?.city}
-  avatarUri={profile?.image}
-  isVerified={profile?.isVerified}
-/>
+          name={profile?.name}
+          barangay={profile?.barangay}
+          city={profile?.city}
+          avatarUri={profile?.image}
+          isVerified={computedIsVerified}
+        />
 
         <ProfileBody
           onPrivacySecurity={onPrivacySecurity}
