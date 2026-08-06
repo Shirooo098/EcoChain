@@ -2,11 +2,13 @@ import { Router, Request, Response } from "express";
 import { eq, desc } from "drizzle-orm";
 import { db } from "../lib/db";
 import { auditLog, session as sessionTable, user as userTable } from "../lib/schema";
-import { requireAuth, requireVerifiedSMS, requireAdmin, requireModeratorOrAdmin } from "../middleware/auth.middleware";
+import { requireAuth, requireVerifiedSMS, requireAdmin, requireModeratorOrAdmin, requireMobileUser } from "../middleware/auth.middleware";
+import multer from "multer";
 
 
 
 export const protectedRouter = Router();
+const upload = multer({ storage: multer.memoryStorage() });
 
 // Apply requireAuth requirement to all routes in this router
 protectedRouter.use(requireAuth);
