@@ -1,5 +1,4 @@
 import { getStoredToken } from "./auth-client";
-import { parseDetectionResults, ParsedDetectionItem } from "../utils/scan-mapper";
 
 const baseURL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -8,9 +7,9 @@ const baseURL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:5000";
  * over an authenticated connection using the User's active session token.
  * 
  * @param imageUri Local file URI of the captured static photograph snapshot
- * @returns Array of parsed detection results mapped with consumer terminology and bounding box dimensions
+ * @returns Raw parsed JSON response from the scanning gateway
  */
-export async function uploadScanImage(imageUri: string): Promise<ParsedDetectionItem[]> {
+export async function uploadScanImage(imageUri: string): Promise<any> {
   const token = await getStoredToken();
   if (!token) {
     throw new Error("Authentication required: No active user session token found.");
@@ -45,8 +44,7 @@ export async function uploadScanImage(imageUri: string): Promise<ParsedDetection
     throw new Error(`Scanning Gateway Error (${response.status}): ${displayMessage}`);
   }
 
-  const data = await response.json();
-  return parseDetectionResults(data);
+  return response.json();
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -196,25 +194,43 @@ async function classifyRecyclableMock(photo: Photo): Promise<ScanResult> {
 
 // REAL implementation — wired up to the authenticated ML service scanning gateway.
 async function classifyRecyclableLive(photo: Photo): Promise<ScanResult> {
-  const detections = await uploadScanImage(photo.uri);
+  const data = await uploadScanImage(photo.uri);
 
-  if (!detections || detections.length === 0) {
+  let detections: any[] = [];
+  if (Array.isArray(data?.detections)) {
+    detections = data.detections;
+  } else if (Array.isArray(data)) {
+    detections = data;
+  } else if (data?.bounding_box && (data?.class_name || data?.className)) {
+    detections = [data];
+  }
+
+  if (detections.length === 0) {
     return { material: "unknown", confidence: 0 };
   }
 
   // Pick highest confidence item from detections array
   const best = detections.reduce(
-    (max, item) => (item.confidence > max.confidence ? item : max),
+    (max, item) => ((item.confidence || 0) > (max.confidence || 0) ? item : max),
     detections[0]
   );
 
+  const rawClass = best.class_name || best.className || "unknown";
+  const confidence = typeof best.confidence === "number" ? best.confidence : 0;
+  const box = best.bounding_box || best.boundingBox;
+
   // Strip technical condition suffixes (_good / _bad)
-  const normalized = best.className.replace(/_good$|_bad$/i, "").toLowerCase();
+  const normalized = rawClass.replace(/_good$|_bad$/i, "").toLowerCase();
 
   return {
     material: (normalized in MATERIAL_META ? normalized : "unknown") as MaterialLabel,
-    confidence: best.confidence,
-    boundingBox: best.boundingBox,
+    confidence,
+    boundingBox: box ? {
+      x1: Number(box.x1) || 0,
+      y1: Number(box.y1) || 0,
+      x2: Number(box.x2) || 0,
+      y2: Number(box.y2) || 0,
+    } : undefined,
     imageWidth: photo.width,
     imageHeight: photo.height,
   };
@@ -234,4 +250,3 @@ export async function classifyRecyclable(photo: Photo): Promise<ScanResult> {
 
   return raw;
 }
-

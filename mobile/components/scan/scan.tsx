@@ -43,21 +43,16 @@ function computeBoundingBoxStyle(
 }
 
 export default function Scan() {
-  const {
-    permission,
-    requestPermission,
-    cameraRef,
-    status,
-    capturedPhoto,
-    result,
-    errorMsg,
-    meta,
-    isBusy,
-    showingResult,
-    hasError,
-    handleCapture,
-    reset,
-  } = useScan();
+  const { camera, scanState, actions } = useScan();
+  const { permission, requestPermission, ref: cameraRef } = camera;
+  const { status, photo: capturedPhoto, result, error: errorMsg } = scanState;
+  const { capture: handleCapture, reset } = actions;
+
+  const isBusy = status === "capturing" || status === "classifying";
+  const showingResult = status === "result";
+  const hasError = !!errorMsg;
+  // If result is null, we shouldn't render the result UI anyway, but we safely optional-chain
+  const meta = result?.meta;
 
   if (!permission) {
     return <View />;
@@ -103,7 +98,7 @@ export default function Scan() {
         {showingResult ? (
           hasError ? (
             <Text style={styles.description}>{errorMsg}</Text>
-          ) : (
+          ) : meta ? (
             <View style={{ alignItems: "center" }}>
               <Text style={[styles.resultTitle, { color: meta.color }]}>
                 {meta.label}
@@ -116,7 +111,7 @@ export default function Scan() {
               </Text>
               {meta.tip ? <Text style={styles.tipText}>{meta.tip}</Text> : null}
             </View>
-          )
+          ) : null
         ) : (
           <Text style={styles.description}>
             {status === "capturing"
