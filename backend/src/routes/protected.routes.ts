@@ -66,6 +66,7 @@ protectedRouter.get("/user/profile", (req: Request, res: Response) => {
 // Apply SMS Verification requirement to all operational domain routes below
 protectedRouter.use(requireVerifiedSMS);
 
+
 /**
  * User Scanning Gateway Endpoint under Namespaced Domain Routing (/user/scan)
  * Authenticates via stateless Bearer token (Strict Platform-Role Gating), receives multipart image in RAM,
