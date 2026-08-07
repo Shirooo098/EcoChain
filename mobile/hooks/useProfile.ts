@@ -30,7 +30,7 @@ export function useProfile(): UseProfileResult {
   const router = useRouter();
   const [refreshing, setRefreshing] = useState(false);
 
-   console.log("USER:", user);
+  console.log("USER:", user);
   console.log("USER JSON:", JSON.stringify(user, null, 2));
 
   const profile = useMemo<User | null>(() => {
@@ -62,15 +62,15 @@ export function useProfile(): UseProfileResult {
     refreshing,
   };
 
-const actions: ProfileActions = {
-  onRefresh: handleRefresh,
-  onRetry: handleRefresh,
-  onSignOut: signOut,
-  onAccountSettings: () => router.push("/profile/account-settings"),
-  onPrivacySecurity: () => router.push("/settings/privacy" as any),
-  onNotifications: () => router.push("/settings/notifications" as any),
-  onHelpSupport: () => router.push("/support" as any),
-};
+  const actions: ProfileActions = {
+    onRefresh: handleRefresh,
+    onRetry: handleRefresh,
+    onSignOut: signOut,
+    onAccountSettings: () => router.push("/profile/account-settings"),
+    onPrivacySecurity: () => router.push("/settings/privacy" as any),
+    onNotifications: () => router.push("/settings/notifications" as any),
+    onHelpSupport: () => router.push("/support" as any),
+  };
 
   return { state, actions };
 }

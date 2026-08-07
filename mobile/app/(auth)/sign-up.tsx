@@ -23,10 +23,6 @@ import {
   type SignUpFormData,
 } from "@/utils/validation";
 
-// ---- Theme --------------------------------------------------------------
-// Keep this identical to login.tsx so both screens share one brand color.
-// If you also use NativeWind className="bg-primary" elsewhere, update
-// `primary` in tailwind.config.js to the same hex to stay in sync.
 const COLORS = {
   primary: "#6EA4D7",
   primaryDark: "#4C82B4",
@@ -42,17 +38,13 @@ const COLORS = {
   white: "#FFFFFF",
 } as const;
 
-// ---- Responsive scaling ---------------------------------------------------
-// Scales sizes relative to a 375pt-wide design baseline (standard iPhone),
-// then clamps the result so things don't blow up on tablets or shrink too
-// far on small phones. Identical to the helper in login.tsx.
 const BASE_WIDTH = 375;
 
 function useScale() {
   const { width, height, fontScale } = useWindowDimensions();
   const shortestSide = Math.min(width, height);
   const rawScale = shortestSide / BASE_WIDTH;
-  const scale = Math.min(Math.max(rawScale, 0.85), 1.35); // clamp 0.85x–1.35x
+  const scale = Math.min(Math.max(rawScale, 0.85), 1.35);
 
   const s = (size: number) => Math.round(size * scale);
   const fs = (size: number) =>
@@ -103,7 +95,7 @@ export default function SignUp() {
       }
 
       const resData = (res as any)?.data;
-await removeStoredToken();
+      await removeStoredToken();
       await refetchSession();
       router.replace("/(auth)/login" as any);
     } catch (err: any) {

@@ -158,35 +158,26 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#000",
   },
-
   overlay: {
     flex: 1,
-
     alignItems: "center",
     justifyContent: "center",
   },
-
   scanBox: {
     width: scale(320),
     height: scale(380),
-
     backgroundColor: "#1a1f1f",
-
     alignItems: "center",
     justifyContent: "center",
-
     marginBottom: verticalScale(25),
-
     overflow: "hidden",
     borderRadius: 12,
   },
-
   scanBoxIconLayer: {
     ...StyleSheet.absoluteFillObject,
     alignItems: "center",
     justifyContent: "center",
   },
-
   cornerTopLeft: {
     position: "absolute",
     top: 0,
@@ -198,7 +189,6 @@ const styles = StyleSheet.create({
     borderColor: "#6FE6A2",
     borderTopLeftRadius: 12,
   },
-
   cornerTopRight: {
     position: "absolute",
     top: 0,
@@ -210,7 +200,6 @@ const styles = StyleSheet.create({
     borderColor: "#6FE6A2",
     borderTopRightRadius: 12,
   },
-
   cornerBottomLeft: {
     position: "absolute",
     bottom: 0,
@@ -222,7 +211,6 @@ const styles = StyleSheet.create({
     borderColor: "#6FE6A2",
     borderBottomLeftRadius: 12,
   },
-
   cornerBottomRight: {
     position: "absolute",
     bottom: 0,
@@ -234,13 +222,11 @@ const styles = StyleSheet.create({
     borderColor: "#6FE6A2",
     borderBottomRightRadius: 12,
   },
-
   resultTitle: {
     fontSize: moderateScale(18),
     fontFamily: "Inter_600SemiBold",
     marginBottom: verticalScale(4),
   },
-
   description: {
     color: "#ccc",
     fontSize: moderateScale(13),
@@ -248,7 +234,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingHorizontal: scale(20),
   },
-
   tipText: {
     color: "#aaa",
     fontSize: moderateScale(12),
@@ -257,58 +242,43 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(24),
     lineHeight: moderateScale(18),
   },
-
   simulateButton: {
     width: scale(220),
     height: verticalScale(40),
-
     borderRadius: 25,
-
     backgroundColor: "#74B2DA",
-
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-
     gap: 8,
     marginTop: verticalScale(12),
     marginBottom: verticalScale(12),
   },
-
   buttonText: {
     color: "#fff",
     fontFamily: "Inter_600SemiBold",
   },
-
   footer: {
     marginTop: verticalScale(20),
-
     color: "#777",
-
     fontSize: moderateScale(10),
-
     textAlign: "center",
-
     lineHeight: 15,
   },
-
   permission: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
   },
-
   permissionText: {
     marginBottom: 20,
   },
-
   boundingBox: {
     position: "absolute",
     borderWidth: 2,
     borderRadius: 6,
     backgroundColor: "rgba(255, 255, 255, 0.15)",
   },
-
   boundingBoxTag: {
     position: "absolute",
     top: 0,
@@ -317,13 +287,11 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderBottomRightRadius: 6,
   },
-
   boundingBoxText: {
     color: "#000",
     fontSize: moderateScale(10),
     fontWeight: "bold",
   },
-
   cameraReleasing: {
     ...StyleSheet.absoluteFillObject,
     alignItems: "center",

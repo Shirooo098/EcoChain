@@ -66,30 +66,10 @@ export const requireVerifiedSMS = (req: Request, res: Response, next: NextFuncti
 };
 
 /**
- * Middleware Factory: requireRole
- * Verifies that the authenticated user possesses one of the authorized roles: 'user' | 'moderator' | 'admin'.
+ * Middleware: requireMobileUser (Strict Platform-Role Gating)
+ * Exclusively confines mobile client applications (authenticating via stateless Bearer tokens)
+ * to normal Users. Rejects requests without Bearer tokens or non-user roles with 403 Forbidden.
  */
-export const requireRole = (allowedRoles: string[]) => {
-  return (req: Request, res: Response, next: NextFunction): void => {
-    if (!req.user) {
-      res.status(401).json({ error: "Unauthorized", message: "Authentication required." });
-      return;
-    }
-
-    const userRole = req.user.role || "user";
-
-    if (!allowedRoles.includes(userRole)) {
-      res.status(403).json({
-        error: "Forbidden",
-        message: `Insufficient permissions. Requires role: ${allowedRoles.join(" or ")}, but currently assigned role is: ${userRole}.`,
-      });
-      return;
-    }
-
-    next();
-  };
-};
-
 export const requireMobileUser = (req: Request, res: Response, next: NextFunction): void => {
   if (!req.user) {
     res.status(401).json({ error: "Unauthorized", message: "Authentication required via stateless Bearer token." });
@@ -115,6 +95,31 @@ export const requireMobileUser = (req: Request, res: Response, next: NextFunctio
   }
 
   next();
+};
+
+/**
+ * Middleware Factory: requireRole
+ * Verifies that the authenticated user possesses one of the authorized roles: 'user' | 'moderator' | 'admin'.
+ */
+export const requireRole = (allowedRoles: string[]) => {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    if (!req.user) {
+      res.status(401).json({ error: "Unauthorized", message: "Authentication required." });
+      return;
+    }
+
+    const userRole = req.user.role || "user";
+
+    if (!allowedRoles.includes(userRole)) {
+      res.status(403).json({
+        error: "Forbidden",
+        message: `Insufficient permissions. Requires role: ${allowedRoles.join(" or ")}, but currently assigned role is: ${userRole}.`,
+      });
+      return;
+    }
+
+    next();
+  };
 };
 
 // Convenience shortcuts for canonical roles

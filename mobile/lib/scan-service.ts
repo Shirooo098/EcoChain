@@ -157,6 +157,7 @@ export const MATERIAL_META: Record<
   },
 };
 
+
 // TEMPORARY MOCK — fakes a classifier so the scan flow is fully
 // testable before a real backend exists. It randomly returns one of
 // your real categories, and occasionally simulates a "nothing
@@ -234,4 +235,3 @@ export async function classifyRecyclable(photo: Photo): Promise<ScanResult> {
 
   return raw;
 }
-

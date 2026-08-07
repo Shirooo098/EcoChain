@@ -1,6 +1,6 @@
 import React from "react"
 import { Navigate, Outlet } from "react-router-dom"
-import { useAuth } from "@/hooks/use-auth"
+import { useAuthContext } from "@/context/auth-context"
 
 interface AuthGuardProps {
   requireAuth?: boolean
@@ -8,7 +8,7 @@ interface AuthGuardProps {
 }
 
 export const AuthGuard: React.FC<AuthGuardProps> = ({ requireAuth = true, allowedRoles }) => {
-  const { isAuthenticated, isLoading, user } = useAuth()
+  const { isAuthenticated, isLoading, user } = useAuthContext()
 
   if (isLoading) {
     return (
