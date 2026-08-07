@@ -18,10 +18,10 @@ BG_LIGHT = "#f0f2f5"
 SURFACE_CARD = "#ffffff"
 
 # ── Brand / accent ────────────────────────────────────────────────────────────
-COLOR_PRIMARY = "#4db6ac"
-COLOR_PRIMARY_HOVER = "#3a9e94"
-COLOR_PRIMARY_ACTIVE = "#2d8a82"
-COLOR_PRIMARY_LIGHT = "#f0faf9"
+COLOR_PRIMARY        = "#5FA8D3"   # steel blue
+COLOR_PRIMARY_HOVER  = "#4A93BE"   # ~12% darker
+COLOR_PRIMARY_ACTIVE = "#3A7FA8"   # ~24% darker
+COLOR_PRIMARY_LIGHT  = "#E8F4FB"   # pale tint for badge backgrounds
 
 # ── Text hierarchy ────────────────────────────────────────────────────────────
 TEXT_HEADING = "#1a1a2e"

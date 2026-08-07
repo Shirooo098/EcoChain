@@ -8,7 +8,7 @@ import customtkinter as ctk
 import theme
 from router import Router
 
-_KIOSK_QR_DATA = "https://ecochain.app/kiosk/K-123"
+_KIOSK_QR_DATA = "--"
 
 _TABS: list[tuple[str, str]] = [
     ("scan-app", "📱  Scan App QR"),
@@ -145,11 +145,58 @@ class ConnectScreen(ctk.CTkFrame):
         self._build_simulate_button(panel)
 
     def _render_manual_login(self) -> None:
-        panel = self._make_tab_panel()
-        self._build_form_field(panel, "Email Address", "Enter your email")
-        ctk.CTkFrame(panel, fg_color="transparent", height=12, corner_radius=0).pack()
-        self._build_form_field(panel, "Password", "Enter your password", show="*")
-        self._build_simulate_button(panel)
+        if not self._content_area:
+            return
+
+        # Outer frame fills the card; grid centers the form both axes
+        outer = ctk.CTkFrame(self._content_area, fg_color="transparent", corner_radius=0)
+        outer.pack(fill="both", expand=True)
+        outer.grid_rowconfigure(0, weight=1)
+        outer.grid_columnconfigure(0, weight=1)
+
+        # Form frame — grid places it dead-center, pack sizes it to content
+        form = ctk.CTkFrame(outer, fg_color="transparent", corner_radius=0)
+        form.grid(row=0, column=0, padx=40, pady=20)
+
+        # Greeting
+        theme.make_label(
+            form, "Sign in to your account", size=16, color=theme.TEXT_HEADING,
+            weight="bold", anchor="w",
+        ).pack(fill="x", pady=(0, 4))
+        theme.make_label(
+            form, "Enter your credentials to continue", size=12,
+            color=theme.TEXT_MUTED, anchor="w",
+        ).pack(fill="x", pady=(0, 18))
+
+        # Email field
+        self._build_form_field(form, "Email Address", "Enter your email")
+
+        # Small gap then Password field
+        ctk.CTkFrame(form, fg_color="transparent", height=10, corner_radius=0).pack(fill="x")
+        self._build_form_field(form, "Password", "Enter your password", show="*")
+
+        # Simulate Login button
+        ctk.CTkButton(
+            form, text="Simulate Login",
+            font=theme.ctk_font_bold(13),
+            fg_color=theme.COLOR_PRIMARY,
+            hover_color=theme.COLOR_PRIMARY_HOVER,
+            text_color=theme.TEXT_ON_PRIMARY,
+            corner_radius=10, height=48, width=360,
+            command=lambda: self.router.navigate_to("success"),
+        ).pack(pady=(20, 0))
+
+        # Subtle link to switch back to QR tabs
+        ctk.CTkButton(
+            form, text="Use QR Code instead",
+            font=theme.ctk_font(12),
+            fg_color="transparent",
+            hover_color=theme.COLOR_BORDER_LIGHT,
+            text_color=theme.TEXT_MUTED,
+            border_width=0, corner_radius=8,
+            height=34, width=360,
+            command=lambda: self._switch_tab("scan-app"),
+        ).pack(pady=(4, 0))
 
     # ── Scanner viewport ──────────────────────────────────────────────────────
 
@@ -257,9 +304,8 @@ class ConnectScreen(ctk.CTkFrame):
     def _build_form_field(
         parent: ctk.CTkFrame, label_text: str, placeholder: str, show: str = "",
     ) -> None:
-        field = ctk.CTkFrame(parent, fg_color="transparent", corner_radius=0, width=340)
-        field.pack()
-        field.pack_propagate(False)
+        field = ctk.CTkFrame(parent, fg_color="transparent", corner_radius=0)
+        field.pack(fill="x")
 
         theme.make_label(
             field, label_text, size=12, color=theme.TEXT_HEADING, weight="bold", anchor="w",

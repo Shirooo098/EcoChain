@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+# pyrefly: ignore [missing-import]
 import customtkinter as ctk
 
 import theme
