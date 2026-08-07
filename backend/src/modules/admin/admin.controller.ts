@@ -1,16 +1,10 @@
-import { Router, Request, Response } from "express";
+import { Request, Response } from "express";
 import { desc } from "drizzle-orm";
-import { db } from "../lib/db";
-import { auditLog, user as userTable } from "../lib/schema";
-import { requireAuth, requireAdmin } from "../middleware/auth.middleware";
-import { auth } from "../lib/auth";
+import { db } from "../../lib/db";
+import { auditLog, user as userTable } from "../../lib/schema";
+import { auth } from "../../lib/auth";
 
-export const adminRouter = Router();
-
-// Apply requireAuth requirement to all routes in this router
-adminRouter.use(requireAuth);
-
-adminRouter.post("/audit-log", async (req: Request, res: Response) => {
+export const logAudit = async (req: Request, res: Response) => {
   const { actionType, action, target } = req.body;
 
   try {
@@ -30,13 +24,9 @@ adminRouter.post("/audit-log", async (req: Request, res: Response) => {
     console.error("Failed to write audit log:", error);
     res.status(500).json({ error: "Failed to log event" });
   }
-});
+};
 
-/**
- * Admin Endpoint
- * Accessible strictly by root 'admin' role users.
- */
-adminRouter.get("/admin/system-governance", requireAdmin, (req: Request, res: Response) => {
+export const getSystemGovernance = (req: Request, res: Response) => {
   res.json({
     success: true,
     message: "System Governance Portal accessed.",
@@ -47,9 +37,9 @@ adminRouter.get("/admin/system-governance", requireAdmin, (req: Request, res: Re
       systemStatus: "Healthy",
     },
   });
-});
+};
 
-adminRouter.get("/audit-log", requireAdmin, async (req: Request, res: Response) => {
+export const getAuditLog = async (req: Request, res: Response) => {
   try {
     const entries = await db
       .select()
@@ -79,14 +69,9 @@ adminRouter.get("/audit-log", requireAdmin, async (req: Request, res: Response) 
     console.error("Failed to fetch audit log:", error);
     res.status(500).json({ error: "Failed to fetch audit log" });
   }
-});
+};
 
-/**
- * Admin Governance Endpoint: Modify Role & Strict Multi-Client Revocation
- * Enforces immediate session termination across all devices (Web cookies & Mobile Bearer tokens)
- * whenever an Admin changes an account role or executes a governance action per ADR 0003.
- */
-adminRouter.post("/admin/users/:userId/governance-action", requireAdmin, async (req: Request, res: Response) => {
+export const executeGovernanceAction = async (req: Request, res: Response) => {
   const userId = String(req.params.userId);
   const { newRole } = req.body;
 
@@ -98,7 +83,6 @@ adminRouter.post("/admin/users/:userId/governance-action", requireAdmin, async (
       });
     }
 
-    // Still enforce ADR 0003: revoke all sessions after a role change
     await auth.api.revokeUserSessions({
       body: { userId },
       headers: req.headers as any,
@@ -115,9 +99,9 @@ adminRouter.post("/admin/users/:userId/governance-action", requireAdmin, async (
     console.error("Error executing governance action:", error);
     res.status(500).json({ error: "Governance execution failed", details: error.message });
   }
-});
+};
 
-adminRouter.get("/users", requireAdmin, async (req: Request, res: Response) => {
+export const getUsers = async (req: Request, res: Response) => {
   try {
     const users = await db.select().from(userTable);
 
@@ -140,16 +124,9 @@ adminRouter.get("/users", requireAdmin, async (req: Request, res: Response) => {
     console.error("Error fetching users:", error);
     res.status(500).json({ error: "Failed to fetch users", details: error.message });
   }
-});
+};
 
-/**
- * Admin Governance Endpoint: Ban / Unban User
- * Banning enforces ADR 0003 Strict Multi-Client Revocation, identical to role changes:
- * setting banned=true immediately deletes all active sessions (web & mobile) so the
- * ban takes effect on the user's very next request rather than at token expiry.
- * Unbanning does not touch sessions — there is nothing to revoke.
- */
-adminRouter.patch("/admin/users/:userId/ban", requireAdmin, async (req: Request, res: Response) => {
+export const updateBanStatus = async (req: Request, res: Response) => {
   const userId = String(req.params.userId);
   const { banned, banReason, banExpiresIn } = req.body;
 
@@ -159,7 +136,6 @@ adminRouter.patch("/admin/users/:userId/ban", requireAdmin, async (req: Request,
         body: {
           userId,
           banReason: banReason || "No reason provided",
-          // banExpiresIn is in seconds; omit for a permanent ban
           ...(banExpiresIn ? { banExpiresIn } : {}),
         },
         headers: req.headers as any,
@@ -183,9 +159,9 @@ adminRouter.patch("/admin/users/:userId/ban", requireAdmin, async (req: Request,
     console.error("Error updating ban status:", error);
     res.status(500).json({ error: "Failed to update ban status", details: error.message });
   }
-});
+};
 
-adminRouter.delete("/admin/users/:userId", requireAdmin, async (req: Request, res: Response) => {
+export const removeUser = async (req: Request, res: Response) => {
   const userId = String(req.params.userId);
 
   try {
@@ -203,4 +179,4 @@ adminRouter.delete("/admin/users/:userId", requireAdmin, async (req: Request, re
     console.error("Error removing user:", error);
     res.status(500).json({ error: "Failed to remove user", details: error.message });
   }
-});
+};
