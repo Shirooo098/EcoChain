@@ -11,7 +11,9 @@
     "test:watch": "vitest",
     "auth:generate": "better-auth generate --config ./src/lib/auth.ts",
     "auth:migrate": "better-auth migrate --config ./src/lib/auth.ts",
-    "seed:admin": "tsx src/scripts/seed-admin.ts"
+    "seed:admin": "tsx src/scripts/seed-admin.ts",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio"
   },
   "keywords": [
     "ecochain",
