@@ -1,5 +1,5 @@
-import { relations } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, integer, index } from "drizzle-orm/pg-core";
+import { relations, sql } from "drizzle-orm";
+import { pgTable, text, timestamp, boolean, integer, index, check } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -145,4 +145,37 @@ export const reward = pgTable(
       .notNull(),
   },
   (table) => [index("reward_sortOrder_idx").on(table.sortOrder)]
+);
+
+export const announcement = pgTable(
+  "announcement",
+  {
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    target: text("target").notNull(),
+    barangay: text("barangay"),
+    sentById: text("sent_by_id"),
+    sentByName: text("sent_by_name"),
+    status: text("status").notNull().default("Draft"),
+    sentAt: timestamp("sent_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    subtitle: text("subtitle"),
+    priority: text("priority").notNull().default("medium"),
+    startAt: timestamp("start_at"),
+    endAt: timestamp("end_at"),
+    slideDurationSeconds: integer("slide_duration_seconds").notNull().default(10),
+    kioskIds: text("kiosk_ids").array(),
+  },
+  (table) => [
+    // Mirrors the live DB CHECK constraints exactly — preserves existing 4 rows
+    check(
+      "announcement_date_range_check",
+      sql`(${table.endAt} IS NULL) OR (${table.startAt} IS NULL) OR (${table.endAt} > ${table.startAt})`
+    ),
+    check(
+      "announcement_priority_check",
+      sql`${table.priority} = ANY (ARRAY['low'::text, 'medium'::text, 'high'::text])`
+    ),
+  ]
 );
