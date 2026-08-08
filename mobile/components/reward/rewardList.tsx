@@ -1,27 +1,26 @@
-import React, { useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import React, { useState, useCallback, useEffect } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Image,
+  ActivityIndicator,
+} from "react-native";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import RedeemModal, { generateClaimCode } from "./redeemModal";
 import { RedeemReward, RedemptionResult } from "../../types/rewards";
 import { usePointsBalance } from "../../hooks/usePointsBalance";
-
-const rewards: RedeemReward[] = [
-  { id: "1", title: "5kg Premium\nRice", points: 10, icon: "🍚" },
-  { id: "2", title: "Lucky Me\nPancit Canton (6 pcs)", points: 50, icon: "🍜" },
-  { id: "3", title: "555 Tuna\n(6 Cans)", points: 10, icon: "🥫" },
-  { id: "4", title: "Argentina Corned\nBeef (3 Cans)", points: 40, icon: "🥫" },
-  { id: "5", title: "Surf Powder\n1kg", points: 10, icon: "🧺" },
-  { id: "6", title: "Safeguard Soap\n(3 Bars)", points: 40, icon: "🧼" },
-];
+import { fetchAvailableRewards } from "../../lib/rewards";
 
 export interface RewardListProps {
   onAddHistoryItem: (item: RedemptionResult) => void;
-  /** Cart state lives up in the Reward screen — this just reports upward. */
   onAddToCart: (reward: RedeemReward) => void;
 }
 
-// Placeholder "API call" — swap the body of this function for a real
-// `POST /redemptions` request once the backend endpoint is ready.
+// Placeholder "API call" for the redemption ITSELF — swap this for a real
+// POST /redemptions request once that endpoint exists on the backend.
+// Fetching the catalog below is already wired to the real database.
 function redeemRewardApi(reward: RedeemReward): Promise<RedemptionResult> {
   return new Promise((resolve) => {
     setTimeout(() => {
@@ -51,16 +50,35 @@ function redeemRewardApi(reward: RedeemReward): Promise<RedemptionResult> {
 }
 
 export default function RewardList({ onAddHistoryItem, onAddToCart }: RewardListProps) {
-  // Shared with PointsCard — both read/write the same placeholder balance.
   const { balance, spend } = usePointsBalance();
   const [selectedReward, setSelectedReward] = useState<RedeemReward | null>(null);
 
+  const [rewards, setRewards] = useState<RedeemReward[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadRewards = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await fetchAvailableRewards();
+      setRewards(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load rewards.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadRewards();
+  }, [loadRewards]);
+
   const handleRedeemPress = (reward: RedeemReward) => {
+    if (reward.stockStatus === "Out of Stock") return;
     setSelectedReward(reward);
   };
 
-  // "Buy Now" path — RedeemModal owns confirm -> processing -> success
-  // internally; RewardList just does the actual redemption call.
   const handleConfirm = async (reward: RedeemReward): Promise<RedemptionResult> => {
     const response = await redeemRewardApi(reward);
     spend(reward.points);
@@ -69,8 +87,6 @@ export default function RewardList({ onAddHistoryItem, onAddToCart }: RewardList
   };
 
   const handleClose = () => {
-    // Clear after the sheet's own close animation has finished, since
-    // onClose fires from onDismiss.
     setSelectedReward(null);
   };
 
@@ -89,31 +105,68 @@ export default function RewardList({ onAddHistoryItem, onAddToCart }: RewardList
         </Text>
       </View>
 
-      <View style={styles.grid}>
-        {rewards.map((item) => (
-          <TouchableOpacity
-            key={item.id}
-            style={styles.card}
-            activeOpacity={0.85}
-            onPress={() => handleRedeemPress(item)}
-            accessibilityRole="button"
-            accessibilityLabel={`Redeem ${item.title.replace(/\n/g, " ")} for ${item.points} points`}
-          >
-            <View style={styles.iconBox}>
-              <Text style={styles.icon}>{item.icon}</Text>
-            </View>
-
-            <Text style={styles.title} numberOfLines={2}>
-              {item.title}
-            </Text>
-
-            <View style={styles.footer}>
-              <Text style={styles.points}>{item.points} pts</Text>
-              <Text style={styles.arrow}>›</Text>
-            </View>
+      {loading ? (
+        <View style={styles.stateWrap}>
+          <ActivityIndicator size="large" color="#6EA4D7" />
+          <Text style={styles.stateText}>Loading rewards...</Text>
+        </View>
+      ) : error ? (
+        <View style={styles.stateWrap}>
+          <Text style={styles.stateText}>{error}</Text>
+          <TouchableOpacity style={styles.retryBtn} onPress={loadRewards}>
+            <Text style={styles.retryText}>Retry</Text>
           </TouchableOpacity>
-        ))}
-      </View>
+        </View>
+      ) : rewards.length === 0 ? (
+        <View style={styles.stateWrap}>
+          <Text style={styles.stateText}>No rewards available right now.</Text>
+        </View>
+      ) : (
+        <View style={styles.grid}>
+          {rewards.map((item) => {
+            const outOfStock = item.stockStatus === "Out of Stock";
+
+            return (
+              <TouchableOpacity
+                key={item.id}
+                style={[styles.card, outOfStock && styles.cardDisabled]}
+                activeOpacity={outOfStock ? 1 : 0.85}
+                onPress={() => handleRedeemPress(item)}
+                disabled={outOfStock}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  outOfStock
+                    ? `${item.title.replace(/\n/g, " ")}, out of stock`
+                    : `Redeem ${item.title.replace(/\n/g, " ")} for ${item.points} points`
+                }
+              >
+                <View style={styles.iconBox}>
+                  {item.image ? (
+                    <Image source={{ uri: item.image }} style={styles.iconImage} />
+                  ) : (
+                    <Text style={styles.icon}>{item.icon}</Text>
+                  )}
+                </View>
+
+                <Text style={styles.title} numberOfLines={2}>
+                  {item.title}
+                </Text>
+
+                <View style={styles.footer}>
+                  {outOfStock ? (
+                    <Text style={styles.outOfStockText}>Out of stock</Text>
+                  ) : (
+                    <>
+                      <Text style={styles.points}>{item.points} pts</Text>
+                      <Text style={styles.arrow}>›</Text>
+                    </>
+                  )}
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
 
       <RedeemModal
         visible={selectedReward !== null}
@@ -151,6 +204,34 @@ const styles = StyleSheet.create({
     marginLeft: scale(10),
   },
 
+  stateWrap: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: verticalScale(40),
+  },
+
+  stateText: {
+    fontSize: moderateScale(13.5),
+    fontFamily: "Inter_600SemiBold",
+    color: "#8E9892",
+    textAlign: "center",
+    marginTop: verticalScale(10),
+  },
+
+  retryBtn: {
+    marginTop: verticalScale(14),
+    paddingHorizontal: scale(20),
+    paddingVertical: verticalScale(10),
+    backgroundColor: "#6EA4D7",
+    borderRadius: moderateScale(12),
+  },
+
+  retryText: {
+    color: "#FFF",
+    fontFamily: "Inter_700Bold",
+    fontSize: moderateScale(13.5),
+  },
+
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -174,6 +255,10 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
 
+  cardDisabled: {
+    opacity: 0.5,
+  },
+
   iconBox: {
     width: moderateScale(82),
     height: moderateScale(82),
@@ -182,6 +267,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     alignSelf: "center",
+    overflow: "hidden",
+  },
+
+  iconImage: {
+    width: "100%",
+    height: "100%",
   },
 
   icon: {
@@ -201,6 +292,12 @@ const styles = StyleSheet.create({
     color: "#4B9462",
     fontFamily: "Inter_700Bold",
     fontSize: moderateScale(15),
+  },
+
+  outOfStockText: {
+    color: "#C0392B",
+    fontFamily: "Inter_700Bold",
+    fontSize: moderateScale(13),
   },
 
   footer: {

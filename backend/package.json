@@ -11,7 +11,9 @@
     "test:watch": "vitest",
     "auth:generate": "better-auth generate --config ./src/lib/auth.ts",
     "auth:migrate": "better-auth migrate --config ./src/lib/auth.ts",
-    "seed:admin": "tsx src/scripts/seed-admin.ts"
+    "seed:admin": "tsx src/scripts/seed-admin.ts",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio"
   },
   "keywords": [
     "ecochain",
@@ -25,16 +27,19 @@
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4",
     "better-auth": "^1.1.21",
+    "cloudinary": "^2.10.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "drizzle-orm": "^0.45.2",
     "express": "^4.21.2",
+    "multer": "^2.2.0",
     "pg": "^8.13.3"
   },
   "devDependencies": {
     "@better-auth/cli": "^1.1.21",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
+    "@types/multer": "^2.2.0",
     "@types/node": "^22.13.5",
     "@types/pg": "^8.11.11",
     "@types/supertest": "^7.2.1",

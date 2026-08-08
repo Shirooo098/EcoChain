@@ -28,15 +28,15 @@ import {
 import QRCode from "react-native-qrcode-svg";
 
 import { rewardStyles, SUCCESS, MUTED, INK, ACCENT } from "./rewardStyles";
-
-const { height: SCREEN_HEIGHT } = Dimensions.get("window");
-
 import {
   RedeemReward,
   RedemptionStatus,
   RedemptionLineItem,
   RedemptionResult,
 } from "../../types/rewards";
+
+const { height: SCREEN_HEIGHT } = Dimensions.get("window");
+
 
 export type {
   RedeemReward,

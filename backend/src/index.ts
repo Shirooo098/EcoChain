@@ -1,11 +1,17 @@
+import "dotenv/config";
 import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
-import dotenv from "dotenv";
-import { authRouter } from "./routes/auth.routes";
-import { protectedRouter } from "./routes/protected.routes";
 
-dotenv.config();
+console.log("=== Environment Variables Check ===");
+console.log("DATABASE_URL:", !!process.env.DATABASE_URL ? "✅ Loaded" : "❌ Missing");
+console.log("PORT:", process.env.PORT ? `✅ Loaded (${process.env.PORT})` : "⚠️ Using Default (5000)");
+console.log("FRONTEND_URL:", process.env.FRONTEND_URL ? `✅ Loaded (${process.env.FRONTEND_URL})` : "⚠️ Using Default");
+console.log("===================================");
 
+import { authRouter } from "./modules/auth/auth.routes";
+import { protectedRouter } from "./modules/protected";
+import { avatarRouter } from "./modules/avatar/avatar.routes";
+import { rewardsRouter } from "./modules/rewards/rewards.routes";
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -21,7 +27,8 @@ app.use(cors({
     // but configuring origin ensures headers like Authorization are allowed.
   ],
   credentials: true, // Required for Web cookie authentication
-  allowedHeaders: ["Content-Type", "Authorization"], // Crucial for Mobile Bearer Tokens
+  allowedHeaders: ["Content-Type", "Authorization"],
+  exposedHeaders: ["set-auth-token"], // Crucial for Mobile Bearer Tokens
 }));
 
 /**
@@ -35,7 +42,11 @@ app.use(express.urlencoded({ extended: true }));
 app.use("/api/auth", authRouter);
 
 // Protected Domain API Routes (/api/v1/*) gated by Auth & verified SMS OTP
+app.use("/api/v1/rewards", rewardsRouter);
 app.use("/api/v1", protectedRouter);
+
+// Avatar Routes
+app.use("/api", avatarRouter);
 
 // Base Health Check Endpoint
 app.get("/health", (req: Request, res: Response) => {

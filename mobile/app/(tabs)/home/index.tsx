@@ -64,7 +64,10 @@ export default function Home() {
             paddingBottom: bottomPadding,
           }}
         >
-          <Header userName={profile?.name} />
+          <Header
+            userName={profile?.name}
+            avatarUri={profile?.image ?? undefined}
+          />
           <PointsCard />
           <LocationCard />
           <Analytics />

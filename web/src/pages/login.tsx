@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { useNavigate } from "react-router-dom"
 import { authClient } from "@/lib/auth-client"
-import { useAuth } from "@/hooks/use-auth"
+import { useAuthContext } from "@/context/auth-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -37,7 +37,7 @@ export type LoginSchemaType = z.infer<typeof loginSchema>
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate()
-  const { refetchSession } = useAuth()
+  const { refetchSession } = useAuthContext()
   const [serverError, setServerError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 

@@ -4,6 +4,12 @@ export type RedeemReward = {
   points: number;
   icon: string;
   description?: string;
+
+  // Backend catalog fields
+  image?: string; // Cloudinary URL
+  category?: string;
+  stock?: number; // Available inventory count
+  stockStatus?: "In Stock" | "Limited Stock" | "Out of Stock";
 };
 
 export type RedemptionStatus =

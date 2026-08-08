@@ -1,3 +1,4 @@
+// lib/auth-client.ts
 import { createAuthClient } from "better-auth/react";
 import * as SecureStore from "expo-secure-store";
 
@@ -27,34 +28,37 @@ export const removeStoredToken = async (): Promise<void> => {
   }
 };
 
-export const storeTokenFromResult = async (resData: any): Promise<boolean> => {
-  if (resData?.token && typeof resData.token === "string") {
-    await setStoredToken(resData.token);
-    return true;
-  }
-  if (resData?.session?.token && typeof resData.session?.token === "string") {
-    await setStoredToken(resData.session.token);
-    return true;
-  }
-  return false;
-};
-
 const baseURL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:5000";
 
 export const authClient = createAuthClient({
   baseURL,
   fetchOptions: {
-    onRequest: async (req: any) => {
-      const token = await getStoredToken();
-      if (token) {
-        if (req?.headers && typeof req.headers.set === "function") {
-          req.headers.set("Authorization", `Bearer ${token}`);
-        } else if (req?.headers && typeof req.headers === "object") {
-          req.headers["Authorization"] = `Bearer ${token}`;
-        } else if (req) {
-          req.headers = { Authorization: `Bearer ${token}` };
-        }
-      }
+    // Attaches "Authorization: Bearer <token>" to every outgoing request
+    auth: {
+      type: "Bearer",
+      token: async () => (await getStoredToken()) ?? "",
+    },
+    // Captures the token whenever the server issues/rotates one
+    // (sign-in, sign-up, and any other successful auth response)
+    onSuccess: async (ctx) => {
+  console.log(
+    "Headers on this response:",
+    [...ctx.response.headers.entries()]
+  );
+
+  const authToken = ctx.response.headers.get("set-auth-token");
+
+  console.log("Captured token:", authToken);
+
+  if (authToken) {
+    await setStoredToken(authToken);
+    console.log("Token saved to SecureStore");
+  } else {
+    console.warn("No set-auth-token header found.");
+  }
+},
+    onError: (ctx) => {
+      console.error("[authClient] request failed:", ctx.error);
     },
   },
 });

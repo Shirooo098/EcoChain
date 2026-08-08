@@ -5,12 +5,24 @@ export interface User {
   email: string;
   name: string;
   role?: Role;
+
   emailVerified?: boolean;
   phoneNumber?: string;
   phoneNumberVerified?: boolean;
+
   image?: string | null;
   isVerified?: boolean;
-  address?: UserAddress;
+
+  username?: string;
+
+  block?: string | null;
+  lot?: string | null;
+  houseNo?: string | null;
+  street?: string | null;
+  barangay?: string | null;
+  city?: string | null;
+  stateOrProvince?: string | null;
+  zipCode?: string | null;
 }
 
 export interface UserAddress {

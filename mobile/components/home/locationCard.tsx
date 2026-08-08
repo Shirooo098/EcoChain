@@ -11,6 +11,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import * as Location from "expo-location";
 
+// Keep in sync with COLORS.primary in login.tsx / signup.tsx.
+const PRIMARY = "#6EA4D7";
+const PRIMARY_BG = "#EAF3FF";
+const SUCCESS = "#64C27B";
+const DANGER = "#EF4444";
+
+const LOCATION_TIMEOUT_MS = 10000;
+
 export default function LocationCard() {
   const address = "J4R3+29W, G. Fernando St, Marikina, 1800 Metro Manila";
 
@@ -23,6 +31,17 @@ export default function LocationCard() {
     null,
   );
 
+  // Guards against setState calls after the component has unmounted, e.g. if
+  // the user navigates away while a location/geocode request is still in flight.
+  const isMounted = useRef(true);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentTime(new Date());
@@ -32,6 +51,9 @@ export default function LocationCard() {
   }, []);
 
   useEffect(() => {
+    // Run once on mount, then again every time the app returns to foreground.
+    updateDistance();
+
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") {
         setCurrentTime(new Date());
@@ -40,10 +62,6 @@ export default function LocationCard() {
     });
 
     return () => subscription.remove();
-  }, []);
-
-  useEffect(() => {
-    updateDistance();
   }, []);
 
   // Haversine formula: distance between two lat/lng points in km.
@@ -71,9 +89,28 @@ export default function LocationCard() {
     return R * c;
   };
 
+  const getCurrentPositionWithTimeout = () => {
+    return new Promise<Location.LocationObject>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        reject(new Error("Location request timed out"));
+      }, LOCATION_TIMEOUT_MS);
+
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
+        .then((result) => {
+          clearTimeout(timer);
+          resolve(result);
+        })
+        .catch((err) => {
+          clearTimeout(timer);
+          reject(err);
+        });
+    });
+  };
+
   const updateDistance = async () => {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
+      if (!isMounted.current) return;
 
       if (status !== "granted") {
         setLocationError("Location permission denied");
@@ -83,6 +120,7 @@ export default function LocationCard() {
       // Geocode the drop-off address once and cache it.
       if (!dropOffCoords.current) {
         const geocoded = await Location.geocodeAsync(address);
+        if (!isMounted.current) return;
 
         if (geocoded.length === 0) {
           setLocationError("Drop-off location not found");
@@ -95,9 +133,8 @@ export default function LocationCard() {
         };
       }
 
-      const userLocation = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
+      const userLocation = await getCurrentPositionWithTimeout();
+      if (!isMounted.current) return;
 
       const km = getDistanceKm(
         userLocation.coords.latitude,
@@ -110,7 +147,9 @@ export default function LocationCard() {
       setLocationError(null);
     } catch (error) {
       console.log("Unable to fetch location", error);
-      setLocationError("Unable to get location");
+      if (isMounted.current) {
+        setLocationError("Unable to get location");
+      }
     }
   };
 
@@ -139,35 +178,29 @@ export default function LocationCard() {
 
   return (
     <View style={styles.card}>
-      {/* Header */}
-      {/* Header */}
       <View style={styles.header}>
         <Text style={styles.title}>Nearest Drop-off</Text>
 
         <View style={styles.statusContainer}>
-          
-
-          <Text
+          <View
             style={[
-              styles.status,
-              {
-                color: isOpen ? "#64C27B" : "#EF4444",
-              },
+              styles.statusDot,
+              { backgroundColor: isOpen ? SUCCESS : DANGER },
             ]}
-          >
+          />
+          <Text style={[styles.status, { color: isOpen ? SUCCESS : DANGER }]}>
             {isOpen ? "Open" : "Closed"}
           </Text>
         </View>
       </View>
 
-      {/* Content */}
       <View style={styles.content}>
         <View style={styles.topContent}>
           <View style={styles.iconContainer}>
             <Ionicons
               name="location-outline"
               size={moderateScale(24)}
-              color="#7FA4D8"
+              color={PRIMARY}
             />
           </View>
 
@@ -204,6 +237,8 @@ export default function LocationCard() {
           </View>
         </View>
 
+        <View style={styles.divider} />
+
         <Pressable
           onPress={openDirections}
           style={({ pressed }) => [
@@ -212,9 +247,9 @@ export default function LocationCard() {
           ]}
         >
           {({ pressed }) => (
-            <>
+            <View style={styles.buttonContent}>
               <Text
-                style={[styles.buttonText, pressed && { color: "#FFFFFF" }]}
+                style={[styles.buttonText, pressed && styles.buttonTextPressed]}
               >
                 Get directions
               </Text>
@@ -222,9 +257,9 @@ export default function LocationCard() {
               <Ionicons
                 name="chevron-forward"
                 size={moderateScale(20)}
-                color={pressed ? "#FFFFFF" : "#6EA4D7"}
+                color={pressed ? "#FFF" : PRIMARY}
               />
-            </>
+            </View>
           )}
         </Pressable>
       </View>
@@ -243,7 +278,7 @@ const styles = StyleSheet.create({
 
     paddingHorizontal: moderateScale(16),
     paddingVertical: moderateScale(14),
-    paddingBottom: 0,
+
 
     shadowColor: "#000",
     shadowOpacity: 0.06,
@@ -301,7 +336,7 @@ const styles = StyleSheet.create({
     width: moderateScale(52),
     height: moderateScale(52),
     borderRadius: moderateScale(12),
-    backgroundColor: "#EAF3FF",
+    backgroundColor: PRIMARY_BG,
 
     justifyContent: "center",
     alignItems: "center",
@@ -349,34 +384,37 @@ const styles = StyleSheet.create({
   },
 
   button: {
-    marginTop: verticalScale(6),
-
-    marginHorizontal: -moderateScale(16),
-    marginBottom: -moderateScale(4), // if your card has bottom padding
-
-    paddingHorizontal: moderateScale(16),
-    paddingVertical: verticalScale(10),
-
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
 
-    borderTopWidth: 1,
-    borderTopColor: "#E6F4EC",
+  divider: {
+    height: 1,
+    backgroundColor: "#EDEFF2",
+    marginTop: moderateScale(10),
+    marginBottom: moderateScale(10),
+  },
 
-    borderBottomLeftRadius: moderateScale(16),
-    borderBottomRightRadius: moderateScale(16),
-
-    backgroundColor: "#FFF",
+  buttonContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
 
   buttonText: {
-    color: "#6EA4D7",
+    color: PRIMARY,
     fontSize: moderateScale(14),
     fontFamily: "Inter_600SemiBold",
   },
 
   buttonPressed: {
-    backgroundColor: "#6EA4D7",
+    backgroundColor: "#6EA4D7", // blue
+  },
+  buttonTextPressed: {
+    color: "#FFF", // white
   },
 });
