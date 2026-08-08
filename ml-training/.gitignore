@@ -6,3 +6,6 @@
 /training/*.csv
 /frames
 /videos
+*.pt
+/training/
+/notebooks/*.pt
