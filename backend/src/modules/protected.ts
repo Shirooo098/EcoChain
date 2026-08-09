@@ -10,4 +10,4 @@ export const protectedRouter = Router();
 protectedRouter.use(adminRouter);
 protectedRouter.use(userRouter);
 protectedRouter.use(moderationRouter);
-protectedRouter.use(announcementsRouter);
+protectedRouter.use("/announcements", announcementsRouter);
