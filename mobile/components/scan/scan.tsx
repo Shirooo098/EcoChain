@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
   },
   footer: {
-    marginTop: verticalScale(20),
+    marginTop: verticalScale(5),
     color: "#777",
     fontSize: moderateScale(10),
     textAlign: "center",

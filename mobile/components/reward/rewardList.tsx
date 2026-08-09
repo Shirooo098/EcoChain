@@ -101,7 +101,7 @@ export default function RewardList({ onAddHistoryItem, onAddToCart }: RewardList
           adjustsFontSizeToFit
           minimumFontScale={0.8}
         >
-          {balance.toLocaleString()} pts available
+          Available Items (CEMO) 
         </Text>
       </View>
 

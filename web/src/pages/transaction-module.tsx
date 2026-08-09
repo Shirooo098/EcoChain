@@ -22,8 +22,8 @@ const mockPendingTransactions: Record<string, TransactionRecord> = {
 const recentTransactionsData: TransactionRecord[] = [
   {
     id: "TXN-1049",
-    memberName: "Elena Reyes",
-    reward: "Reusable Tote Bag",
+    memberName: "Lorenz Dematera",
+    reward: "Rice",
     pointsCost: 2000,
     kiosk: "K-105",
     requestedAt: "2026-08-03 09:40 AM",
@@ -32,8 +32,8 @@ const recentTransactionsData: TransactionRecord[] = [
   },
   {
     id: "TXN-1048",
-    memberName: "Mark Bautista",
-    reward: "₱50 Load Voucher",
+    memberName: "John Carlo Mendez",
+    reward: "555 Sardines",
     pointsCost: 2500,
     kiosk: "K-302",
     requestedAt: "2026-08-03 08:15 AM",

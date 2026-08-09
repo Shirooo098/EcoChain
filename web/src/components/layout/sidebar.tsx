@@ -28,7 +28,7 @@ const managementItems = [
   { label: "Overview", href: "/dashboard", icon: LayoutGrid },
   { label: "Kiosk Monitoring", href: "/kiosk-monitoring", icon: MapPin },
   { label: "Inventory", href: "/inventory", icon: Package },
-  { label: "Transaction Module", href: "/transaction-module", icon: IconQrcode },
+  { label: "Transaction ", href: "/transaction-module", icon: IconQrcode },
   { label: "User Management", href: "/user-management", icon: Users },
   { label: "Analytics and Reports", href: "/analytics-reports", icon: BarChart2 },
   { label: "Audit Log", href: "/audit-log", icon: History },
