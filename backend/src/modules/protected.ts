@@ -2,7 +2,7 @@ import { Router } from "express";
 import { adminRouter } from "./admin/admin.routes";
 import { userRouter } from "./users/user.routes";
 import { moderationRouter } from "./moderation/moderation.routes";
-import { announcementRouter } from "./announcements/announcement.routes";
+import { announcementsRouter } from "./announcements/announcement.routes";
 
 export const protectedRouter = Router();
 
@@ -10,4 +10,4 @@ export const protectedRouter = Router();
 protectedRouter.use(adminRouter);
 protectedRouter.use(userRouter);
 protectedRouter.use(moderationRouter);
-protectedRouter.use(announcementRouter);
+protectedRouter.use(announcementsRouter);

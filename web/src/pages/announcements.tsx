@@ -1,16 +1,13 @@
-import { Bell, Search } from "lucide-react";
+import { useState } from "react";
+import { Bell } from "lucide-react";
 
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
-import { Input } from "@/components/ui/input";
 import { ComposeAnnouncementCard } from "@/components/announcements/compose-announcement-card";
+import { AnnouncementHistory } from "@/components/announcements/announcement-history";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import type { AnnouncementDraft } from "@/types/announcement";
-
-export function AnnouncementsPage() {
-  function handleSend(draft: AnnouncementDraft) {
-    // Wire to a real "send announcement" endpoint once it exists.
-    console.log("Send announcement", draft);
-  }
+export default function AnnouncementsPage() {
+  const [refreshKey, setRefreshKey] = useState(0);
 
   return (
     <div className="min-h-screen bg-background">
@@ -20,14 +17,6 @@ export function AnnouncementsPage() {
         <h1 className="whitespace-nowrap text-lg font-semibold text-foreground">
           Announcements
         </h1>
-
-        <div className="relative w-full max-w-md">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search announcements..."
-            className="pl-9"
-          />
-        </div>
 
         <button
           type="button"
@@ -40,7 +29,30 @@ export function AnnouncementsPage() {
       </header>
 
       <main className="px-6 py-10">
-        <ComposeAnnouncementCard onSend={handleSend} />
+        <Tabs defaultValue="compose" className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+          <TabsList className="mx-auto grid w-full max-w-sm grid-cols-2 rounded-lg bg-muted p-1">
+            <TabsTrigger
+              value="compose"
+              className="rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm"
+            >
+              Compose
+            </TabsTrigger>
+            <TabsTrigger
+              value="history"
+              className="rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm"
+            >
+              History
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="compose" className="mt-0">
+            <ComposeAnnouncementCard onSent={() => setRefreshKey((k) => k + 1)} />
+          </TabsContent>
+
+          <TabsContent value="history" className="mt-0">
+            <AnnouncementHistory refreshKey={refreshKey} />
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );
