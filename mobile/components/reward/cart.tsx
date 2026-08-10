@@ -14,6 +14,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Dimensions,
+  Image, // NEW
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
@@ -29,6 +30,8 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import QRCode from "react-native-qrcode-svg";
 
+import { getStockMeta } from "./stockMeta";
+
 import {
   rewardStyles,
   ACCENT,
@@ -37,7 +40,7 @@ import {
   MUTED,
   INK,
 } from "./rewardStyles";
-import type {  RedemptionResult, CartItem } from "../../types/rewards";
+import type { RedemptionResult, CartItem } from "../../types/rewards";
 export type { CartItem };
 
 // ---------------------------------------------------------------------------
@@ -202,8 +205,12 @@ const Cart = forwardRef<CartRef, CartProps>(
         const response = await onRedeemAll(selectedItems);
         setResult(response);
         setStage("success");
-      } catch {
-        setError("Something went wrong. Please try again.");
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Something went wrong. Please try again.",
+        );
         setStage("confirm");
       }
     }, [canAfford, stage, selectedItems, onRedeemAll]);
@@ -389,30 +396,30 @@ const Cart = forwardRef<CartRef, CartProps>(
       ],
     );
 
-const successSnapPoints = useMemo(() => ["80%"], []);
-const cartSnapPoints = useMemo(() => ["85%"], []);
-const emptyCartSnapPoints = useMemo(() => ["45%"], []);
-const confirmSnapPoints = useMemo(() => ["85%"], []);
+    const successSnapPoints = useMemo(() => ["80%"], []);
+    const cartSnapPoints = useMemo(() => ["85%"], []);
+    const emptyCartSnapPoints = useMemo(() => ["45%"], []);
+    const confirmSnapPoints = useMemo(() => ["85%"], []);
 
-const isEmptyCart = stage === "cart" && items.length === 0;
+    const isEmptyCart = stage === "cart" && items.length === 0;
 
-const sheetSizingProps =
-  stage === "success" || stage === "cart" || stage === "confirm"
-    ? {
-        snapPoints: isEmptyCart
-          ? emptyCartSnapPoints
-          : stage === "success"
-            ? successSnapPoints
-            : stage === "cart"
-              ? cartSnapPoints
-              : confirmSnapPoints,
+    const sheetSizingProps =
+      stage === "success" || stage === "cart" || stage === "confirm"
+        ? {
+            snapPoints: isEmptyCart
+              ? emptyCartSnapPoints
+              : stage === "success"
+                ? successSnapPoints
+                : stage === "cart"
+                  ? cartSnapPoints
+                  : confirmSnapPoints,
 
-        enableDynamicSizing: false as const,
-      }
-    : {
-        enableDynamicSizing: true as const,
-        maxDynamicContentSize: SCREEN_HEIGHT * 0.85,
-      };
+            enableDynamicSizing: false as const,
+          }
+        : {
+            enableDynamicSizing: true as const,
+            maxDynamicContentSize: SCREEN_HEIGHT * 0.85,
+          };
 
     return (
       <BottomSheetModal
@@ -780,7 +787,11 @@ function SuccessStage({
         {lineItems.map((item) => (
           <View key={item.id} style={rewardStyles.rewardCard}>
             <View style={rewardStyles.rewardIconBox}>
-              <Text style={rewardStyles.rewardIcon}>{item.icon}</Text>
+              {item.image ? (
+                <Image source={{ uri: item.image }} style={rewardStyles.rewardIconImage} />
+              ) : (
+                <Text style={rewardStyles.rewardIcon}>{item.icon}</Text>
+              )}
             </View>
             <View style={{ flex: 1 }}>
               <Text
@@ -868,7 +879,14 @@ function OrderLineItemRow({ item }: { item: CartItem }) {
   return (
     <View style={rewardStyles.rewardCard}>
       <View style={rewardStyles.rewardIconBox}>
-        <Text style={rewardStyles.rewardIcon}>{item.icon}</Text>
+        {item.image ? (
+          <Image
+            source={{ uri: item.image }}
+            style={rewardStyles.rewardIconImage}
+          />
+        ) : (
+          <Text style={rewardStyles.rewardIcon}>{item.icon}</Text>
+        )}
       </View>
       <View style={{ flex: 1 }}>
         <Text
@@ -907,6 +925,8 @@ function CartItemCard({
   onRemove: () => void;
 }) {
   const cleanTitle = item.title.replace(/\n/g, " ");
+  const stockMeta = getStockMeta(item.stock, item.stockStatus);
+  const atMax = typeof item.stock === "number" && item.quantity >= item.stock;
 
   return (
     <View style={[rewardStyles.rewardCard, styles.cartCard]}>
@@ -928,7 +948,11 @@ function CartItemCard({
       <View style={{ flex: 1 }}>
         <View style={styles.itemTopRow}>
           <View style={rewardStyles.rewardIconBox}>
-            <Text style={rewardStyles.rewardIcon}>{item.icon}</Text>
+            {item.image ? (
+              <Image source={{ uri: item.image }} style={rewardStyles.rewardIconImage} />
+            ) : (
+              <Text style={rewardStyles.rewardIcon}>{item.icon}</Text>
+            )}
           </View>
           <View style={{ flex: 1 }}>
             <Text
@@ -940,6 +964,9 @@ function CartItemCard({
             </Text>
             <Text style={rewardStyles.rewardDesc} maxFontSizeMultiplier={1.6}>
               {item.points.toLocaleString()} pts each
+            </Text>
+            <Text style={[styles.stockBadgeText, { color: stockMeta.color }]}>
+              {stockMeta.label}
             </Text>
           </View>
         </View>
@@ -960,12 +987,14 @@ function CartItemCard({
             </Text>
 
             <TouchableOpacity
-              style={styles.qtyBtn}
+              style={[styles.qtyBtn, atMax && styles.qtyBtnDisabled]}
               onPress={onIncrement}
+              disabled={atMax}
               accessibilityRole="button"
               accessibilityLabel={`Increase quantity of ${cleanTitle}`}
+              accessibilityState={{ disabled: atMax }}
             >
-              <Ionicons name="add" size={moderateScale(16)} color={INK} />
+              <Ionicons name="add" size={moderateScale(16)} color={atMax ? "#C7CCC9" : INK} />
             </TouchableOpacity>
           </View>
 
@@ -1007,6 +1036,16 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
+  stockBadgeText: {
+    fontSize: moderateScale(11.5),
+    fontFamily: "Inter_700Bold",
+    marginTop: verticalScale(2),
+  },
+
+  qtyBtnDisabled: {
+    opacity: 0.4,
+  },
+
   selectedCountText: {
     fontSize: moderateScale(12),
     fontFamily: "Inter_600SemiBold",
@@ -1036,13 +1075,13 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
 
-emptyWrap: {
-  flex: 1,
-  justifyContent: "center",
-  alignItems: "center",
-  paddingHorizontal: scale(28),
-  paddingBottom: verticalScale(30),
-},
+  emptyWrap: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: scale(28),
+    paddingBottom: verticalScale(30),
+  },
 
   emptyIconBox: {
     width: moderateScale(76),

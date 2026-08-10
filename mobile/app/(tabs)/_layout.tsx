@@ -66,14 +66,7 @@ export default function TabsLayout() {
           headerShown: false,
         }}
       />
-      
-      <Tabs.Screen
-        name="home/notification"
-        options={{
-          href: null, // Hide it from the tab bar
-          headerShown: false,
-        }}
-      />
+    
 
       <Tabs.Screen
         name="reward/index"

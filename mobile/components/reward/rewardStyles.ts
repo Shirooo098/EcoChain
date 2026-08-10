@@ -85,6 +85,12 @@ export const rewardStyles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     marginRight: scale(12),
+    overflow: "hidden",          // NEW
+  },
+
+    rewardIconImage: {              // NEW
+    width: "100%",
+    height: "100%",
   },
 
   rewardIcon: {

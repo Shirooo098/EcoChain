@@ -1,4 +1,4 @@
-import React, { useRef, useState, useCallback } from "react";
+import React, { useRef, useState, useCallback, useEffect } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
   Dimensions,
+  RefreshControl,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
@@ -16,9 +17,19 @@ import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import PointsCard from "../../../components/home/pointsCard";
 import RewardGrid from "../../../components/reward/rewardGrid";
 import Cart, { CartRef } from "../../../components/reward/cart";
-import { generateClaimCode } from "../../../components/reward/redeemModal";
-import { RedeemReward, RedemptionResult, CartItem } from "../../../types/rewards";
+import {
+  RedeemReward,
+  RedemptionResult,
+  CartItem,
+} from "../../../types/rewards";
 import { usePointsBalance } from "../../../hooks/usePointsBalance";
+import {
+  fetchCart,
+  addToCart,
+  updateCartItemQuantity,
+  removeCartItem,
+} from "../../../lib/cart";
+import { redeemItems, fetchRedemptionHistory } from "../../../lib/redemptions";
 
 const { width } = Dimensions.get("window");
 const isSmallScreen = width < 360;
@@ -27,89 +38,105 @@ export default function Reward() {
   const insets = useSafeAreaInsets();
   const bottomPadding = Platform.OS === "ios" ? insets.bottom + 20 : 80;
 
-  const { balance, spend } = usePointsBalance();
+  const { balance, refresh: refreshBalance } = usePointsBalance();
 
   const cartRef = useRef<CartRef>(null);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [history, setHistory] = useState<RedemptionResult[]>([]);
-  const [selectedTab, setSelectedTab] = useState<"available" | "history">("available");
+  const [selectedTab, setSelectedTab] = useState<"available" | "history">(
+    "available",
+  );
+  const [refreshing, setRefreshing] = useState(false);
 
-  const handleAddToCart = useCallback((reward: RedeemReward) => {
-    setCartItems((prev) => {
-      const existing = prev.find((i) => i.id === reward.id);
-      if (existing) {
-        return prev.map((i) =>
-          i.id === reward.id ? { ...i, quantity: i.quantity + 1 } : i,
-        );
-      }
-      return [...prev, { ...reward, quantity: 1 }];
-    });
+  const loadCart = useCallback(() => {
+    return fetchCart()
+      .then(setCartItems)
+      .catch((err) => console.error("Failed to load cart:", err));
+  }, []);
+
+  const loadHistory = useCallback(() => {
+    return fetchRedemptionHistory()
+      .then(setHistory)
+      .catch((err) => console.error("Failed to load redemption history:", err));
+  }, []);
+
+  useEffect(() => {
+    loadCart();
+  }, [loadCart]);
+
+  useEffect(() => {
+    loadHistory();
+  }, [loadHistory]);
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([loadCart(), loadHistory(), refreshBalance()]);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [loadCart, loadHistory, refreshBalance]);
+
+  const handleAddToCart = useCallback(async (reward: RedeemReward) => {
+    try {
+      setCartItems(await addToCart(reward.id, 1));
+    } catch (err) {
+      console.error("Failed to add to cart:", err);
+    }
   }, []);
 
   const handleAddHistoryItem = useCallback((item: RedemptionResult) => {
     setHistory((prev) => [item, ...prev]);
   }, []);
 
-  const handleIncrement = useCallback((id: string) => {
-    setCartItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, quantity: item.quantity + 1 } : item,
-      ),
-    );
-  }, []);
+  const handleIncrement = useCallback(
+    async (id: string) => {
+      const current = cartItems.find((i) => i.id === id);
+      if (!current) return;
+      try {
+        setCartItems(await updateCartItemQuantity(id, current.quantity + 1));
+      } catch (err) {
+        console.error("Failed to update quantity:", err);
+      }
+    },
+    [cartItems],
+  );
 
-  const handleDecrement = useCallback((id: string) => {
-    setCartItems((prev) =>
-      prev
-        .map((item) =>
-          item.id === id ? { ...item, quantity: item.quantity - 1 } : item,
-        )
-        .filter((item) => item.quantity > 0),
-    );
-  }, []);
+  const handleDecrement = useCallback(
+    async (id: string) => {
+      const current = cartItems.find((i) => i.id === id);
+      if (!current) return;
+      try {
+        setCartItems(
+          current.quantity <= 1
+            ? await removeCartItem(id)
+            : await updateCartItemQuantity(id, current.quantity - 1),
+        );
+      } catch (err) {
+        console.error("Failed to update quantity:", err);
+      }
+    },
+    [cartItems],
+  );
 
-  const handleRemove = useCallback((id: string) => {
-    setCartItems((prev) => prev.filter((item) => item.id !== id));
+  const handleRemove = useCallback(async (id: string) => {
+    try {
+      setCartItems(await removeCartItem(id));
+    } catch (err) {
+      console.error("Failed to remove item:", err);
+    }
   }, []);
 
   const handleRedeemAll = useCallback(
     async (selectedItems: CartItem[]): Promise<RedemptionResult> => {
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-
-      const now = new Date();
-      const expires = new Date(now);
-      expires.setDate(expires.getDate() + 3);
-
-      const claimCode = generateClaimCode();
-      const totalPoints = selectedItems.reduce(
-        (sum, item) => sum + item.points * item.quantity,
-        0,
-      );
-
-      const result: RedemptionResult = {
-        id: `RED-${Math.floor(10000 + Math.random() * 90000)}`,
-        claimCode,
-        qrValue: claimCode,
-        status: "pending_pickup",
-        redeemedAt: now.toISOString(),
-        expiresAt: expires.toISOString(),
-        pickupLocation: "CEMO Facility Redemption Counter",
-        reward: {
-          id: "bundle",
-          title: `${selectedItems.length} Rewards`,
-          points: totalPoints,
-          icon: "🎁",
-        },
-        items: selectedItems.map((item) => ({
-          id: item.id,
-          title: item.title,
-          points: item.points,
-          icon: item.icon,
+      const result = await redeemItems(
+        selectedItems.map((item) => ({
+          rewardId: item.id,
           quantity: item.quantity,
         })),
-      };
+      );
 
-      spend(totalPoints);
+      await refreshBalance();
       setHistory((prev) => [result, ...prev]);
       setCartItems((prev) =>
         prev.filter((item) => !selectedItems.some((si) => si.id === item.id)),
@@ -117,10 +144,10 @@ export default function Reward() {
 
       return result;
     },
-    [spend],
+    [refreshBalance],
   );
 
-  const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const cartCount = cartItems.length;
 
   return (
     <LinearGradient
@@ -138,6 +165,14 @@ export default function Reward() {
       <ScrollView
         className="z-10"
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor="#fff"
+            colors={["#3E89C9"]}
+          />
+        }
         contentContainerStyle={{
           paddingTop: verticalScale(45),
           gap: verticalScale(8),
@@ -148,7 +183,14 @@ export default function Reward() {
           <Text style={styles.title}>Rewards</Text>
 
           <TouchableOpacity
-            style={[styles.cartButton, { width: moderateScale(isSmallScreen ? 36 : 42), height: moderateScale(isSmallScreen ? 36 : 42), borderRadius: moderateScale(isSmallScreen ? 18 : 21) }]}
+            style={[
+              styles.cartButton,
+              {
+                width: moderateScale(isSmallScreen ? 36 : 42),
+                height: moderateScale(isSmallScreen ? 36 : 42),
+                borderRadius: moderateScale(isSmallScreen ? 18 : 21),
+              },
+            ]}
             onPress={() => cartRef.current?.open()}
             accessibilityRole="button"
             accessibilityLabel="Open cart"
@@ -162,7 +204,14 @@ export default function Reward() {
 
             {cartCount > 0 && (
               <View style={styles.cartBadge}>
-                <Text style={[styles.cartBadgeText, { fontSize: moderateScale(10) }]}>{cartCount}</Text>
+                <Text
+                  style={[
+                    styles.cartBadgeText,
+                    { fontSize: moderateScale(10) },
+                  ]}
+                >
+                  {cartCount}
+                </Text>
               </View>
             )}
           </TouchableOpacity>
@@ -201,12 +250,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-title: {
-  fontSize: moderateScale(30),
-  fontFamily: "Inter_700Bold",
-  color: "#111111",
-  fontWeight: "700"
-},
+  title: {
+    fontSize: moderateScale(30),
+    fontFamily: "Inter_700Bold",
+    color: "#111111",
+    fontWeight: "700",
+  },
   cartButton: {
     marginRight: scale(6),
     justifyContent: "center",
@@ -224,15 +273,13 @@ title: {
     minWidth: moderateScale(18),
     height: moderateScale(18),
     borderRadius: moderateScale(8),
-    backgroundColor: "#EF4444",
+    backgroundColor: "#fff",
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: scale(3),
-    borderWidth: 1.5,
-    borderColor: "#FFFFFF",
+    paddingHorizontal: scale(3),  
   },
   cartBadgeText: {
-    color: "#FFF",
+    color: "#3E89C9",
     fontFamily: "Inter_700Bold",
   },
   highlight: {

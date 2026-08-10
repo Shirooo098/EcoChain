@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 
@@ -12,7 +12,6 @@ export interface RewardGridProps {
   onAddToCart: (reward: RedeemReward) => void;
   history: RedemptionResult[];
   onAddHistoryItem: (item: RedemptionResult) => void;
-  /** Controlled from the Reward screen so Cart can jump here after a bulk redeem. */
   selectedTab: Tab;
   onTabChange: (tab: Tab) => void;
 }
@@ -24,43 +23,66 @@ export default function RewardGrid({
   selectedTab,
   onTabChange,
 }: RewardGridProps) {
+  const pendingCount = useMemo(
+    () => history.filter((item) => item.status === "pending_pickup").length,
+    [history],
+  );
+
   return (
     <View style={styles.container}>
       {/* Tabs */}
       <View style={styles.tabs}>
         <TouchableOpacity
-          style={styles.tab}
-          activeOpacity={0.8}
-          onPress={() => onTabChange("available")}
-        >
-          <Text
-            style={[
-              styles.tabText,
-              selectedTab === "available" && styles.activeTabText,
-            ]}
-          >
-            Available
-          </Text>
+  style={styles.tab}
+  activeOpacity={0.8}
+  onPress={() => onTabChange("available")}
+>
+  <View style={styles.tabTextContainer}>
+    <Text
+      style={[
+        styles.tabText,
+        selectedTab === "available" && styles.activeTabText,
+      ]}
+    >
+      Available
+    </Text>
 
-          {selectedTab === "available" && <View style={styles.activeLine} />}
-        </TouchableOpacity>
+    {selectedTab === "available" && (
+      <View style={styles.activeLine} />
+    )}
+  </View>
+</TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.tab}
-          activeOpacity={0.8}
-          onPress={() => onTabChange("history")}
-        >
-          <Text
-            style={[
-              styles.tabText,
-              selectedTab === "history" && styles.activeTabText,
-            ]}
-          >
-            Wallet History
-          </Text>
+  style={styles.tab}
+  activeOpacity={0.8}
+  onPress={() => onTabChange("history")}
+>
+  <View style={styles.tabLabelRow}>
+    <View style={styles.tabTextContainer}>
+      <Text
+        style={[
+          styles.tabText,
+          selectedTab === "history" && styles.activeTabText,
+        ]}
+      >
+        Wallet History
+      </Text>
 
-          {selectedTab === "history" && <View style={styles.activeLine} />}
-        </TouchableOpacity>
+      {selectedTab === "history" && (
+        <View style={styles.activeLine} />
+      )}
+    </View>
+
+    {pendingCount > 0 && (
+      <View style={styles.tabBadge}>
+        <Text style={styles.tabBadgeText}>
+          {pendingCount > 99 ? "99+" : pendingCount}
+        </Text>
+      </View>
+    )}
+  </View>
+</TouchableOpacity>
       </View>
 
       {/* Content */}
@@ -86,53 +108,68 @@ const styles = StyleSheet.create({
   tabs: {
     flexDirection: "row",
     alignItems: "center",
-
     backgroundColor: "#F4F7F9",
-
     borderRadius: moderateScale(18),
-
     paddingHorizontal: scale(8),
-
     borderWidth: 1,
     borderColor: "#E3EAF0",
-
-
   },
 
   tab: {
     flex: 1,
-
     height: verticalScale(46),
-
     justifyContent: "center",
     alignItems: "center",
-
     position: "relative",
-    
   },
 
-  tabText: {
-    fontSize: moderateScale(14),
-    fontFamily: "Inter_600SemiBold",
+  tabLabelRow: {
+  flexDirection: "row",
+  alignItems: "center",
+},
 
-    color: "#97A2AF",
-  },
+tabTextContainer: {
+  position: "relative",
+},
 
-  activeTabText: {
-    color: "#3E89C9",
-    fontFamily: "Inter_700Bold",
-  },
+tabText: {
+  fontSize: moderateScale(14),
+  fontFamily: "Inter_600SemiBold",
+  color: "#97A2AF",
+},
+
+activeTabText: {
+  color: "#3E89C9",
+  fontFamily: "Inter_700Bold",
+},
+
+tabBadge: {
+  marginLeft: scale(6),
+  minWidth: moderateScale(18),
+  height: moderateScale(18),
+  borderRadius: moderateScale(9),
+  backgroundColor: "#3E89C9",
+  justifyContent: "center",
+  alignItems: "center",
+  paddingHorizontal: scale(4),
+
+  position: "relative",
+  top: -verticalScale(8),
+},
+
+tabBadgeText: {
+  fontSize: moderateScale(10),
+  fontFamily: "Inter_700Bold",
+  color: "#FFF",
+},
 
 activeLine: {
   position: "absolute",
-
-  bottom: verticalScale(6), // move line upward
-
-  width: "65%",
+  left: 0,
+  right: 0,
+  bottom: -verticalScale(8),
   height: verticalScale(3),
-
   borderRadius: 999,
-
   backgroundColor: "#3E89C9",
 },
 });

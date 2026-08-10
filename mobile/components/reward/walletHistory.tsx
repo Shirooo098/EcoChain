@@ -13,6 +13,7 @@ import {
   TouchableOpacity,
   Platform,
   Alert,
+  Image,   // NEW
 } from "react-native";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import {
@@ -264,7 +265,11 @@ function RedemptionReceiptModal({
               {result.items!.map((line) => (
                 <View key={line.id} style={styles.lineRow}>
                   <View style={styles.rewardIconBox}>
-                    <Text style={styles.rewardIcon}>{line.icon}</Text>
+                    {line.image ? (
+                      <Image source={{ uri: line.image }} style={styles.rewardIconImage} />
+                    ) : (
+                      <Text style={styles.rewardIcon}>{line.icon}</Text>
+                    )}
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.rewardTitle} numberOfLines={2}>
@@ -283,7 +288,11 @@ function RedemptionReceiptModal({
           ) : (
             <View style={styles.rewardRow}>
               <View style={styles.rewardIconBox}>
-                <Text style={styles.rewardIcon}>{result.reward.icon}</Text>
+                {result.reward.image ? (
+                  <Image source={{ uri: result.reward.image }} style={styles.rewardIconImage} />
+                ) : (
+                  <Text style={styles.rewardIcon}>{result.reward.icon}</Text>
+                )}
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.rewardTitle} numberOfLines={2}>
@@ -447,6 +456,7 @@ export default function WalletHistory({ history }: WalletHistoryProps) {
           const isBulk = bulkItems.length > 0;
 
           const displayIcon = isBulk ? bulkItems[0].icon : item.reward.icon;
+          const displayImage = isBulk ? bulkItems[0].image : item.reward.image;
 
           const title = isBulk
             ? `${bulkItems.length} Rewards Redeemed`
@@ -465,7 +475,11 @@ export default function WalletHistory({ history }: WalletHistoryProps) {
               accessibilityLabel={`View receipt for ${title}`}
             >
               <View style={styles.iconContainer}>
-                <Text style={styles.icon}>{displayIcon}</Text>
+                {displayImage ? (
+                  <Image source={{ uri: displayImage }} style={styles.iconImage} />
+                ) : (
+                  <Text style={styles.icon}>{displayIcon}</Text>
+                )}
               </View>
 
               <View style={styles.info}>
@@ -562,6 +576,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#F5F5F3",
     justifyContent: "center",
     alignItems: "center",
+    overflow: "hidden",        // NEW
+  },
+
+    iconImage: {                 // NEW
+    width: "100%",
+    height: "100%",
   },
 
   icon: {
@@ -736,6 +756,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     marginRight: scale(12),
+      overflow: "hidden",   
+  },
+
+    rewardIconImage: {            // NEW
+    width: "100%",
+    height: "100%",
   },
 
   rewardIcon: {
