@@ -1,12 +1,21 @@
-export type TransactionStatus = "pending" | "verified" | "rejected"
+export type TransactionStatus = "pending" | "verified" | "rejected";
+
+export interface TransactionLineItem {
+  rewardId: string;
+  title: string;
+  quantity: number;
+  pointsPerItem: number;
+  subtotalPoints: number;
+}
 
 export interface TransactionRecord {
-  id: string
-  memberName: string
-  reward: string
-  pointsCost: number
-  kiosk: string
-  requestedAt: string
-  status: TransactionStatus
-  verifiedBy?: string
+  id: string;           // redemption.id
+  claimCode: string;
+  memberName: string;
+  memberEmail: string;
+  items: TransactionLineItem[];
+  pointsCost: number;    // totalPoints
+  requestedAt: string;
+  status: TransactionStatus;
+  verifiedBy?: string;
 }

@@ -8,11 +8,10 @@ console.log("PORT:", process.env.PORT ? `✅ Loaded (${process.env.PORT})` : "�
 console.log("FRONTEND_URL:", process.env.FRONTEND_URL ? `✅ Loaded (${process.env.FRONTEND_URL})` : "⚠️ Using Default");
 console.log("===================================");
 
-import { authRouter } from "./routes/auth.routes";
-import { protectedRouter } from "./routes/protected.routes";
-import avatarRoutes from "./routes/avatar";
-import rewardsRoutes from "./routes/rewards.routes";
-
+import { authRouter } from "./modules/auth/auth.routes";
+import { protectedRouter } from "./modules/protected";
+import { avatarRouter } from "./modules/avatar/avatar.routes";
+import { rewardsRouter } from "./modules/rewards/rewards.routes";
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -43,11 +42,11 @@ app.use(express.urlencoded({ extended: true }));
 app.use("/api/auth", authRouter);
 
 // Protected Domain API Routes (/api/v1/*) gated by Auth & verified SMS OTP
-app.use("/api/v1/rewards", rewardsRoutes);  
-app.use("/api/v1", protectedRouter);        
+app.use("/api/v1/rewards", rewardsRouter);
+app.use("/api/v1", protectedRouter);
 
 // Avatar Routes
-app.use("/api", avatarRoutes);
+app.use("/api", avatarRouter);
 
 // Base Health Check Endpoint
 app.get("/health", (req: Request, res: Response) => {
