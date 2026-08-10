@@ -19,7 +19,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 //   import { createAuthClient } from "better-auth/react";
 //   export const authClient = createAuthClient({ baseURL: process.env.EXPO_PUBLIC_API_URL });
 import { authClient } from "@/lib/auth-client";
-import { useAuthContext } from "@/context/auth-context";
+import { useAuth } from "@/hooks/use-auth";
 
 type ChangePasswordScreenProps = {
   onBack?: () => void;
@@ -69,7 +69,7 @@ export default function ChangePasswordScreen({
   revokeOtherSessions = false,
 }: ChangePasswordScreenProps) {
   const insets = useSafeAreaInsets();
-  const { signOut } = useAuthContext();
+  const { signOut } = useAuth();
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");

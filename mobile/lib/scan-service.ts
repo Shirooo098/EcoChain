@@ -1,4 +1,5 @@
 import { getStoredToken } from "./auth-client";
+import { parseDetectionResults, ParsedDetectionItem } from "../utils/scan-mapper";
 
 const baseURL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -7,9 +8,9 @@ const baseURL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:5000";
  * over an authenticated connection using the User's active session token.
  * 
  * @param imageUri Local file URI of the captured static photograph snapshot
- * @returns Raw parsed JSON response from the scanning gateway
+ * @returns Array of parsed detection results mapped with consumer terminology and bounding box dimensions
  */
-export async function uploadScanImage(imageUri: string): Promise<any> {
+export async function uploadScanImage(imageUri: string): Promise<ParsedDetectionItem[]> {
   const token = await getStoredToken();
   if (!token) {
     throw new Error("Authentication required: No active user session token found.");
@@ -44,7 +45,8 @@ export async function uploadScanImage(imageUri: string): Promise<any> {
     throw new Error(`Scanning Gateway Error (${response.status}): ${displayMessage}`);
   }
 
-  return response.json();
+  const data = await response.json();
+  return parseDetectionResults(data);
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -155,6 +157,7 @@ export const MATERIAL_META: Record<
   },
 };
 
+
 // TEMPORARY MOCK — fakes a classifier so the scan flow is fully
 // testable before a real backend exists. It randomly returns one of
 // your real categories, and occasionally simulates a "nothing
@@ -194,43 +197,25 @@ async function classifyRecyclableMock(photo: Photo): Promise<ScanResult> {
 
 // REAL implementation — wired up to the authenticated ML service scanning gateway.
 async function classifyRecyclableLive(photo: Photo): Promise<ScanResult> {
-  const data = await uploadScanImage(photo.uri);
+  const detections = await uploadScanImage(photo.uri);
 
-  let detections: any[] = [];
-  if (Array.isArray(data?.detections)) {
-    detections = data.detections;
-  } else if (Array.isArray(data)) {
-    detections = data;
-  } else if (data?.bounding_box && (data?.class_name || data?.className)) {
-    detections = [data];
-  }
-
-  if (detections.length === 0) {
+  if (!detections || detections.length === 0) {
     return { material: "unknown", confidence: 0 };
   }
 
   // Pick highest confidence item from detections array
   const best = detections.reduce(
-    (max, item) => ((item.confidence || 0) > (max.confidence || 0) ? item : max),
+    (max, item) => (item.confidence > max.confidence ? item : max),
     detections[0]
   );
 
-  const rawClass = best.class_name || best.className || "unknown";
-  const confidence = typeof best.confidence === "number" ? best.confidence : 0;
-  const box = best.bounding_box || best.boundingBox;
-
   // Strip technical condition suffixes (_good / _bad)
-  const normalized = rawClass.replace(/_good$|_bad$/i, "").toLowerCase();
+  const normalized = best.className.replace(/_good$|_bad$/i, "").toLowerCase();
 
   return {
     material: (normalized in MATERIAL_META ? normalized : "unknown") as MaterialLabel,
-    confidence,
-    boundingBox: box ? {
-      x1: Number(box.x1) || 0,
-      y1: Number(box.y1) || 0,
-      x2: Number(box.x2) || 0,
-      y2: Number(box.y2) || 0,
-    } : undefined,
+    confidence: best.confidence,
+    boundingBox: best.boundingBox,
     imageWidth: photo.width,
     imageHeight: photo.height,
   };

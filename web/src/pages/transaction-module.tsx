@@ -1,74 +1,62 @@
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 import { DashboardHeader } from "@/components/dashboard/dashboard-header"
 import { QrScannerPanel } from "@/components/transaction-module/qr-scanner-panel"
 import { TransactionDetailsPanel } from "@/components/transaction-module/transaction-details-panel"
 import { ManualEntryCard } from "@/components/transaction-module/manual-entry-card"
 import { RecentTransactionsTable } from "@/components/transaction-module/recent-transactions-table"
 import type { TransactionRecord } from "@/types/transaction"
-
-// TODO: replace with real lookup against the backend once the redemption API exists
-const mockPendingTransactions: Record<string, TransactionRecord> = {
-  "TXN-1050": {
-    id: "TXN-1050",
-    memberName: "Juan Dela Cruz",
-    reward: "₱100 Load Voucher",
-    pointsCost: 5000,
-    kiosk: "K-204 San Isidro Plaza",
-    requestedAt: "Just now",
-    status: "pending",
-  },
-}
-
-const recentTransactionsData: TransactionRecord[] = [
-  {
-    id: "TXN-1049",
-    memberName: "Elena Reyes",
-    reward: "Reusable Tote Bag",
-    pointsCost: 2000,
-    kiosk: "K-105",
-    requestedAt: "2026-08-03 09:40 AM",
-    status: "verified",
-    verifiedBy: "Admin User",
-  },
-  {
-    id: "TXN-1048",
-    memberName: "Mark Bautista",
-    reward: "₱50 Load Voucher",
-    pointsCost: 2500,
-    kiosk: "K-302",
-    requestedAt: "2026-08-03 08:15 AM",
-    status: "rejected",
-    verifiedBy: "Admin User",
-  },
-]
+import { scanRedemption, confirmRedemption, rejectRedemption, fetchRecentRedemptions } from "@/lib/adminRedemptions"
 
 export const TransactionModulePage: React.FC = () => {
   const [scanned, setScanned] = useState<TransactionRecord | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [justCompleted, setJustCompleted] = useState(false)
   const [manualCode, setManualCode] = useState("")
+  const [recent, setRecent] = useState<TransactionRecord[]>([])
 
-  const lookupCode = (code: string) => {
-    const match = mockPendingTransactions[code.trim().toUpperCase()]
+  useEffect(() => {
+    fetchRecentRedemptions()
+      .then(setRecent)
+      .catch((err) => console.error("Failed to load recent transactions:", err))
+  }, [])
+
+  const lookupCode = async (code: string) => {
+    if (!code.trim()) return
     setJustCompleted(false)
-    if (match) {
-      setScanned(match)
+    try {
+      const record = await scanRedemption(code)
+      setScanned(record)
       setErrorMessage(null)
-    } else {
+    } catch (err) {
       setScanned(null)
-      setErrorMessage("This code is invalid, expired, or already redeemed.")
+      setErrorMessage(err instanceof Error ? err.message : "This code is invalid, expired, or already redeemed.")
     }
   }
 
-  const handleComplete = () => {
-    // TODO: call backend to mark transaction verified
-    setJustCompleted(true)
+  const handleComplete = async () => {
+    if (!scanned) return
+    try {
+      const updated = await confirmRedemption(scanned.id)
+      setScanned(updated)
+      setJustCompleted(true)
+      setRecent((prev) => [updated, ...prev])
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : "Failed to confirm redemption.")
+      setScanned(null)
+    }
   }
 
-  const handleReject = () => {
-    // TODO: call backend to mark transaction rejected
-    setScanned(null)
-    setErrorMessage(null)
+  const handleReject = async () => {
+    if (!scanned) return
+    try {
+      const updated = await rejectRedemption(scanned.id)
+      setRecent((prev) => [updated, ...prev])
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : "Failed to reject redemption.")
+    } finally {
+      setScanned(null)
+      setErrorMessage(null)
+    }
   }
 
   return (
@@ -102,7 +90,7 @@ export const TransactionModulePage: React.FC = () => {
           onVerify={() => lookupCode(manualCode)}
         />
 
-        <RecentTransactionsTable entries={recentTransactionsData} />
+        <RecentTransactionsTable entries={recent} />
       </main>
     </div>
   )

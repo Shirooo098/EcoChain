@@ -6,10 +6,10 @@ import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query-client";
 import { AuthProvider } from "@/context/auth-context";
-import { useAuthContext } from "@/context/auth-context";
+import { useAuth } from "@/hooks/use-auth";
 
 function AuthGate() {
-  const { isAuthenticated, isLoading } = useAuthContext();
+  const { isAuthenticated, isLoading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
