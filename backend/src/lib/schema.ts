@@ -1,5 +1,5 @@
 import { relations, sql } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, integer, index, check } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, integer, index, uniqueIndex, check } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -30,6 +30,8 @@ export const user = pgTable("user", {
   city: text("city"),
   stateOrProvince: text("state_or_province"),
   zipCode: text("zip_code"),
+
+  pointsBalance: integer("points_balance").notNull().default(0),
 });
 
 export const session = pgTable(
@@ -178,4 +180,78 @@ export const announcement = pgTable(
       sql`${table.priority} = ANY (ARRAY['low'::text, 'medium'::text, 'high'::text])`
     ),
   ]
+);
+
+
+export const cartItem = pgTable(
+  "cart_item",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    rewardId: text("reward_id")
+      .notNull()
+      .references(() => reward.id, { onDelete: "cascade" }),
+    quantity: integer("quantity").notNull().default(1),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("cart_item_userId_idx").on(table.userId),
+    // one row per (user, reward) — Add to Cart increments this instead of duplicating rows
+    uniqueIndex("cart_item_user_reward_unique").on(table.userId, table.rewardId),
+  ]
+);
+
+export const redemption = pgTable(
+  "redemption",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    claimCode: text("claim_code").notNull().unique(),
+    totalPoints: integer("total_points").notNull(),
+    status: text("status").notNull().default("pending_pickup"),
+    pickupLocation: text("pickup_location"),
+    redeemedAt: timestamp("redeemed_at").defaultNow().notNull(),
+    expiresAt: timestamp("expires_at"),
+    processedBy: text("processed_by"),            // NEW — admin user id who confirmed/rejected
+    processedByName: text("processed_by_name"),    // NEW — snapshot for display, survives admin account changes
+    processedAt: timestamp("processed_at"),        // NEW
+  },
+  (table) => [index("redemption_userId_idx").on(table.userId)]
+);
+export const redemptionItem = pgTable(
+  "redemption_item",
+  {
+    id: text("id").primaryKey(),
+    redemptionId: text("redemption_id")
+      .notNull()
+      .references(() => redemption.id, { onDelete: "cascade" }),
+    rewardId: text("reward_id").references(() => reward.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    points: integer("points").notNull(),
+    category: text("category"),
+    image: text("image"),   // NEW — Cloudinary URL snapshot at redemption time
+    quantity: integer("quantity").notNull(),
+  },
+  (table) => [index("redemption_item_redemptionId_idx").on(table.redemptionId)]
+);
+
+export const pointsTransaction = pgTable(
+  "points_transaction",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    amount: integer("amount").notNull(), // negative for spends, positive for future grants/earns
+    reason: text("reason").notNull(),    // "redemption", etc.
+    referenceId: text("reference_id"),   // e.g. redemption.id
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("points_transaction_userId_idx").on(table.userId)]
 );

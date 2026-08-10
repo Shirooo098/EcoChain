@@ -12,6 +12,15 @@ import { authRouter } from "./modules/auth/auth.routes";
 import { protectedRouter } from "./modules/protected";
 import { avatarRouter } from "./modules/avatar/avatar.routes";
 import { rewardsRouter } from "./modules/rewards/rewards.routes";
+
+
+import { cartRouter } from "./modules/cart/cart.routes";
+import { redemptionsRouter } from "./modules/redemption/redemptions.routes";
+import { pointsRouter } from "./modules/points/points.routes";
+
+import { adminRedemptionsRouter } from "./modules/redemption/admin-redemptions.routes";
+
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -43,10 +52,16 @@ app.use("/api/auth", authRouter);
 
 // Protected Domain API Routes (/api/v1/*) gated by Auth & verified SMS OTP
 app.use("/api/v1/rewards", rewardsRouter);
+app.use("/api/v1/cart", cartRouter);
+app.use("/api/v1/redemptions", redemptionsRouter);
+app.use("/api/v1/points", pointsRouter);
 app.use("/api/v1", protectedRouter);
+
+app.use("/api/v1/admin/redemptions", adminRedemptionsRouter);
 
 // Avatar Routes
 app.use("/api", avatarRouter);
+
 
 // Base Health Check Endpoint
 app.get("/health", (req: Request, res: Response) => {
