@@ -1,5 +1,5 @@
 import { relations, sql } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, integer, index, uniqueIndex, check } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, integer, index, uniqueIndex, check, doublePrecision } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -255,3 +255,15 @@ export const pointsTransaction = pgTable(
   },
   (table) => [index("points_transaction_userId_idx").on(table.userId)]
 );
+
+
+export const kiosk = pgTable("kiosk", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),           // short display label, e.g. "G. Fernando St., Marikina City"
+  address: text("address").notNull(),     // full address, used for geocoding + "Get directions"
+  latitude: doublePrecision("latitude"),  // nullable — filled in by admin later, or geocoded client-side as fallback
+  longitude: doublePrecision("longitude"),
+  openTime: text("open_time").notNull().default("08:00"),  // 24h "HH:mm"
+  closeTime: text("close_time").notNull().default("17:00"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});

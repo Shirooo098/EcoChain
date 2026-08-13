@@ -7,6 +7,7 @@ export default function ProfileLayout() {
       <Stack.Screen name="account-settings" />
       <Stack.Screen name="editProfile" />
       <Stack.Screen name="changePassword" />
+      <Stack.Screen name="linked-accounts" />
     </Stack>
   );
 }

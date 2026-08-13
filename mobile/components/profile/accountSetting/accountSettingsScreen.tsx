@@ -13,6 +13,7 @@ import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import FontAwesome5 from "@expo/vector-icons/FontAwesome5";
 
+
 interface SettingsItem {
   key: string;
   label: string;

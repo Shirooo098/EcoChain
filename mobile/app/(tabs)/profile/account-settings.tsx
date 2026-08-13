@@ -27,6 +27,7 @@ export default function AccountSettingsRoute() {
       isVerified={isVerified}
       onEditProfile={() => router.push("/profile/editProfile")}
       onChangePassword={() => router.push("/profile/changePassword")}
+      onLinkedAccounts={() => router.push("/profile/linked-accounts")}
     />
   );
 }

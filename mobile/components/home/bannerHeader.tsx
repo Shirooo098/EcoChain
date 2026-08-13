@@ -67,9 +67,9 @@ export default function Header({ userName, avatarUri }: HeaderProps = {}) {
         <TouchableOpacity
           style={styles.notificationButton}
           onPress={() => {
-            setHasUnread(false);
-            router.push("/notification" as any);
-          }}
+          setHasUnread(false);
+           router.push("/notification" as any);
+        }}
           activeOpacity={0.7}
         >
           <Ionicons

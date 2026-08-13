@@ -1,4 +1,4 @@
-import Notification from "../components/home/notificationButton";
+import Notification from "../../components/home/notification";
 
 export default function NotificationScreen() {
   return <Notification />;

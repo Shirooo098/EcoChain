@@ -1,4 +1,3 @@
-
 import { View } from "react-native";
 import {
   Stack,
@@ -30,7 +29,7 @@ function AuthGate() {
       "isLoading:",
       isLoading,
       "navigationReady:",
-      !!rootNavigationState?.key
+      !!rootNavigationState?.key,
     );
 
     // Wait for authentication to finish loading
@@ -47,13 +46,7 @@ function AuthGate() {
     } else if (isAuthenticated && !inTabsGroup) {
       router.replace("/(tabs)/home");
     }
-  }, [
-    isAuthenticated,
-    isLoading,
-    segments,
-    router,
-    rootNavigationState?.key,
-  ]);
+  }, [isAuthenticated, isLoading, segments, router, rootNavigationState?.key]);
 
   if (isLoading) {
     return (

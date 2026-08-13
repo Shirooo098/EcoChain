@@ -8,4 +8,5 @@ export type LeaderboardUser = {
   previousRank?: number;
 };
 
+
 export type TimeframeTab = "week" | "month" | "all";

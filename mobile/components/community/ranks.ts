@@ -1,1 +1,0 @@
-export type { LeaderboardUser } from "../../types/community";

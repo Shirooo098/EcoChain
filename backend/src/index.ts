@@ -20,6 +20,12 @@ import { pointsRouter } from "./modules/points/points.routes";
 
 import { adminRedemptionsRouter } from "./modules/redemption/admin-redemptions.routes";
 
+import { kiosksRouter } from "./modules/kiosks/kiosks.routes";
+
+import { leaderboardRouter } from "./modules/leaderboard/leaderboard.routes";
+
+import { announcementsRouter } from "./modules/announcements/announcement.routes";
+
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -62,6 +68,11 @@ app.use("/api/v1/admin/redemptions", adminRedemptionsRouter);
 // Avatar Routes
 app.use("/api", avatarRouter);
 
+app.use("/api/v1/kiosks", kiosksRouter);
+
+app.use("/api/v1/leaderboard", leaderboardRouter);
+
+app.use("/api/v1/announcements", announcementsRouter);
 
 // Base Health Check Endpoint
 app.get("/health", (req: Request, res: Response) => {

@@ -11,6 +11,8 @@ import { auth } from "../lib/auth";
 export const protectedRouter = Router();
 const upload = multer({ storage: multer.memoryStorage() });
 
+console.log("DEBUG requireAuth is:", typeof requireAuth);
+
 // Apply requireAuth requirement to all routes in this router
 protectedRouter.use(requireAuth);
 
