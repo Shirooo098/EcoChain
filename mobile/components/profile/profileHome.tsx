@@ -73,7 +73,7 @@ export default function ProfileHome({
     province: profile?.stateOrProvince, // or profile?.province if that's your field
     zipCode: profile?.zipCode,
   });
-  const { onRetry, onRefresh, onSignOut, onPrivacySecurity, onHelpSupport } =
+  const { onRetry, onRefresh, onSignOut } =
     actions;
   const insets = useSafeAreaInsets();
 
@@ -147,8 +147,7 @@ export default function ProfileHome({
         />
 
         <ProfileBody
-          onPrivacySecurity={onPrivacySecurity}
-          onHelpSupport={onHelpSupport}
+
         />
 
         <ProfileLogout onSignOut={onSignOut} tabBarHeight={tabBarHeight} />

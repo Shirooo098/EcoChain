@@ -128,8 +128,14 @@ export default function Leaderboard({
   // programmatic scrollToIndex, orientation changes, etc.
   const [isYouRowVisible, setIsYouRowVisible] = useState(false);
 
+  // Exclude admin/moderator accounts — the leaderboard should only rank
+  // regular users. Filtering happens once here, upstream of topThree/others,
+  // so every derived view (podium, list, pinned "You" row) respects it.
   const sorted = useMemo(
-    () => [...data].sort((a, b) => a.rank - b.rank),
+    () =>
+      [...data]
+        .filter((u) => u.role !== "admin" && u.role !== "moderator")
+        .sort((a, b) => a.rank - b.rank),
     [data],
   );
 
@@ -139,7 +145,11 @@ export default function Leaderboard({
   // sticky footer is a fallback FOR, not a permanent replacement of.
   const others = sorted.filter((u) => u.rank > 3);
 
-  const currentUser = sorted.find((u) => u.id === currentUserId) ?? pinnedUser;
+  const currentUser =
+    sorted.find((u) => u.id === currentUserId) ??
+    (pinnedUser && pinnedUser.role !== "admin" && pinnedUser.role !== "moderator"
+      ? pinnedUser
+      : undefined);
   const isOnPodium = !!currentUser && currentUser.rank <= 3;
   const showPinnedYou = !!currentUser && !isOnPodium && !isYouRowVisible;
 

@@ -24,7 +24,13 @@ import { kiosksRouter } from "./modules/kiosks/kiosks.routes";
 
 import { leaderboardRouter } from "./modules/leaderboard/leaderboard.routes";
 
+import { aboutRouter } from "./modules/about/about.route";
+
+import { privacySettingsRouter } from "./modules/privacy-settings/privacySettings.route";
+
 import { announcementsRouter } from "./modules/announcements/announcement.routes";
+
+  import { securityRouter } from "./modules/security/security.route";
 
 
 const app = express();
@@ -72,7 +78,13 @@ app.use("/api/v1/kiosks", kiosksRouter);
 
 app.use("/api/v1/leaderboard", leaderboardRouter);
 
+app.use("/api/v1/about", aboutRouter);
+
+app.use("/api/v1/privacy-settings", privacySettingsRouter);
+
 app.use("/api/v1/announcements", announcementsRouter);
+
+ app.use("/api/v1/security", securityRouter);
 
 // Base Health Check Endpoint
 app.get("/health", (req: Request, res: Response) => {

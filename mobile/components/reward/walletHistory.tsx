@@ -13,9 +13,13 @@ import {
   TouchableOpacity,
   Platform,
   Alert,
-  Image,   // NEW
+  Image,
+  Modal,
+  Pressable,
+  Dimensions,
 } from "react-native";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   BottomSheetModal,
   BottomSheetBackdrop,
@@ -83,6 +87,18 @@ const RECEIPT_STATUS_META: Record<
     pillLabel: "Cancelled",
   },
 };
+
+// Filter menu definitions — "all" isn't a real RedemptionStatus, so it's
+// typed separately and handled as a special case in the filtering logic
+// below rather than being forced into the RedemptionStatus union.
+type FilterKey = "all" | "pending_pickup" | "collected" | "cancelled";
+
+const FILTERS: { key: FilterKey; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "pending_pickup", label: "Pending" },
+  { key: "collected", label: "Complete" },
+  { key: "cancelled", label: "Cancelled" },
+];
 
 const formatDate = (date: string) =>
   new Date(date).toLocaleDateString(undefined, {
@@ -423,6 +439,14 @@ export interface WalletHistoryProps {
 
 export default function WalletHistory({ history }: WalletHistoryProps) {
   const [selected, setSelected] = useState<RedemptionResult | null>(null);
+  const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
+  const [filterMenuOpen, setFilterMenuOpen] = useState(false);
+
+  // Anchors the dropdown menu to the button's on-screen position, since the
+  // menu itself renders inside a Modal (outside this ScrollView's layout
+  // tree) so it never gets clipped by a parent's scroll bounds.
+  const filterButtonRef = useRef<View>(null);
+  const [menuAnchor, setMenuAnchor] = useState({ top: 0, right: 0 });
 
   const handleOpen = useCallback((item: RedemptionResult) => {
     setSelected(item);
@@ -432,21 +456,123 @@ export default function WalletHistory({ history }: WalletHistoryProps) {
     setSelected(null);
   }, []);
 
+  const openFilterMenu = () => {
+    filterButtonRef.current?.measureInWindow((x, y, width, height) => {
+      const windowWidth = Dimensions.get("window").width;
+      const rightOffset = windowWidth - (x + width);
+      setMenuAnchor({
+        top: y + height + 6,
+        right: Math.max(rightOffset, scale(8)),
+      });
+      setFilterMenuOpen(true);
+    });
+  };
+
+  const selectFilter = (key: FilterKey) => {
+    setActiveFilter(key);
+    setFilterMenuOpen(false);
+  };
+
+  // "all" passes everything through; any other key filters against that
+  // exact RedemptionStatus. Recomputed only when the source list or the
+  // active filter changes.
+  const filteredHistory = useMemo(() => {
+    if (activeFilter === "all") return history;
+    return history.filter((item) => item.status === activeFilter);
+  }, [history, activeFilter]);
+
+  const selectedFilter = FILTERS.find((f) => f.key === activeFilter)!;
+
+  const emptyLabel =
+    activeFilter === "all"
+      ? "No redemptions yet."
+      : `No ${selectedFilter.label.toLowerCase()} redemptions.`;
+
   return (
     <>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>RECENT ACTIVITY</Text>
-        <Text style={styles.headerSubtitle}>Latest Transactions</Text>
+
+        <TouchableOpacity
+          ref={filterButtonRef}
+          style={styles.filterButton}
+          activeOpacity={0.8}
+          onPress={openFilterMenu}
+          accessibilityRole="button"
+          accessibilityLabel={`Filter: ${selectedFilter.label}`}
+        >
+          <Text style={styles.filterButtonText}>{selectedFilter.label}</Text>
+          <Ionicons
+            name="chevron-down"
+            size={moderateScale(16)}
+            color={ACCENT}
+          />
+        </TouchableOpacity>
       </View>
 
+      {/* Dropdown menu — rendered in a Modal so it floats above the
+          ScrollView this component sits inside, rather than getting
+          clipped by it. Tapping the backdrop closes the menu. */}
+      <Modal
+        transparent
+        visible={filterMenuOpen}
+        animationType="fade"
+        onRequestClose={() => setFilterMenuOpen(false)}
+      >
+        <Pressable
+          style={StyleSheet.absoluteFillObject}
+          onPress={() => setFilterMenuOpen(false)}
+        >
+          <View
+            style={[
+              styles.dropdownMenu,
+              {
+                top: menuAnchor.top,
+                right: menuAnchor.right,
+              },
+            ]}
+          >
+            {FILTERS.map((filter) => {
+              const isActive = activeFilter === filter.key;
+              return (
+                <TouchableOpacity
+                  key={filter.key}
+                  style={styles.dropdownItem}
+                  activeOpacity={0.7}
+                  onPress={() => selectFilter(filter.key)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isActive }}
+                >
+                  <Text
+                    style={[
+                      styles.dropdownItemText,
+                      isActive && styles.dropdownItemTextActive,
+                    ]}
+                  >
+                    {filter.label}
+                  </Text>
+                  {isActive && (
+                    <Ionicons
+                      name="checkmark"
+                      size={moderateScale(16)}
+                      color={ACCENT}
+                    />
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </Pressable>
+      </Modal>
+
       <FlatList
-        data={history}
+        data={filteredHistory}
         keyExtractor={(item) => item.id}
         scrollEnabled={false}
         ListEmptyComponent={
           <View style={styles.emptyBox}>
             <Text style={styles.emptyIcon}>🧾</Text>
-            <Text style={styles.emptyText}>No redemptions yet.</Text>
+            <Text style={styles.emptyText}>{emptyLabel}</Text>
           </View>
         }
         renderItem={({ item }) => {
@@ -521,7 +647,7 @@ export default function WalletHistory({ history }: WalletHistoryProps) {
 const styles = StyleSheet.create({
   header: {
     marginTop: verticalScale(24),
-    marginBottom: verticalScale(16),
+    marginBottom: verticalScale(12),
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
@@ -533,10 +659,53 @@ const styles = StyleSheet.create({
     color: "#8E9892",
   },
 
-  headerSubtitle: {
+  filterButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: scale(10),
+    paddingVertical: verticalScale(7),
+    borderRadius: moderateScale(10),
+    backgroundColor: "#F0F1EF",
+    gap: scale(6),
+  },
+
+  filterButtonText: {
     fontSize: moderateScale(13),
+    fontFamily: "Inter_700Bold",
+    color: "#1D1D1D",
+  },
+
+  dropdownMenu: {
+    position: "absolute",
+    minWidth: scale(150),
+    backgroundColor: "#FFF",
+    borderRadius: moderateScale(12),
+    paddingVertical: verticalScale(6),
+    shadowColor: "#000",
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
+  },
+
+  dropdownItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: scale(16),
+    paddingVertical: verticalScale(11),
+    gap: scale(10),
+  },
+
+  dropdownItemText: {
+    fontSize: moderateScale(13.5),
     fontFamily: "Inter_600SemiBold",
-    color: "#45A16C",
+    color: "#4B5563",
+  },
+
+  dropdownItemTextActive: {
+    color: ACCENT,
+    fontFamily: "Inter_700Bold",
   },
 
   emptyBox: {
@@ -559,7 +728,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#FFF",
-    borderRadius: moderateScale(18),
+    borderRadius: moderateScale(12),
     padding: moderateScale(14),
     marginBottom: verticalScale(14),
     shadowColor: "#000",
@@ -572,7 +741,7 @@ const styles = StyleSheet.create({
   iconContainer: {
     width: moderateScale(48),
     height: moderateScale(48),
-    borderRadius: moderateScale(14),
+    borderRadius: moderateScale(12),
     backgroundColor: "#F5F5F3",
     justifyContent: "center",
     alignItems: "center",
@@ -678,7 +847,7 @@ const styles = StyleSheet.create({
   headerIconBox: {
     width: moderateScale(48),
     height: moderateScale(48),
-    borderRadius: moderateScale(24),
+    borderRadius: moderateScale(12),
     borderWidth: 2,
     borderColor: "rgba(255,255,255,0.8)",
     justifyContent: "center",
@@ -736,7 +905,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#F5F5F3",
-    borderRadius: moderateScale(16),
+    borderRadius: moderateScale(12),
     padding: moderateScale(14),
     marginBottom: verticalScale(12),
   },
@@ -751,7 +920,7 @@ const styles = StyleSheet.create({
   rewardIconBox: {
     width: moderateScale(52),
     height: moderateScale(52),
-    borderRadius: moderateScale(14),
+    borderRadius: moderateScale(12),
     backgroundColor: "#F5F5F3",
     justifyContent: "center",
     alignItems: "center",
@@ -782,7 +951,7 @@ const styles = StyleSheet.create({
   },
 
   statusPill: {
-    borderRadius: moderateScale(20),
+    borderRadius: moderateScale(12),
     paddingHorizontal: scale(10),
     paddingVertical: verticalScale(6),
     marginLeft: scale(8),
@@ -797,7 +966,7 @@ const styles = StyleSheet.create({
     width: "100%",
     alignItems: "center",
     backgroundColor: "#F5F9FC",
-    borderRadius: moderateScale(18),
+    borderRadius: moderateScale(12),
     borderWidth: 1.5,
     borderColor: ACCENT,
     borderStyle: "dashed",
@@ -808,7 +977,7 @@ const styles = StyleSheet.create({
   qrBox: {
     backgroundColor: "#FFF",
     padding: moderateScale(12),
-    borderRadius: moderateScale(14),
+    borderRadius: moderateScale(12),
     marginBottom: verticalScale(14),
   },
 
@@ -877,7 +1046,7 @@ const styles = StyleSheet.create({
 
   receiptBox: {
     width: "100%",
-    borderRadius: moderateScale(14),
+    borderRadius: moderateScale(12),
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "#F0F1EF",
@@ -924,7 +1093,7 @@ const styles = StyleSheet.create({
     width: "100%",
     backgroundColor: ACCENT,
     height: verticalScale(52),
-    borderRadius: moderateScale(14),
+    borderRadius: moderateScale(12),
     justifyContent: "center",
     alignItems: "center",
   },

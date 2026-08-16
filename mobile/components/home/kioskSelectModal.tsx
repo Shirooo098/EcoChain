@@ -1,5 +1,19 @@
-import React, { forwardRef, useImperativeHandle, useMemo, useRef, useState, useCallback } from "react";
-import { View, Text, StyleSheet, TextInput, Pressable, Dimensions } from "react-native";
+import React, {
+  forwardRef,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  useCallback,
+} from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  Pressable,
+  Dimensions,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import {
@@ -8,8 +22,14 @@ import {
   BottomSheetFlatList,
   BottomSheetBackdropProps,
 } from "@gorhom/bottom-sheet";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { KioskWithDistance, formatDistance, formatHours } from "../../hooks/useNearbyKiosks";
+import { SafeAreaView,useSafeAreaInsets  } from "react-native-safe-area-context";
+import {
+  KioskWithDistance,
+  formatDistance,
+  formatHours,
+} from "../../hooks/useNearbyKiosks";
+
+
 
 const PRIMARY = "#6EA4D7";
 const PRIMARY_BG = "#EAF3FF";
@@ -34,6 +54,7 @@ const KioskSelectModal = forwardRef<KioskSelectModalRef, KioskSelectModalProps>(
     const sheetRef = useRef<BottomSheetModal>(null);
     const [query, setQuery] = useState("");
     const { height: SCREEN_HEIGHT } = Dimensions.get("window");
+    const insets = useSafeAreaInsets();
 
     useImperativeHandle(ref, () => ({
       open: () => sheetRef.current?.present(),
@@ -47,7 +68,9 @@ const KioskSelectModal = forwardRef<KioskSelectModalRef, KioskSelectModalProps>(
       // kiosk list grows large later, swap this for a `?q=` query param on
       // GET /api/v1/kiosks and filter server-side instead.
       return kiosks.filter(
-        (k) => k.name.toLowerCase().includes(q) || k.address.toLowerCase().includes(q),
+        (k) =>
+          k.name.toLowerCase().includes(q) ||
+          k.address.toLowerCase().includes(q),
       );
     }, [kiosks, query]);
 
@@ -56,7 +79,12 @@ const KioskSelectModal = forwardRef<KioskSelectModalRef, KioskSelectModalProps>(
 
     const renderBackdrop = useCallback(
       (props: BottomSheetBackdropProps) => (
-        <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.45} />
+        <BottomSheetBackdrop
+          {...props}
+          appearsOnIndex={0}
+          disappearsOnIndex={-1}
+          opacity={0.45}
+        />
       ),
       [],
     );
@@ -67,11 +95,12 @@ const KioskSelectModal = forwardRef<KioskSelectModalRef, KioskSelectModalProps>(
     };
 
     return (
+      
       <BottomSheetModal
         ref={sheetRef}
         index={0}
         enableDynamicSizing
-        maxDynamicContentSize={SCREEN_HEIGHT * 0.85}
+        maxDynamicContentSize={SCREEN_HEIGHT * 0.95}
         enablePanDownToClose
         backdropComponent={renderBackdrop}
         handleIndicatorStyle={styles.handleIndicator}
@@ -80,7 +109,10 @@ const KioskSelectModal = forwardRef<KioskSelectModalRef, KioskSelectModalProps>(
         <SafeAreaView edges={["bottom"]} style={styles.sheetContent}>
           <View style={styles.header}>
             <Text style={styles.title}>Select Drop-off Location</Text>
-            <Pressable onPress={() => sheetRef.current?.dismiss()} style={styles.closeBtn}>
+            <Pressable
+              onPress={() => sheetRef.current?.dismiss()}
+              style={styles.closeBtn}
+            >
               <Ionicons name="close" size={moderateScale(20)} color={INK} />
             </Pressable>
           </View>
@@ -96,10 +128,11 @@ const KioskSelectModal = forwardRef<KioskSelectModalRef, KioskSelectModalProps>(
             />
           </View>
 
-          <BottomSheetFlatList
+           <BottomSheetFlatList
             data={others}
             keyExtractor={(item: KioskWithDistance) => item.id}
             showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: insets.bottom + verticalScale(125) }}
             ListHeaderComponent={
               nearest ? (
                 <>
@@ -126,13 +159,22 @@ const KioskSelectModal = forwardRef<KioskSelectModalRef, KioskSelectModalProps>(
             )}
             ListEmptyComponent={
               <View style={styles.emptyBox}>
-                <Text style={styles.emptyText}>No other kiosks available yet.</Text>
+                <Text style={styles.emptyText}>
+                  No other kiosks available yet.
+                </Text>
               </View>
             }
             ListFooterComponent={
               <View style={styles.footerNote}>
-                <Ionicons name="information-circle-outline" size={moderateScale(14)} color={MUTED} />
-                <Text style={styles.footerNoteText}> Distance is from your current location</Text>
+                <Ionicons
+                  name="information-circle-outline"
+                  size={moderateScale(14)}
+                  color={MUTED}
+                />
+                <Text style={styles.footerNoteText}>
+                  {" "}
+                  Distance is from your current location
+                </Text>
               </View>
             }
           />
@@ -161,7 +203,11 @@ function KioskRow({
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.row, highlighted && styles.rowHighlighted, selected && styles.rowSelected]}
+      style={[
+        styles.row,
+        highlighted && styles.rowHighlighted,
+        selected && styles.rowSelected,
+      ]}
     >
       <View style={styles.rowTop}>
         <View style={styles.rowIconBox}>
@@ -172,11 +218,23 @@ function KioskRow({
             {kiosk.name}
           </Text>
           <View style={styles.rowDetails}>
-            <Ionicons name="navigate-outline" size={moderateScale(12)} color={MUTED} />
-            <Text style={styles.rowDetailText}>{formatDistance(kiosk.distanceKm)}</Text>
+            <Ionicons
+              name="navigate-outline"
+              size={moderateScale(12)}
+              color={MUTED}
+            />
+            <Text style={styles.rowDetailText}>
+              {formatDistance(kiosk.distanceKm)}
+            </Text>
             <Text style={styles.rowSeparator}>·</Text>
-            <Ionicons name="time-outline" size={moderateScale(12)} color={MUTED} />
-            <Text style={styles.rowDetailText}>{formatHours(kiosk.openTime, kiosk.closeTime)}</Text>
+            <Ionicons
+              name="time-outline"
+              size={moderateScale(12)}
+              color={MUTED}
+            />
+            <Text style={styles.rowDetailText}>
+              {formatHours(kiosk.openTime, kiosk.closeTime)}
+            </Text>
           </View>
         </View>
 
@@ -185,7 +243,12 @@ function KioskRow({
             <Text style={styles.nearestBadgeText}>{badge}</Text>
           </View>
         ) : (
-          <Text style={[styles.statusText, { color: kiosk.isOpen ? SUCCESS : DANGER }]}>
+          <Text
+            style={[
+              styles.statusText,
+              { color: kiosk.isOpen ? SUCCESS : DANGER },
+            ]}
+          >
             {kiosk.isOpen ? "Open" : "Closed"}
           </Text>
         )}
@@ -292,7 +355,7 @@ const styles = StyleSheet.create({
   rowDetails: {
     flexDirection: "row",
     alignItems: "center",
-    flexWrap: "wrap",        // NEW — long "distance · hours" text wraps instead of overflowing
+    flexWrap: "wrap", // NEW — long "distance · hours" text wraps instead of overflowing
   },
   rowDetailText: {
     fontSize: moderateScale(11.5),
@@ -311,19 +374,19 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(20),
     paddingHorizontal: scale(10),
     paddingVertical: verticalScale(4),
-     flexShrink: 0,             // NEW — never compress/overlap regardless of sibling content width
-    marginLeft: scale(8),   
+    flexShrink: 0, // NEW — never compress/overlap regardless of sibling content width
+    marginLeft: scale(8),
   },
   nearestBadgeText: {
     fontSize: moderateScale(11),
     fontFamily: "Inter_700Bold",
     color: "#FFF",
   },
-statusText: {
+  statusText: {
     fontSize: moderateScale(12.5),
     fontFamily: "Inter_700Bold",
-    flexShrink: 0,             // NEW
-    marginLeft: scale(8),      // NEW
+    flexShrink: 0, // NEW
+    marginLeft: scale(8), // NEW
   },
   emptyBox: {
     paddingVertical: verticalScale(20),

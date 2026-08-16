@@ -12,17 +12,10 @@ interface MenuItem {
   onPress?: () => void;
 }
 
-interface MenuSection {
-  key: string;
-  title: string;
-  items: MenuItem[];
-}
-
 type ProfileBodyProps = {
   onAccountSettings?: () => void;
   onPrivacySecurity?: () => void;
   onDepositHistory?: () => void;
-  onPreferences?: () => void;
   onHelpSupport?: () => void;
   onAbout?: () => void;
 };
@@ -31,104 +24,75 @@ export default function ProfileBody({
   onAccountSettings,
   onPrivacySecurity,
   onDepositHistory,
-  onPreferences,
   onHelpSupport,
   onAbout,
 }: ProfileBodyProps) {
   const router = useRouter();
 
-  const sections: MenuSection[] = [
+  // Previously split into two sections (ACCOUNT / APP) each with their own
+  // card. Now flattened into one list so everything renders inside a
+  // single card, with one shared section label above it.
+  const items: MenuItem[] = [
     {
-      key: "account",
-      title: "ACCOUNT",
-      items: [
-        {
-          key: "account-settings",
-          label: "Account Settings",
-          subtitle: "Profile, personal info, password, linked accounts",
-          icon: "settings-outline",
-          onPress: onAccountSettings ?? (() => router.push("/profile/account-settings")),
-        },
-        {
-          key: "privacy",
-          label: "Privacy & Security",
-          subtitle: "Privacy, security, 2FA, devices, data",
-          icon: "shield-checkmark-outline",
-          onPress: onPrivacySecurity,
-        },
-      ],
+      key: "account-settings",
+      label: "Account Settings",
+      subtitle: "Profile, personal info, password, linked accounts",
+      icon: "settings-outline",
+      onPress: onAccountSettings ?? (() => router.push("/profile/account-settings")),
     },
     {
-      key: "app",
-      title: "APP",
-      items: [
-        {
-          key: "preferences",
-          label: "Preferences",
-          subtitle: "Notifications, language, appearance",
-          icon: "options-outline",
-          onPress: onPreferences,
-        },
-        {
-          key: "help",
-          label: "Help & Support",
-          subtitle: "FAQs, contact support, report a problem",
-          icon: "help-circle-outline",
-          onPress: onHelpSupport,
-        },
-        {
-          key: "about",
-          label: "About",
-          subtitle: "About us, terms, privacy policy, version",
-          icon: "information-circle-outline",
-          onPress: onAbout,
-        },
-      ],
+      key: "privacy",
+      label: "Privacy & Security",
+      subtitle: "Privacy, security, 2FA, devices, data",
+      icon: "shield-checkmark-outline",
+      onPress: onPrivacySecurity ?? (() => router.push("/profile/privacy-security")),
+    },
+    {
+      key: "help",
+      label: "Help & Support",
+      subtitle: "FAQs, contact support, report a problem",
+      icon: "help-circle-outline",
+      onPress: onHelpSupport,
+    },
+    {
+      key: "about",
+      label: "About",
+      subtitle: "About us, terms, privacy policy, version",
+      icon: "information-circle-outline",
+      onPress: onAbout ?? (() => router.push("/profile/about")),
     },
   ];
 
   return (
-    <View>
-      {sections.map((section) => (
-        <View key={section.key} style={styles.sectionWrap}>
-          <Text style={styles.sectionTitle}>{section.title}</Text>
+    <View style={styles.sectionWrap}>
+      <Text style={styles.sectionTitle}>SETTINGS</Text>
 
-          <View style={styles.menuCard}>
-            {section.items.map((item, i) => (
-              <TouchableOpacity
-                key={item.key}
-                style={[
-                  styles.menuRow,
-                  i !== section.items.length - 1 && styles.menuRowBorder,
-                ]}
-                onPress={item.onPress}
-                activeOpacity={0.6}
-              >
-                <View style={styles.menuIconWrap}>
-                  <Ionicons
-                    name={item.icon}
-                    size={moderateScale(18)}
-                    color="#374151"
-                  />
-                </View>
+      <View style={styles.menuCard}>
+        {items.map((item, i) => (
+          <TouchableOpacity
+            key={item.key}
+            style={[
+              styles.menuRow,
+              i !== items.length - 1 && styles.menuRowBorder,
+            ]}
+            onPress={item.onPress}
+            activeOpacity={0.6}
+          >
+            <View style={styles.menuIconWrap}>
+              <Ionicons name={item.icon} size={moderateScale(18)} color="#374151" />
+            </View>
 
-                <View style={styles.menuTextWrap}>
-                  <Text style={styles.menuLabel}>{item.label}</Text>
-                  <Text style={styles.menuSubtitle} numberOfLines={2}>
-                    {item.subtitle}
-                  </Text>
-                </View>
+            <View style={styles.menuTextWrap}>
+              <Text style={styles.menuLabel}>{item.label}</Text>
+              <Text style={styles.menuSubtitle} numberOfLines={2}>
+                {item.subtitle}
+              </Text>
+            </View>
 
-                <Ionicons
-                  name="chevron-forward"
-                  size={moderateScale(18)}
-                  color="#B0B6BE"
-                />
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-      ))}
+            <Ionicons name="chevron-forward" size={moderateScale(18)} color="#B0B6BE" />
+          </TouchableOpacity>
+        ))}
+      </View>
     </View>
   );
 }
@@ -147,7 +111,7 @@ const styles = StyleSheet.create({
   },
   menuCard: {
     backgroundColor: "#fff",
-    borderRadius: scale(18),
+    borderRadius: scale(12),
     paddingHorizontal: scale(4),
     ...Platform.select({
       ios: {
@@ -172,7 +136,7 @@ const styles = StyleSheet.create({
   menuIconWrap: {
     width: scale(36),
     height: scale(36),
-    borderRadius: scale(18),
+    borderRadius: scale(12),
     backgroundColor: "#F3F4F6",
     alignItems: "center",
     justifyContent: "center",

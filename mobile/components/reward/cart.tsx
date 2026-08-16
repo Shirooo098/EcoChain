@@ -1086,7 +1086,7 @@ const styles = StyleSheet.create({
   emptyIconBox: {
     width: moderateScale(76),
     height: moderateScale(76),
-    borderRadius: moderateScale(38),
+    borderRadius: moderateScale(12),
     backgroundColor: "#F5F9FC",
     justifyContent: "center",
     alignItems: "center",
@@ -1125,7 +1125,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#FFF",
-    borderRadius: moderateScale(10),
+    borderRadius: moderateScale(12),
     borderWidth: 1,
     borderColor: "#E7E9E6",
     paddingHorizontal: scale(4),
@@ -1149,7 +1149,7 @@ const styles = StyleSheet.create({
   deleteBtn: {
     width: moderateScale(34),
     height: moderateScale(34),
-    borderRadius: moderateScale(10),
+    borderRadius: moderateScale(12),
     backgroundColor: "#FDEDEC",
     justifyContent: "center",
     alignItems: "center",
@@ -1166,7 +1166,7 @@ const styles = StyleSheet.create({
     width: "100%",
     alignItems: "center",
     backgroundColor: "#F5F9FC",
-    borderRadius: moderateScale(18),
+    borderRadius: moderateScale(12),
     borderWidth: 1.5,
     borderColor: ACCENT,
     borderStyle: "dashed",
@@ -1178,7 +1178,7 @@ const styles = StyleSheet.create({
   qrBox: {
     backgroundColor: "#FFF",
     padding: moderateScale(12),
-    borderRadius: moderateScale(14),
+    borderRadius: moderateScale(12),
     marginBottom: verticalScale(14),
   },
 
@@ -1261,7 +1261,7 @@ const styles = StyleSheet.create({
   closeButton: {
     width: moderateScale(40),
     height: moderateScale(40),
-    borderRadius: moderateScale(20),
+    borderRadius: moderateScale(12),
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "#F5F9FC",

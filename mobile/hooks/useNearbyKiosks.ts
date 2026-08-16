@@ -7,7 +7,7 @@ export interface KioskWithDistance extends Kiosk {
   isOpen: boolean;
 }
 
-const LOCATION_TIMEOUT_MS = 10000;
+const LOCATION_TIMEOUT_MS = 15000;
 
 function toRad(value: number) {
   return (value * Math.PI) / 180;

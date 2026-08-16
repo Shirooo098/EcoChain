@@ -669,7 +669,7 @@ const styles = StyleSheet.create({
   successIconBox: {
     width: moderateScale(48),
     height: moderateScale(48),
-    borderRadius: moderateScale(24),
+    borderRadius: moderateScale(12),
     borderWidth: 2,
     borderColor: "rgba(255,255,255,0.8)",
     justifyContent: "center",
@@ -725,7 +725,7 @@ const styles = StyleSheet.create({
 
   statusPill: {
     backgroundColor: "#FFF3D6",
-    borderRadius: moderateScale(20),
+    borderRadius: moderateScale(12),
     paddingHorizontal: scale(10),
     paddingVertical: verticalScale(6),
     marginLeft: scale(8),
@@ -741,7 +741,7 @@ const styles = StyleSheet.create({
     width: "100%",
     alignItems: "center",
     backgroundColor: "#F5F9FC",
-    borderRadius: moderateScale(18),
+    borderRadius: moderateScale(12),
     borderWidth: 1.5,
     borderColor: ACCENT,
     borderStyle: "dashed",
@@ -752,7 +752,7 @@ const styles = StyleSheet.create({
   qrBox: {
     backgroundColor: "#FFF",
     padding: moderateScale(12),
-    borderRadius: moderateScale(14),
+    borderRadius: moderateScale(12),
     marginBottom: verticalScale(14),
   },
 
@@ -782,7 +782,7 @@ const styles = StyleSheet.create({
 
   receiptBox: {
     width: "100%",
-    borderRadius: moderateScale(14),
+    borderRadius: moderateScale(12),
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "#F0F1EF",
@@ -793,7 +793,7 @@ const styles = StyleSheet.create({
     width: "100%",
     backgroundColor: ACCENT,
     height: verticalScale(52),
-    borderRadius: moderateScale(14),
+    borderRadius: moderateScale(12),
     justifyContent: "center",
     alignItems: "center",
   },
@@ -814,7 +814,7 @@ confirmHeader: {
 closeButton: {
   width: moderateScale(44),
   height: moderateScale(44),
-  borderRadius: moderateScale(18),
+  borderRadius: moderateScale(12),
   justifyContent: "center",
   alignItems: "center",
  backgroundColor: "#F5F9FC",
