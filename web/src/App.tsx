@@ -16,7 +16,7 @@ import { UserManagementPage } from "./pages/user-management"
 import { AuditLogPage } from "./pages/audit-log"
 import {TransactionModulePage} from "./pages/transaction-module"
 import { UnauthorizedPage } from "./pages/unauthorized"
-import { SystemSettingsPage } from "./pages/system-settings"
+import SystemSettingsPage from "./pages/system-settings"
 
 export function App() {
   return (

@@ -1,61 +1,56 @@
 import { useState } from "react";
-import { toast } from "sonner";
-
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { SettingsSection } from "@/components/system-settings/settings-section";
-import { authClient } from "@/lib/auth-client";
+import { revokeAllOtherSessions } from "@/lib/system-settings-api";
+import type { SecuritySessionInfo } from "@/types/system-settings";
 
 interface SecuritySectionProps {
-  role: string;
+  role: SecuritySessionInfo["role"];
 }
 
 export function SecuritySection({ role }: SecuritySectionProps) {
-  const [revoking, setRevoking] = useState(false);
+  const [status, setStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
 
-  async function handleRevokeAllSessions() {
-    setRevoking(true);
+  async function handleRevokeAll() {
+    setStatus("loading");
     try {
-      // NOTE: confirm this against your installed better-auth version's client
-      // API before relying on it — the admin plugin exposes session revocation,
-      // but the exact method name (authClient.revokeSessions vs.
-      // authClient.admin.revokeUserSessions, etc.) depends on your version.
-      await authClient.revokeSessions();
-      toast.success("Signed out of all other devices.");
-    } catch (error) {
-      console.error("Failed to revoke sessions", error);
-      toast.error("Couldn't revoke sessions. Check the console for details.");
-    } finally {
-      setRevoking(false);
+      await revokeAllOtherSessions();
+      setStatus("done");
+      setTimeout(() => setStatus("idle"), 3000);
+    } catch {
+      setStatus("error");
     }
   }
 
   return (
-    <SettingsSection
-      title="Security & Sessions"
-      description="Your current access level and active-session controls."
-    >
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm font-medium text-foreground">Current role</p>
-          <p className="text-xs text-muted-foreground">Controls what you can see and do.</p>
-        </div>
-        <Badge variant="outline" className="capitalize">
-          {role}
-        </Badge>
+    <section className="rounded-xl border bg-card p-6">
+      <div className="mb-5">
+        <h2 className="text-base font-semibold text-foreground">Security &amp; sessions</h2>
+        <p className="text-sm text-muted-foreground">
+          Your current access level and active-session controls.
+        </p>
       </div>
 
-      <div className="flex items-center justify-between border-t pt-4">
+      <div className="flex items-center justify-between border-b pb-4">
         <div>
-          <p className="text-sm font-medium text-foreground">Sign out of all devices</p>
-          <p className="text-xs text-muted-foreground">
-            Immediately revokes every active session except this one.
+          <p className="text-sm font-medium text-foreground">Role</p>
+          <p className="text-sm text-muted-foreground capitalize">{role}</p>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between pt-4">
+        <div>
+          <p className="text-sm font-medium text-foreground">Revoke other sessions</p>
+          <p className="text-sm text-muted-foreground">
+            Sign out of all other active sessions on this account.
           </p>
         </div>
-        <Button variant="outline" onClick={handleRevokeAllSessions} disabled={revoking}>
-          {revoking ? "Revoking..." : "Revoke all sessions"}
+        <Button variant="destructive" onClick={handleRevokeAll} disabled={status === "loading"}>
+          {status === "loading" ? "Revoking..." : "Revoke all"}
         </Button>
       </div>
-    </SettingsSection>
+
+      {status === "done" && <p className="text-sm text-emerald-600 mt-3">All other sessions revoked.</p>}
+      {status === "error" && <p className="text-sm text-destructive mt-3">Failed to revoke sessions.</p>}
+    </section>
   );
 }

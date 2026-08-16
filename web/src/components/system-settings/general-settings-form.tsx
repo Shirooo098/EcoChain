@@ -1,74 +1,136 @@
-import { useState } from "react";
-import { toast } from "sonner";
-
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { SettingsSection } from "@/components/system-settings/settings-section";
-
+import {
+  Form,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormControl,
+  FormMessage,
+} from "@/components/ui/form";
 import type { GeneralSettings } from "@/types/system-settings";
+
+const generalSettingsSchema = z.object({
+  organizationName: z.string().min(1, "Organization name is required"),
+  contactEmail: z.string().email("Please enter a valid email address"),
+  pointsToPesoRate: z.coerce
+    .number()
+    .int("Must be a whole number")
+    .positive("Must be greater than 0"),
+  timezone: z.string().min(1, "Timezone is required"),
+});
+
+type GeneralSettingsValues = z.infer<typeof generalSettingsSchema>;
 
 interface GeneralSettingsFormProps {
   initial: GeneralSettings;
-  onSave: (settings: GeneralSettings) => void;
+  onSave: (values: GeneralSettings) => Promise<void> | void;
 }
 
 export function GeneralSettingsForm({ initial, onSave }: GeneralSettingsFormProps) {
-  const [settings, setSettings] = useState(initial);
+  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
-  function handleSave() {
-    onSave(settings);
-    toast.success("General settings saved.");
+  const form = useForm<GeneralSettingsValues>({
+    resolver: zodResolver(generalSettingsSchema) as any,
+    defaultValues: initial,
+  });
+
+  useEffect(() => {
+    form.reset(initial);
+  }, [initial]);
+
+  async function onSubmit(values: GeneralSettingsValues) {
+    setStatus("saving");
+    try {
+      await onSave(values);
+      setStatus("saved");
+      setTimeout(() => setStatus("idle"), 3000);
+    } catch {
+      setStatus("error");
+    }
   }
 
   return (
-    <SettingsSection
-      title="General"
-      description="Organization identity and points-to-currency conversion."
-      footer={<Button onClick={handleSave}>Save changes</Button>}
-    >
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="org-name">Organization name</Label>
-          <Input
-            id="org-name"
-            value={settings.organizationName}
-            onChange={(e) => setSettings((s) => ({ ...s, organizationName: e.target.value }))}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="contact-email">Contact email</Label>
-          <Input
-            id="contact-email"
-            type="email"
-            value={settings.contactEmail}
-            onChange={(e) => setSettings((s) => ({ ...s, contactEmail: e.target.value }))}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="points-rate">Points-to-peso rate</Label>
-          <Input
-            id="points-rate"
-            type="number"
-            min={1}
-            value={settings.pointsToPesoRate}
-            onChange={(e) =>
-              setSettings((s) => ({ ...s, pointsToPesoRate: Number(e.target.value) }))
-            }
-          />
-          <p className="text-xs text-muted-foreground">
-            e.g. {settings.pointsToPesoRate} points = ₱1
+    <Form {...form}>
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="rounded-xl border bg-card p-6 space-y-5"
+      >
+        <div>
+          <h2 className="text-base font-semibold text-foreground">General settings</h2>
+          <p className="text-sm text-muted-foreground">
+            Organization details used across the platform.
           </p>
         </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="timezone">Timezone</Label>
-          <Input
-            id="timezone"
-            value={settings.timezone}
-            onChange={(e) => setSettings((s) => ({ ...s, timezone: e.target.value }))}
-          />
+
+        <FormField
+          control={form.control}
+          name="organizationName"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Organization name</FormLabel>
+              <FormControl>
+                <Input {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="contactEmail"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Contact email</FormLabel>
+              <FormControl>
+                <Input type="email" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="pointsToPesoRate"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Points to peso rate</FormLabel>
+              <FormControl>
+                <Input type="number" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="timezone"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Timezone</FormLabel>
+              <FormControl>
+                <Input {...field} placeholder="Asia/Manila" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <div className="flex items-center gap-3 pt-2">
+          <Button type="submit" disabled={status === "saving"}>
+            {status === "saving" ? "Saving..." : "Save changes"}
+          </Button>
+          {status === "saved" && <span className="text-sm text-emerald-600">Saved</span>}
+          {status === "error" && <span className="text-sm text-destructive">Failed to save</span>}
         </div>
-      </div>
-    </SettingsSection>
+      </form>
+    </Form>
   );
 }

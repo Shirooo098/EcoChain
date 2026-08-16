@@ -179,3 +179,32 @@ export const announcement = pgTable(
     ),
   ]
 );
+
+export const systemSettings = pgTable("system_settings", {
+  id: integer("id").primaryKey().default(1),
+  organizationName: text("organization_name").notNull().default(""),
+  contactEmail: text("contact_email").notNull().default(""),
+  pointsToPesoRate: integer("points_to_peso_rate").notNull().default(1),
+  timezone: text("timezone").notNull().default("Asia/Manila"),
+  emailAlerts: boolean("email_alerts").notNull().default(true),
+  pushNotifications: boolean("push_notifications").notNull().default(true),
+  lowInventoryAlerts: boolean("low_inventory_alerts").notNull().default(true),
+  weeklyDigest: boolean("weekly_digest").notNull().default(false),
+  // New: maintenance mode
+  maintenanceMode: boolean("maintenance_mode").notNull().default(false),
+  maintenanceMessage: text("maintenance_message").notNull().default(
+    "We're performing scheduled maintenance. Please check back soon."
+  ),
+  // New: registration & access
+  allowPublicRegistration: boolean("allow_public_registration").notNull().default(true),
+  requireEmailVerification: boolean("require_email_verification").notNull().default(false),
+  defaultUserRole: text("default_user_role").notNull().default("user"),
+  // New: session control
+  sessionIdleTimeoutMinutes: integer("session_idle_timeout_minutes").notNull().default(60),
+  // New: IP whitelist (admin panel access only, empty array = unrestricted)
+  adminIpWhitelist: text("admin_ip_whitelist").array().notNull().default([]),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+});

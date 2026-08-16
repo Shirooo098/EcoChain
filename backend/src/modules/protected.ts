@@ -3,6 +3,8 @@ import { adminRouter } from "./admin/admin.routes";
 import { userRouter } from "./users/user.routes";
 import { moderationRouter } from "./moderation/moderation.routes";
 import { announcementsRouter } from "./announcements/announcement.routes";
+import { systemSettingsRouter } from "./system-settings/system-settings.routes";
+// ...
 
 export const protectedRouter = Router();
 
@@ -11,3 +13,4 @@ protectedRouter.use(adminRouter);
 protectedRouter.use(userRouter);
 protectedRouter.use(moderationRouter);
 protectedRouter.use("/announcements", announcementsRouter);
+protectedRouter.use("/system-settings", systemSettingsRouter);
