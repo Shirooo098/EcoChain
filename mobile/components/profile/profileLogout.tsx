@@ -33,10 +33,7 @@ export default function ProfileLogout({
   return (
     <>
       <TouchableOpacity
-        style={[
-          styles.signOutButton,
-          { marginBottom: verticalScale(12) },
-        ]}
+        style={styles.signOutButton}
         onPress={handleSignOut}
         activeOpacity={0.7}
       >
@@ -49,7 +46,16 @@ export default function ProfileLogout({
         <Text style={styles.signOutText}>Sign Out</Text>
       </TouchableOpacity>
 
-      <Text style={[styles.footerText, { marginBottom: tabBarHeight + verticalScale(55) }]}>
+      {/* Only ONE source of bottom spacing now — tabBarHeight plus a fixed
+          cushion — instead of a stylesheet value that was being silently
+          overridden by this inline one. This is what actually clears the
+          tab bar instead of running behind it. */}
+      <Text
+        style={[
+          styles.footerText,
+          { marginBottom: tabBarHeight + verticalScale(65) },
+        ]}
+      >
         EcoChain {version} · {orgLabel}
       </Text>
     </>
@@ -62,8 +68,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#F86F63",
-    borderRadius: scale(14),
+    borderRadius: scale(12),
     paddingVertical: verticalScale(14),
+    marginBottom: verticalScale(16),
   },
 
   signOutText: {

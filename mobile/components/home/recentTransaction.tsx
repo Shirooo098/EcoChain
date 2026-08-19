@@ -99,6 +99,7 @@ const styles = StyleSheet.create({
   container: {
     marginHorizontal: scale(16),
     marginTop: verticalScale(20),
+    marginBottom: verticalScale(14),
   },
 
   header: {
@@ -161,12 +162,8 @@ const styles = StyleSheet.create({
 
     borderRadius: moderateScale(16),
 
-   
-
     justifyContent: "center",
     alignItems: "center",
-
-    
   },
 
   textContainer: {

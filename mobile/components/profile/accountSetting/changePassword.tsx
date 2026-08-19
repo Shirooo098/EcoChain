@@ -19,17 +19,17 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 //   import { createAuthClient } from "better-auth/react";
 //   export const authClient = createAuthClient({ baseURL: process.env.EXPO_PUBLIC_API_URL });
 import { authClient } from "@/lib/auth-client";
-import { useAuthContext } from "@/context/auth-context";
+import { useAuth } from "@/hooks/use-auth";
+
+const INFO_LIGHT = "#DCEEFF";
+const INFO_ACCENT = "#4F82B3";
+const ERROR_COLOR = "#EF4444";
+const MET_COLOR = "#16A34A";
+const UNMET_COLOR = "#B0B6BE";
 
 type ChangePasswordScreenProps = {
   onBack?: () => void;
-  /**
-   * Called right before the forced sign-out redirect fires, e.g. to show a
-   * toast. Navigation itself is handled by AuthGate once the session clears,
-   * not by this callback.
-   */
   onSuccess?: () => void;
-  /** If true, all other active sessions are logged out after the password change. */
   revokeOtherSessions?: boolean;
 };
 
@@ -37,13 +37,11 @@ type StrengthLevel = 0 | 1 | 2 | 3 | 4;
 
 function getPasswordStrength(password: string): StrengthLevel {
   if (!password) return 0;
-
   let score = 0;
   if (password.length >= 8) score++;
   if (/[A-Z]/.test(password)) score++;
   if (/[0-9]/.test(password)) score++;
   if (/[^A-Za-z0-9]/.test(password)) score++;
-
   return score as StrengthLevel;
 }
 
@@ -63,13 +61,19 @@ const STRENGTH_COLORS: Record<StrengthLevel, string> = {
   4: "#16A34A",
 };
 
+interface RequirementCheck {
+  key: string;
+  label: string;
+  met: boolean;
+}
+
 export default function ChangePasswordScreen({
   onBack,
   onSuccess,
   revokeOtherSessions = false,
 }: ChangePasswordScreenProps) {
   const insets = useSafeAreaInsets();
-  const { signOut } = useAuthContext();
+  const { signOut } = useAuth();
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -77,40 +81,61 @@ export default function ChangePasswordScreen({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Tracks which fields the user has actually interacted with, so error
+  // text only appears after they've had a chance to type — not the instant
+  // the screen loads with everything empty.
+  const [touched, setTouched] = useState({
+    current: false,
+    new: false,
+    confirm: false,
+  });
+
   const strength = useMemo(() => getPasswordStrength(newPassword), [newPassword]);
 
-  const meetsRequirements =
-    newPassword.length >= 8 &&
-    /[A-Z]/.test(newPassword) &&
-    /[0-9]/.test(newPassword) &&
-    /[^A-Za-z0-9]/.test(newPassword);
+  const requirements: RequirementCheck[] = [
+    { key: "length", label: "At least 8 characters", met: newPassword.length >= 8 },
+    { key: "upper", label: "One uppercase letter", met: /[A-Z]/.test(newPassword) },
+    { key: "number", label: "One number", met: /[0-9]/.test(newPassword) },
+    { key: "symbol", label: "One symbol", met: /[^A-Za-z0-9]/.test(newPassword) },
+  ];
 
+  const meetsRequirements = requirements.every((r) => r.met);
   const passwordsMatch = newPassword.length > 0 && newPassword === confirmPassword;
+  const samePassword =
+    newPassword.length > 0 && currentPassword.length > 0 && newPassword === currentPassword;
 
   const canSubmit =
     currentPassword.length > 0 &&
     meetsRequirements &&
     passwordsMatch &&
-    newPassword !== currentPassword &&
+    !samePassword &&
     !submitting;
+
+  // Field-level messages, shown only once that field has been touched —
+  // this is the actual fix: the person can now see exactly what's wrong
+  // with each field as they type, instead of a silently-disabled button.
+  const currentPasswordError =
+    touched.current && !currentPassword ? "Enter your current password." : null;
+
+  const newPasswordError =
+    touched.new && newPassword.length > 0 && samePassword
+      ? "New password must be different from your current password."
+      : null;
+
+  const confirmPasswordError =
+    touched.confirm && confirmPassword.length > 0 && !passwordsMatch
+      ? "Passwords do not match."
+      : null;
 
   const handleSubmit = async () => {
     setError(null);
+    setTouched({ current: true, new: true, confirm: true });
 
-    if (!currentPassword) {
-      setError("Enter your current password.");
-      return;
-    }
-    if (!meetsRequirements) {
-      setError("New password doesn't meet the requirements below.");
-      return;
-    }
-    if (!passwordsMatch) {
-      setError("New password and confirmation do not match.");
-      return;
-    }
-    if (newPassword === currentPassword) {
-      setError("New password must be different from your current password.");
+    if (!canSubmit) {
+      // Give a single summary if they somehow trigger submit while invalid
+      // (e.g. pressing Enter on a hardware keyboard) — the field-level
+      // messages above already cover the specifics.
+      setError("Please fix the highlighted fields before continuing.");
       return;
     }
 
@@ -130,6 +155,7 @@ export default function ChangePasswordScreen({
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
+      setTouched({ current: false, new: false, confirm: false });
 
       Alert.alert(
         "Password updated",
@@ -139,11 +165,6 @@ export default function ChangePasswordScreen({
             text: "OK",
             onPress: async () => {
               onSuccess?.();
-              // Force re-authentication with the new password. Clearing the
-              // session flips `isAuthenticated` to false, and AuthGate (root
-              // layout) picks that up and redirects to /(auth)/login on its
-              // own — no manual router call needed here, which avoids the
-              // navigation race we hit earlier.
               await signOut();
             },
           },
@@ -188,19 +209,24 @@ export default function ChangePasswordScreen({
         <TextInput
           value={currentPassword}
           onChangeText={setCurrentPassword}
+          onBlur={() => setTouched((t) => ({ ...t, current: true }))}
           placeholder="Enter current password"
           placeholderTextColor="#9CA3AF"
           secureTextEntry
           autoCapitalize="none"
           autoCorrect={false}
-          style={styles.lightInput}
+          style={[styles.lightInput, currentPasswordError && styles.inputError]}
         />
+        {currentPasswordError && (
+          <Text style={styles.fieldErrorText}>{currentPasswordError}</Text>
+        )}
 
         {/* New Password */}
         <Text style={[styles.label, { marginTop: verticalScale(20) }]}>NEW PASSWORD</Text>
         <TextInput
           value={newPassword}
           onChangeText={setNewPassword}
+          onBlur={() => setTouched((t) => ({ ...t, new: true }))}
           placeholder="At least 8 characters"
           placeholderTextColor="#D1D5DB"
           secureTextEntry
@@ -230,6 +256,35 @@ export default function ChangePasswordScreen({
           </Text>
         </Text>
 
+        {/* Requirements checklist — shows exactly what's still missing,
+            updating live as the person types, instead of a static
+            paragraph they have to re-read and self-check against. */}
+        {newPassword.length > 0 && (
+          <View style={styles.checklist}>
+            {requirements.map((req) => (
+              <View key={req.key} style={styles.checklistRow}>
+                <Ionicons
+                  name={req.met ? "checkmark-circle" : "ellipse-outline"}
+                  size={moderateScale(15)}
+                  color={req.met ? MET_COLOR : UNMET_COLOR}
+                />
+                <Text
+                  style={[
+                    styles.checklistText,
+                    { color: req.met ? MET_COLOR : UNMET_COLOR },
+                  ]}
+                >
+                  {req.label}
+                </Text>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {newPasswordError && (
+          <Text style={styles.fieldErrorText}>{newPasswordError}</Text>
+        )}
+
         {/* Confirm Password */}
         <Text style={[styles.label, { marginTop: verticalScale(20) }]}>
           CONFIRM NEW PASSWORD
@@ -237,15 +292,22 @@ export default function ChangePasswordScreen({
         <TextInput
           value={confirmPassword}
           onChangeText={setConfirmPassword}
+          onBlur={() => setTouched((t) => ({ ...t, confirm: true }))}
           placeholder="Re-enter new password"
           placeholderTextColor="#D1D5DB"
           secureTextEntry
           autoCapitalize="none"
           autoCorrect={false}
-          style={styles.darkInput}
+          style={[styles.darkInput, confirmPasswordError && styles.inputError]}
         />
-        {confirmPassword.length > 0 && !passwordsMatch && (
-          <Text style={styles.mismatchText}>Passwords do not match</Text>
+        {confirmPasswordError && (
+          <Text style={styles.fieldErrorText}>{confirmPasswordError}</Text>
+        )}
+        {touched.confirm && confirmPassword.length > 0 && passwordsMatch && (
+          <View style={styles.matchRow}>
+            <Ionicons name="checkmark-circle" size={moderateScale(14)} color={MET_COLOR} />
+            <Text style={styles.matchText}>Passwords match</Text>
+          </View>
         )}
       </View>
 
@@ -254,7 +316,7 @@ export default function ChangePasswordScreen({
         <Ionicons
           name="lock-closed-outline"
           size={moderateScale(16)}
-          color="#B45309"
+          color={INFO_ACCENT}
           style={styles.requirementsIcon}
         />
         <View style={{ flex: 1 }}>
@@ -273,7 +335,6 @@ export default function ChangePasswordScreen({
       <TouchableOpacity
         style={[styles.submitButton, !canSubmit && styles.submitButtonDisabled]}
         onPress={handleSubmit}
-        disabled={!canSubmit}
         activeOpacity={0.8}
       >
         {submitting ? (
@@ -312,7 +373,7 @@ const styles = StyleSheet.create({
   backButton: {
     width: scale(36),
     height: scale(36),
-    borderRadius: scale(18),
+    borderRadius: scale(12),
     alignItems: "center",
     justifyContent: "center",
     marginRight: scale(12),
@@ -332,7 +393,7 @@ const styles = StyleSheet.create({
 
   card: {
     backgroundColor: "#fff",
-    borderRadius: scale(18),
+    borderRadius: scale(12),
     padding: scale(18),
     marginTop: verticalScale(8),
     marginBottom: verticalScale(20),
@@ -373,6 +434,17 @@ const styles = StyleSheet.create({
     color: "#fff",
   },
 
+  inputError: {
+    borderWidth: 1.5,
+    borderColor: ERROR_COLOR,
+  },
+
+  fieldErrorText: {
+    fontSize: moderateScale(12),
+    color: ERROR_COLOR,
+    marginTop: verticalScale(6),
+  },
+
   strengthBarRow: {
     flexDirection: "row",
     marginTop: verticalScale(10),
@@ -391,16 +463,39 @@ const styles = StyleSheet.create({
     marginTop: verticalScale(6),
   },
 
-  mismatchText: {
-    fontSize: moderateScale(12),
-    color: "#EF4444",
+  checklist: {
+    marginTop: verticalScale(12),
+    gap: verticalScale(6),
+  },
+
+  checklistRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(6),
+  },
+
+  checklistText: {
+    fontSize: moderateScale(12.5),
+    fontWeight: "500",
+  },
+
+  matchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(6),
     marginTop: verticalScale(6),
+  },
+
+  matchText: {
+    fontSize: moderateScale(12),
+    color: MET_COLOR,
+    fontWeight: "500",
   },
 
   requirementsBox: {
     flexDirection: "row",
-    backgroundColor: "#FEF9E7",
-    borderRadius: scale(16),
+    backgroundColor: INFO_LIGHT,
+    borderRadius: scale(12),
     padding: scale(14),
     marginBottom: verticalScale(20),
   },
@@ -413,19 +508,19 @@ const styles = StyleSheet.create({
   requirementsTitle: {
     fontSize: moderateScale(13.5),
     fontWeight: "700",
-    color: "#92400E",
+    color: INFO_ACCENT,
     marginBottom: verticalScale(4),
   },
 
   requirementsText: {
     fontSize: moderateScale(12.5),
-    color: "#B45309",
+    color: INFO_ACCENT,
     lineHeight: moderateScale(18),
   },
 
   errorText: {
     fontSize: moderateScale(12.5),
-    color: "#EF4444",
+    color: ERROR_COLOR,
     marginBottom: verticalScale(12),
     textAlign: "center",
   },
@@ -436,6 +531,7 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(15),
     alignItems: "center",
     justifyContent: "center",
+    marginBottom: verticalScale(54),
   },
 
   submitButtonDisabled: {

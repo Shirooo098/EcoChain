@@ -122,7 +122,6 @@ export const requireRole = (allowedRoles: string[]) => {
   };
 };
 
-
 // Convenience shortcuts for canonical roles
 export const requireAdmin = requireRole(["admin"]);
 export const requireModeratorOrAdmin = requireRole(["moderator", "admin"]);

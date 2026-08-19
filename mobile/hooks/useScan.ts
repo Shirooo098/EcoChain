@@ -1,50 +1,34 @@
 import { useState, useRef, useCallback } from "react";
-import { CameraView, useCameraPermissions, PermissionResponse } from "expo-camera";
-import { Photo, ScanResult, Status, MATERIAL_META, classifyRecyclable } from "../lib/scan-service";
-
-export type ScanState = {
-  status: Status;
-  photo: Photo | null;
-  result: (ScanResult & { meta: typeof MATERIAL_META[keyof typeof MATERIAL_META] }) | null;
-  error: string | null;
-};
-
-export type ScanActions = {
-  capture: () => Promise<void>;
-  reset: () => void;
-};
-
-export type ScanCamera = {
-  ref: React.RefObject<CameraView>;
-  permission: PermissionResponse | null;
-  requestPermission: () => Promise<PermissionResponse>;
-};
+import { CameraView, useCameraPermissions } from "expo-camera";
+import {
+  Photo,
+  ScanResult,
+  Status,
+  MATERIAL_META,
+  classifyRecyclable,
+} from "../lib/scan-service";
 
 export function useScan() {
   const [permission, requestPermission] = useCameraPermissions();
-  const cameraRef = useRef<CameraView>(null);
+  const cameraRef = useRef<CameraView | null>(null);
 
-  const [state, setState] = useState<ScanState>({
-    status: "idle",
-    photo: null,
-    result: null,
-    error: null,
-  });
+  const [status, setStatus] = useState<Status>("idle");
+  const [capturedPhoto, setCapturedPhoto] = useState<Photo | null>(null);
+  const [result, setResult] = useState<ScanResult | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const reset = useCallback(() => {
-    setState({
-      status: "idle",
-      photo: null,
-      result: null,
-      error: null,
-    });
+    setResult(null);
+    setCapturedPhoto(null);
+    setErrorMsg(null);
+    setStatus("idle");
   }, []);
 
-  const capture = useCallback(async () => {
-    if (!cameraRef.current || state.status !== "idle") return;
+  const handleCapture = useCallback(async () => {
+    if (!cameraRef.current || status !== "idle") return;
 
     try {
-      setState(s => ({ ...s, status: "capturing" }));
+      setStatus("capturing");
 
       const photo = await cameraRef.current.takePictureAsync({
         quality: 0.8,
@@ -55,44 +39,46 @@ export function useScan() {
         throw new Error("No photo captured");
       }
 
-      setState(s => ({ ...s, photo, status: "classifying" }));
+      setCapturedPhoto(photo);
+
+      setStatus("classifying");
 
       const data = await classifyRecyclable(photo);
-      
-      setState(s => ({
-        ...s,
-        status: "result",
-        result: {
-          ...data,
-          meta: MATERIAL_META[data.material] || MATERIAL_META.unknown,
-        },
-        error: null,
-      }));
 
+      setResult(data);
+      setErrorMsg(null);
+
+      setStatus("result");
     } catch (err: any) {
-      const msg = err instanceof Error && err.message
-        ? err.message
-        : "Couldn't classify that item. Check your connection and try again.";
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : "Couldn't classify that item. Check your connection and try again.";
 
-      setState(s => ({
-        ...s,
-        status: "result",
-        result: null,
-        error: msg,
-      }));
+      setErrorMsg(msg);
+      setResult(null);
+      setStatus("result");
     }
-  }, [state.status]);
+  }, [status]);
+
+  const meta = result ? MATERIAL_META[result.material] : MATERIAL_META.unknown;
+  const isBusy = status === "capturing" || status === "classifying";
+  const showingResult = status === "result";
+  const hasError = !!errorMsg;
 
   return {
-    camera: {
-      ref: cameraRef,
-      permission,
-      requestPermission,
-    },
-    scanState: state,
-    actions: {
-      capture,
-      reset,
-    }
+    permission,
+    requestPermission,
+    cameraRef,
+    status,
+    capturedPhoto,
+    result,
+    errorMsg,
+    meta,
+    isBusy,
+    showingResult,
+    hasError,
+    handleCapture,
+    reset,
   };
 }

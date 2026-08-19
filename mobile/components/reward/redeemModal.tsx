@@ -13,6 +13,7 @@ import {
   Dimensions,
   ActivityIndicator,
 } from "react-native";
+import { getStockMeta } from "./stockMeta";
 
 import { Ionicons } from "@expo/vector-icons";
 
@@ -139,12 +140,12 @@ export default function RedeemModal({
     setError(null);
     setStage("processing");
 
-    try {
+   try {
       const response = await onConfirm(reward);
       setResult(response);
       setStage("success");
-    } catch {
-      setError("Something went wrong. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
       setStage("confirm");
     }
   }, [reward, onConfirm]);
@@ -163,10 +164,12 @@ export default function RedeemModal({
 
   const successSnapPoints = useMemo(() => ["80%"], []);
 
-  if (!reward) return null;
+if (!reward) return null;
 
   const balanceAfter = currentBalance - reward.points;
   const canAfford = balanceAfter >= 0;
+  const stockMeta = getStockMeta(reward.stock, reward.stockStatus);
+  const canProceed = canAfford && !stockMeta.isOutOfStock;
   const cleanTitle = reward.title.replace(/\n/g, " ");
 
   const sheetSizingProps =
@@ -199,6 +202,8 @@ export default function RedeemModal({
           currentBalance={currentBalance}
           balanceAfter={balanceAfter}
           canAfford={canAfford}
+          stockMeta={stockMeta}
+          canProceed={canProceed}
           error={error}
           showAddToCart={!!onAddToCart}
           onBuyNow={handleBuyNowPress}
@@ -232,6 +237,8 @@ function ConfirmStage({
   currentBalance,
   balanceAfter,
   canAfford,
+  stockMeta,
+  canProceed,
   error,
   showAddToCart,
   onBuyNow,
@@ -243,6 +250,8 @@ function ConfirmStage({
   currentBalance: number;
   balanceAfter: number;
   canAfford: boolean;
+  stockMeta: { label: string; color: string; bg: string; isOutOfStock: boolean };
+  canProceed: boolean;
   error: string | null;
   showAddToCart: boolean;
   onBuyNow: () => void;
@@ -278,19 +287,30 @@ function ConfirmStage({
             <Text style={rewardStyles.rewardIcon}>{reward.icon}</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text
-              style={rewardStyles.rewardTitle}
-              maxFontSizeMultiplier={1.4}
-              numberOfLines={2}
-            >
-              {cleanTitle}
-            </Text>
+            <View style={styles.titleRow}>
+              <Text
+                style={[rewardStyles.rewardTitle, { flexShrink: 1 }]}
+                maxFontSizeMultiplier={1.4}
+                numberOfLines={2}
+              >
+                {cleanTitle}
+              </Text>
+
+              <View style={[styles.stockRow, { backgroundColor: stockMeta.bg }]}>
+                <Text style={[styles.stockText, { color: stockMeta.color }]}>
+                  {stockMeta.label}
+                </Text>
+              </View>
+            </View>
+
             <Text style={rewardStyles.rewardDesc} maxFontSizeMultiplier={1.6}>
               {reward.description ??
                 "Voucher will be available immediately after confirmation."}
             </Text>
           </View>
         </View>
+
+        
 
         <View style={rewardStyles.summaryBox}>
           <View style={rewardStyles.summaryRow}>
@@ -343,21 +363,25 @@ function ConfirmStage({
           </View>
         </View>
 
-        <View
+<View
           style={[
             rewardStyles.infoBanner,
-            !canAfford && rewardStyles.infoBannerDanger,
+            !canProceed && rewardStyles.infoBannerDanger,
           ]}
         >
-          <Text style={rewardStyles.infoIcon}>{canAfford ? "✨" : "⚠️"}</Text>
+          <Text style={rewardStyles.infoIcon}>
+            {stockMeta.isOutOfStock ? "📦" : canAfford ? "✨" : "⚠️"}
+          </Text>
           <Text
             style={[
               rewardStyles.infoText,
-              !canAfford && rewardStyles.textDanger,
+              !canProceed && rewardStyles.textDanger,
             ]}
             maxFontSizeMultiplier={1.6}
           >
-            {canAfford
+            {stockMeta.isOutOfStock
+              ? "This reward just went out of stock."
+              : canAfford
               ? "You'll get a QR code to show at the redemption counter. It'll also be saved to Wallet History."
               : "You don't have enough points for this reward yet. Keep earning to unlock it!"}
           </Text>
@@ -384,16 +408,16 @@ function ConfirmStage({
               style={[
                 rewardStyles.secondaryBtn,
                 rewardStyles.buttonHalf,
-                !canAfford && rewardStyles.secondaryBtnDisabled,
+                !canProceed && rewardStyles.secondaryBtnDisabled,
               ]}
               onPress={onAddToCart}
-              disabled={!canAfford}
+              disabled={!canProceed}
               accessibilityRole="button"
             >
               <Text
                 style={[
                   rewardStyles.secondaryBtnText,
-                  !canAfford && rewardStyles.secondaryBtnTextDisabled,
+                  !canProceed && rewardStyles.secondaryBtnTextDisabled,
                 ]}
               >
                 Add to Cart
@@ -405,10 +429,10 @@ function ConfirmStage({
             style={[
               rewardStyles.confirmBtn,
               rewardStyles.buttonHalf,
-              !canAfford && rewardStyles.confirmBtnDisabled,
+              !canProceed && rewardStyles.confirmBtnDisabled,
             ]}
             onPress={onBuyNow}
-            disabled={!canAfford}
+            disabled={!canProceed}
             accessibilityRole="button"
           >
             <Text style={rewardStyles.confirmBtnText}>Buy Now</Text>
@@ -645,7 +669,7 @@ const styles = StyleSheet.create({
   successIconBox: {
     width: moderateScale(48),
     height: moderateScale(48),
-    borderRadius: moderateScale(24),
+    borderRadius: moderateScale(12),
     borderWidth: 2,
     borderColor: "rgba(255,255,255,0.8)",
     justifyContent: "center",
@@ -701,7 +725,7 @@ const styles = StyleSheet.create({
 
   statusPill: {
     backgroundColor: "#FFF3D6",
-    borderRadius: moderateScale(20),
+    borderRadius: moderateScale(12),
     paddingHorizontal: scale(10),
     paddingVertical: verticalScale(6),
     marginLeft: scale(8),
@@ -717,7 +741,7 @@ const styles = StyleSheet.create({
     width: "100%",
     alignItems: "center",
     backgroundColor: "#F5F9FC",
-    borderRadius: moderateScale(18),
+    borderRadius: moderateScale(12),
     borderWidth: 1.5,
     borderColor: ACCENT,
     borderStyle: "dashed",
@@ -728,7 +752,7 @@ const styles = StyleSheet.create({
   qrBox: {
     backgroundColor: "#FFF",
     padding: moderateScale(12),
-    borderRadius: moderateScale(14),
+    borderRadius: moderateScale(12),
     marginBottom: verticalScale(14),
   },
 
@@ -758,7 +782,7 @@ const styles = StyleSheet.create({
 
   receiptBox: {
     width: "100%",
-    borderRadius: moderateScale(14),
+    borderRadius: moderateScale(12),
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "#F0F1EF",
@@ -769,7 +793,7 @@ const styles = StyleSheet.create({
     width: "100%",
     backgroundColor: ACCENT,
     height: verticalScale(52),
-    borderRadius: moderateScale(14),
+    borderRadius: moderateScale(12),
     justifyContent: "center",
     alignItems: "center",
   },
@@ -790,7 +814,7 @@ confirmHeader: {
 closeButton: {
   width: moderateScale(44),
   height: moderateScale(44),
-  borderRadius: moderateScale(18),
+  borderRadius: moderateScale(12),
   justifyContent: "center",
   alignItems: "center",
  backgroundColor: "#F5F9FC",
@@ -798,4 +822,25 @@ closeButton: {
   marginTop: verticalScale(14), // adjust between 12-16 if needed
   marginLeft: scale(12),
 },
+
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: verticalScale(2),
+  },
+
+
+  stockRow: {
+    alignSelf: "flex-start",
+    borderRadius: moderateScale(10),
+    paddingHorizontal: scale(10),
+    paddingVertical: verticalScale(4),
+    marginLeft: scale(8),   // was marginTop — now sits beside the title, not below the description
+  },
+
+  stockText: {
+    fontSize: moderateScale(12),
+    fontFamily: "Inter_700Bold",
+  },
 });

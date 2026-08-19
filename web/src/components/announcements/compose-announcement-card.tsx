@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Loader2, MapPin, Send, Users } from "lucide-react";
+import { Loader2, MapPin, Send, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,7 @@ interface ComposeAnnouncementCardProps {
   onSent?: () => void;
 }
 
+export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps) {
 export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps) {
   const [target, setTarget] = useState<AnnouncementTarget>("all");
   const [barangay, setBarangay] = useState<string | null>(null);
@@ -85,6 +87,7 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
       return;
     }
 
+    const draft: AnnouncementDraft = {
     const draft: AnnouncementDraft = {
       target,
       barangay: target === "barangay" ? barangay : null,
@@ -145,9 +148,11 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
               type="button"
               onClick={() => setTarget("all")}
               disabled={isSending}
+              disabled={isSending}
               className={
                 target === "all"
                   ? "flex items-center gap-1.5 rounded-md bg-emerald-100 px-3 py-1.5 text-sm font-medium text-emerald-700"
+                  : "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-accent disabled:opacity-50"
                   : "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-accent disabled:opacity-50"
               }
             >
@@ -158,9 +163,11 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
               type="button"
               onClick={() => setTarget("barangay")}
               disabled={isSending}
+              disabled={isSending}
               className={
                 target === "barangay"
                   ? "flex items-center gap-1.5 rounded-md bg-emerald-100 px-3 py-1.5 text-sm font-medium text-emerald-700"
+                  : "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-accent disabled:opacity-50"
                   : "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-accent disabled:opacity-50"
               }
             >
@@ -172,6 +179,7 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
           {target === "barangay" && (
             <Select value={barangay ?? undefined} onValueChange={(v) => setBarangay(v ?? null)}>
               <SelectTrigger className="mt-2 w-full" disabled={isSending}>
+              <SelectTrigger className="mt-2 w-full" disabled={isSending}>
                 <SelectValue placeholder="Select a barangay" />
               </SelectTrigger>
               <SelectContent>
@@ -182,6 +190,12 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
                 ))}
               </SelectContent>
             </Select>
+          )}
+
+          {target === "all" && (
+            <p className="text-xs text-muted-foreground">
+              This notifies every mobile app user across all barangays.
+            </p>
           )}
 
           {target === "all" && (
@@ -344,6 +358,9 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
       </CardContent>
 
       <div className="flex justify-center border-t bg-muted/40 px-6 py-4">
+        <Button onClick={handleSend} disabled={isSending} className="gap-2">
+          {isSending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+          {isSending ? "Sending..." : "Send Now"}
         <Button onClick={handleSend} disabled={isSending} className="gap-2">
           {isSending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
           {isSending ? "Sending..." : "Send Now"}

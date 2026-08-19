@@ -4,7 +4,10 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "./db";
 import * as schema from "./schema";
 import { validateE164 } from "./phone";
+import { logSecurityEvent } from "../modules/security/security.controller";
+import dotenv from "dotenv";
 
+dotenv.config();
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -92,6 +95,40 @@ export const auth = betterAuth({
     google: {
       clientId: process.env.GOOGLE_CLIENT_ID || "google-client-id",
       clientSecret: process.env.GOOGLE_CLIENT_SECRET || "google-client-secret",
+    },
+  },
+  // Security event logging — appends to security_audit_log rather than
+  // touching any existing user/session/account behavior. Only the two
+  // events with no duplicate-risk are wired here for now: password change
+  // (account.update fires exactly once per real password change, since
+  // that's the only thing that touches the credential row's password
+  // field) and new session creation. "Email verified" is intentionally
+  // left out until a before/after diff can confirm it only fires on the
+  // actual false->true transition, not on every unrelated profile update.
+  databaseHooks: {
+    account: {
+      update: {
+        after: async (account) => {
+          if (account.providerId === "credential") {
+            await logSecurityEvent(
+              account.userId,
+              "password_changed",
+              "Password changed",
+            );
+          }
+        },
+      },
+    },
+    session: {
+      create: {
+        after: async (session) => {
+          await logSecurityEvent(
+            session.userId,
+            "new_device",
+            "New device signed in",
+          );
+        },
+      },
     },
   },
   plugins: [

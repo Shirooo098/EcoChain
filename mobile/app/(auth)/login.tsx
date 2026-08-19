@@ -15,13 +15,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useAuthContext } from "@/context/auth-context";
+import { useAuth } from "@/hooks/use-auth";
 import { loginSchema, type LoginFormData } from "@/utils/validation";
 
-// ---- Theme --------------------------------------------------------------
-// Single source of truth for the brand color. If you also use NativeWind
-// className="bg-primary" elsewhere, update `primary` in tailwind.config.js
-// to the same hex so both stay in sync.
 const COLORS = {
   primary: "#6EA4D7",
   primaryDark: "#4C82B4",
@@ -36,21 +32,15 @@ const COLORS = {
   white: "#FFFFFF",
 } as const;
 
-// ---- Responsive scaling ---------------------------------------------------
-// Scales sizes relative to a 375pt-wide design baseline (standard iPhone),
-// then clamps the result so things don't blow up on tablets or shrink too
-// far on small phones. Works for any device width/height/font scale.
 const BASE_WIDTH = 375;
 
 function useScale() {
   const { width, height, fontScale } = useWindowDimensions();
   const shortestSide = Math.min(width, height);
   const rawScale = shortestSide / BASE_WIDTH;
-  const scale = Math.min(Math.max(rawScale, 0.85), 1.35); // clamp 0.85x–1.35x
+  const scale = Math.min(Math.max(rawScale, 0.85), 1.35);
 
   const s = (size: number) => Math.round(size * scale);
-  // Font sizes also respect the user's OS-level text-size setting, but we
-  // dampen it a bit so labels don't wrap awkwardly at very large scales.
   const fs = (size: number) => Math.round(size * scale * Math.min(fontScale, 1.2));
 
   return { s, fs, width, height, isTablet: shortestSide >= 600 };
@@ -70,7 +60,7 @@ const isRoleAccessError = (error?: any, message?: string): boolean => {
 
 export default function Login() {
   const router = useRouter();
-  const { signIn, refetchSession, signOut } = useAuthContext();
+  const { signIn, refetchSession, signOut } = useAuth();
   const [globalError, setGlobalError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const { s, fs, isTablet } = useScale();
@@ -95,7 +85,6 @@ export default function Login() {
         password: data.password,
       } as any);
 
-      // Handle server error response
       if (res?.error) {
         if (isRoleAccessError(res.error)) {
           setGlobalError("This app is for user accounts only. Moderators and admins must use the web portal.");
@@ -184,17 +173,17 @@ export default function Login() {
                   name="password"
                   render={({ field: { onChange, onBlur, value } }) => (
                     <TextInput
-  style={[styles.input, styles.passwordInput]}
-  placeholder="Enter your password"
-  placeholderTextColor={COLORS.textMuted}
-  secureTextEntry={!showPassword}
-  autoCapitalize="none"
-  autoCorrect={false}
-  textContentType="password"
-  onBlur={onBlur}
-  onChangeText={onChange}
-  value={value}
-/>
+                      style={[styles.input, styles.passwordInput]}
+                      placeholder="Enter your password"
+                      placeholderTextColor={COLORS.textMuted}
+                      secureTextEntry={!showPassword}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      textContentType="password"
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      value={value}
+                    />
                   )}
                 />
                 <TouchableOpacity

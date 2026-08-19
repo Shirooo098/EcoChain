@@ -1,0 +1,219 @@
+import { Request, Response } from "express";
+import { randomUUID } from "crypto";
+import { eq, and, inArray, desc, ne } from "drizzle-orm";
+import { db } from "../../lib/db";
+import { redemption, redemptionItem, reward, user, pointsTransaction } from "../../lib/schema";
+import { computeStockStatus } from "../rewards/rewards.controller";
+
+
+// GET /api/v1/admin/redemptions/scan/:claimCode
+export const scanRedemption = async (req: Request, res: Response) => {
+  try {
+    const claimCode = String(req.params.claimCode || "").trim().toUpperCase();
+    if (!claimCode) return res.status(400).json({ error: "claimCode is required." });
+
+    const [row] = await db.select().from(redemption).where(eq(redemption.claimCode, claimCode)).limit(1);
+    if (!row) return res.status(404).json({ error: "This code is invalid, expired, or already redeemed." });
+
+    const [userRow] = await db.select().from(user).where(eq(user.id, row.userId)).limit(1);
+    const items = await db.select().from(redemptionItem).where(eq(redemptionItem.redemptionId, row.id));
+
+    res.json({
+      redemption: {
+        id: row.id,
+        claimCode: row.claimCode,
+        status: row.status,
+        totalPoints: row.totalPoints,
+        createdAt: row.redeemedAt.toISOString(),
+      },
+      user: userRow ? { id: userRow.id, name: userRow.name, email: userRow.email } : null,
+      items: items.map((it) => ({
+        rewardId: it.rewardId,
+        title: it.title,
+        quantity: it.quantity,
+        pointsPerItem: it.points,
+        subtotalPoints: it.points * it.quantity,
+      })),
+    });
+  } catch (err) {
+    console.error("Failed to scan redemption:", err);
+    res.status(500).json({ error: "Failed to look up redemption." });
+  }
+};
+
+
+// POST /api/v1/admin/redemptions/:id/confirm
+export const confirmRedemption = async (req: Request, res: Response) => {
+  try {
+    const id = req.params.id as string;
+    const admin = (req as any).user;
+
+    const [updated] = await db
+      .update(redemption)
+      .set({
+        status: "collected",
+        processedBy: admin.id,
+        processedByName: admin.name,
+        processedAt: new Date(),
+      })
+      .where(and(eq(redemption.id, id), eq(redemption.status, "pending_pickup")))
+      .returning();
+
+    if (!updated) {
+      const [existing] = await db.select().from(redemption).where(eq(redemption.id, id)).limit(1);
+      if (!existing) return res.status(404).json({ error: "Redemption not found." });
+      return res.status(409).json({ error: "This redemption has already been claimed." });
+    }
+
+    const items = await db.select().from(redemptionItem).where(eq(redemptionItem.redemptionId, updated.id));
+
+    res.json({
+      redemption: updated,
+      items: items.map((it) => ({
+        rewardId: it.rewardId,
+        title: it.title,
+        quantity: it.quantity,
+        pointsPerItem: it.points,
+        subtotalPoints: it.points * it.quantity,
+      })),
+    });
+  } catch (err) {
+    console.error("Failed to confirm redemption:", err);
+    res.status(500).json({ error: "Failed to confirm redemption." });
+  }
+};
+
+// POST /api/v1/admin/redemptions/:id/reject
+// POST /api/v1/admin/redemptions/:id/reject
+// POST /api/v1/admin/redemptions/:id/reject
+export const rejectRedemption = async (req: Request, res: Response) => {
+  const id = req.params.id as string;
+  const admin = (req as any).user;
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [redemptionRow] = await tx.select().from(redemption).where(eq(redemption.id, id)).for("update");
+      if (!redemptionRow) throw { status: 404, message: "Redemption not found." };
+      if (redemptionRow.status !== "pending_pickup") {
+        throw { status: 409, message: "This redemption is no longer pending." };
+      }
+
+      const items = await tx.select().from(redemptionItem).where(eq(redemptionItem.redemptionId, id));
+
+      // Restore stock for every item — the exact inverse of what createRedemption deducted.
+      const rewardIds = [...new Set(items.map((it) => it.rewardId).filter((rid): rid is string => !!rid))];
+      const rewardRows = rewardIds.length
+        ? await tx.select().from(reward).where(inArray(reward.id, rewardIds)).for("update")
+        : [];
+      const rewardById = new Map(rewardRows.map((r) => [r.id, r]));
+
+      for (const it of items) {
+        if (!it.rewardId) continue; // reward was deleted after this redemption was created; nothing to restore it to
+        const r = rewardById.get(it.rewardId);
+        if (!r) continue;
+        const restored = r.quantity + it.quantity;
+        await tx
+          .update(reward)
+          .set({ quantity: restored, stockStatus: computeStockStatus(restored) })
+          .where(eq(reward.id, r.id));
+      }
+
+      // Refund points.
+      const [userRow] = await tx.select().from(user).where(eq(user.id, redemptionRow.userId)).for("update");
+      if (userRow) {
+        await tx
+          .update(user)
+          .set({ pointsBalance: (userRow.pointsBalance ?? 0) + redemptionRow.totalPoints })
+          .where(eq(user.id, userRow.id));
+
+        await tx.insert(pointsTransaction).values({
+          id: randomUUID(),
+          userId: userRow.id,
+          amount: redemptionRow.totalPoints,
+          reason: "redemption_rejected_refund",
+          referenceId: redemptionRow.id,
+        });
+      }
+
+      const [updated] = await tx
+        .update(redemption)
+        .set({
+          status: "cancelled",
+          processedBy: admin.id,
+          processedByName: admin.name,
+          processedAt: new Date(),
+        })
+        .where(eq(redemption.id, id))
+        .returning();
+
+      return {
+        redemption: updated,
+        items: items.map((it) => ({
+          rewardId: it.rewardId,
+          title: it.title,
+          quantity: it.quantity,
+          pointsPerItem: it.points,
+          subtotalPoints: it.points * it.quantity,
+        })),
+      };
+    });
+
+    res.json(result);
+  } catch (err: any) {
+    if (err?.status) return res.status(err.status).json({ error: err.message });
+    console.error("Failed to reject redemption:", err);
+    res.status(500).json({ error: "Failed to reject redemption." });
+  }
+};
+
+export const listProcessedRedemptions = async (req: Request, res: Response) => {
+  try {
+    const limit = Math.min(Number(req.query.limit) || 20, 100);
+
+    const rows = await db
+      .select()
+      .from(redemption)
+      .where(ne(redemption.status, "pending_pickup"))
+      .orderBy(desc(redemption.processedAt))
+      .limit(limit);
+
+    const userIds = [...new Set(rows.map((r) => r.userId))];
+    const users = userIds.length
+      ? await db.select().from(user).where(inArray(user.id, userIds))
+      : [];
+    const userById = new Map(users.map((u) => [u.id, u]));
+
+    const redemptionIds = rows.map((r) => r.id);
+    const items = redemptionIds.length
+      ? await db.select().from(redemptionItem).where(inArray(redemptionItem.redemptionId, redemptionIds))
+      : [];
+    const itemsByRedemption = new Map<string, typeof items>();
+    for (const it of items) {
+      const list = itemsByRedemption.get(it.redemptionId) ?? [];
+      list.push(it);
+      itemsByRedemption.set(it.redemptionId, list);
+    }
+
+    res.json(
+      rows.map((r) => ({
+        id: r.id,
+        claimCode: r.claimCode,
+        status: r.status,
+        totalPoints: r.totalPoints,
+        createdAt: r.redeemedAt.toISOString(),
+        processedByName: r.processedByName ?? undefined,
+        memberName: userById.get(r.userId)?.name ?? "Unknown",
+        items: (itemsByRedemption.get(r.id) ?? []).map((it) => ({
+          rewardId: it.rewardId,
+          title: it.title,
+          quantity: it.quantity,
+          pointsPerItem: it.points,
+          subtotalPoints: it.points * it.quantity,
+        })),
+      }))
+    );
+  } catch (err) {
+    console.error("Failed to fetch processed redemptions:", err);
+    res.status(500).json({ error: "Failed to fetch processed redemptions." });
+  }
+};

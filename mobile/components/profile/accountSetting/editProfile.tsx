@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   backButton: {
     width: scale(36),
     height: scale(36),
-    borderRadius: scale(18),
+    borderRadius: scale(12),
     alignItems: "center",
     justifyContent: "center",
     marginRight: scale(12),
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
   avatarCard: {
     alignItems: "center",
     backgroundColor: "#fff",
-    borderRadius: scale(18),
+    borderRadius: scale(12),
     paddingVertical: verticalScale(28),
     marginTop: verticalScale(8),
     marginBottom: verticalScale(20),
@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
 
   formCard: {
     backgroundColor: "#fff",
-    borderRadius: scale(18),
+    borderRadius: scale(12),
     padding: scale(16),
     marginBottom: verticalScale(20),
     ...Platform.select({
@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
 
   saveButton: {
     backgroundColor: "#6FA8DC",
-    borderRadius: scale(14),
+    borderRadius: scale(12),
     paddingVertical: verticalScale(16),
     alignItems: "center",
     justifyContent: "center",
