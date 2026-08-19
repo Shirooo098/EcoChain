@@ -1,7 +1,7 @@
 task: detect
 mode: train
 model: ../model/yolo11n.pt
-data: ../EcoChain-8/data.yaml
+data: E:/EcoChain-Dataset/data.yaml
 epochs: 100
 time: null
 patience: 100
