@@ -14,6 +14,8 @@ import { queryClient } from "@/lib/query-client";
 import { AuthProvider } from "@/context/auth-context";
 import { useAuth } from "@/hooks/use-auth";
 
+import { usePushNotifications } from "@/hooks/usePushNotifications";
+
 function AuthGate() {
   const { isAuthenticated, isLoading } = useAuth();
   const segments = useSegments();
@@ -62,7 +64,22 @@ function AuthGate() {
     );
   }
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <>
+      {isAuthenticated && <PushNotificationsSetup />}
+      <Stack screenOptions={{ headerShown: false }} />
+    </>
+  );
+}
+
+// Only mounts once the user is authenticated, so push token registration
+// always has a valid auth token to attach to the API request.
+// TODO: if useAuth() exposes the logged-in user's barangay, pass it here
+// so "Specific Barangay" announcements can target this device correctly:
+//   usePushNotifications(user?.barangay)
+function PushNotificationsSetup() {
+  usePushNotifications();
+  return null;
 }
 
 export default function RootLayout() {

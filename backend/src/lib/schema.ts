@@ -1,5 +1,6 @@
 import { relations, sql } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, integer, index, uniqueIndex, check, doublePrecision } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, integer, index, uniqueIndex, check, doublePrecision, uuid } from "drizzle-orm/pg-core";
+
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -349,3 +350,14 @@ export const securityAuditLog = pgTable(
     index("security_audit_log_createdAt_idx").on(table.createdAt),
   ],
 );
+
+
+ 
+export const pushToken = pgTable("push_token", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").notNull(),
+  token: text("token").notNull().unique(),
+  barangay: text("barangay"),
+  platform: text("platform"), // "ios" | "android"
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});

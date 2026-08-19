@@ -12,6 +12,6 @@
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true
   },
-  "include": ["src/**/*", "../web/src/lib/announcements-api.ts"],
+  "include": ["src/**/*", "../web/src/lib/announcements-api.ts", "../web/src/lib/system-settings-api.ts"],
   "exclude": ["node_modules", "dist"]
 }
