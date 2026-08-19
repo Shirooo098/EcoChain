@@ -33,8 +33,8 @@ export default function TabsLayout() {
 
           ...(Platform.OS === "android"
             ? {
-                position: "absolute",
-              }
+              position: "absolute",
+            }
             : {}),
         },
 
@@ -56,14 +56,6 @@ export default function TabsLayout() {
               color={color}
             />
           ),
-        }}
-      />
-
-      <Tabs.Screen
-        name="notification"
-        options={{
-          href: null,          
-          headerShown: false,
         }}
       />
 
