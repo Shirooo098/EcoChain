@@ -33,8 +33,8 @@ export default function TabsLayout() {
 
           ...(Platform.OS === "android"
             ? {
-                position: "absolute",
-              }
+              position: "absolute",
+            }
             : {}),
         },
 

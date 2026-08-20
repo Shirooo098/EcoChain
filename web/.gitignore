@@ -27,3 +27,10 @@ dist-ssr
 *.txt
 __tests__/
 test/
+
+.env
+.env.*
+!.env.example
+!.env.template
+*.md 
+
