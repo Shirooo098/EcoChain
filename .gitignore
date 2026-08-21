@@ -5,6 +5,9 @@
 # dependencies
 node_modules/
 
+# ML Training
+/ml-training/
+
 # Expo
 .expo/
 dist/
