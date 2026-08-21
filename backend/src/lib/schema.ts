@@ -172,7 +172,6 @@ export const announcement = pgTable(
     kioskIds: text("kiosk_ids").array(),
   },
   (table) => [
-    // Mirrors the live DB CHECK constraints exactly — preserves existing 4 rows
     check(
       "announcement_date_range_check",
       sql`(${table.endAt} IS NULL) OR (${table.startAt} IS NULL) OR (${table.endAt} > ${table.startAt})`

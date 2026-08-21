@@ -146,6 +146,14 @@ export default function TabsLayout() {
           },
         })}
       />
+
+      {/*
+        notification.tsx exists as a sibling file in app/(tabs)/, so Expo
+        Router would otherwise auto-add it as an implicit tab. href: null
+        hides it from the tab bar while keeping the route fully navigable
+        via router.push("/notification") from the bell icon.
+      */}
+      <Tabs.Screen name="notification" options={{ href: null }} />
     </Tabs>
   );
 }

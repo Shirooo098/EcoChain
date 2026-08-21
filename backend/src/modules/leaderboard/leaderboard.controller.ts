@@ -2,24 +2,24 @@ import { Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../lib/db";
 
-// GET /api/v1/leaderboard?offset=0&limit=50
+
 export const getLeaderboard = async (req: Request, res: Response) => {
   try {
     const limit = Math.min(Number(req.query.limit) || 50, 200);
     const offset = Math.max(Number(req.query.offset) || 0, 0);
 
-    // profile_visibility = 'private' is the single opt-out: excludes the
-    // user from the leaderboard entirely. Anyone left in (public or
-    // community) shares their barangay automatically — no separate toggle.
+
     const result = await db.execute(sql`
       SELECT
         id, name, barangay, image AS avatar,
         COALESCE(points_balance, 0) AS points,
-        RANK() OVER (ORDER BY COALESCE(points_balance, 0) DESC) AS rank
+        ROW_NUMBER() OVER (
+          ORDER BY COALESCE(points_balance, 0) DESC, created_at ASC
+        ) AS rank
       FROM "user"
       WHERE (role IS NULL OR role NOT IN ('admin', 'moderator'))
         AND profile_visibility != 'private'
-      ORDER BY points DESC
+      ORDER BY points DESC, created_at ASC
       LIMIT ${limit} OFFSET ${offset}
     `);
 
@@ -39,7 +39,7 @@ export const getLeaderboard = async (req: Request, res: Response) => {
   }
 };
 
-// GET /api/v1/leaderboard/me
+
 export const getMyRank = async (req: Request, res: Response) => {
   try {
     const userId = (req as any).user.id;
@@ -49,7 +49,9 @@ export const getMyRank = async (req: Request, res: Response) => {
         SELECT
           id, name, barangay, image AS avatar,
           COALESCE(points_balance, 0) AS points,
-          RANK() OVER (ORDER BY COALESCE(points_balance, 0) DESC) AS rank
+          ROW_NUMBER() OVER (
+            ORDER BY COALESCE(points_balance, 0) DESC, created_at ASC
+          ) AS rank
         FROM "user"
         WHERE (role IS NULL OR role NOT IN ('admin', 'moderator'))
           AND profile_visibility != 'private'

@@ -40,3 +40,22 @@ export function timeAgo(iso: string): string {
   const days = Math.floor(hours / 24);
   return `${days} day${days === 1 ? "" : "s"} ago`;
 }
+
+
+const NOTIFIED_IDS_KEY = "ecochain_notified_announcement_ids";
+
+
+export async function getNotifiedIds(): Promise<Set<string>> {
+  try {
+    const raw = await AsyncStorage.getItem(NOTIFIED_IDS_KEY);
+    return new Set(raw ? JSON.parse(raw) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export async function markAsNotified(ids: string[]): Promise<void> {
+  const current = await getNotifiedIds();
+  ids.forEach((id) => current.add(id));
+  await AsyncStorage.setItem(NOTIFIED_IDS_KEY, JSON.stringify([...current]));
+}

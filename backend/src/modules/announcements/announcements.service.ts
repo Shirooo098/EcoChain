@@ -1,8 +1,6 @@
 import { randomUUID } from "crypto";
-import { desc, ilike, or } from "drizzle-orm";
+import { and, desc, ilike, eq, or, isNull } from "drizzle-orm";
 
-// TODO: point these two imports at your actual Drizzle client + schema.
-// Given your `drizzle.config.ts`, they're probably something like:
 import { db } from "../../lib/db";
 import { announcement } from "../../lib/schema";
 
@@ -22,6 +20,8 @@ export async function createAnnouncement(
       barangay: draft.barangay,
       sentById: sentBy?.id ?? null,
       sentByName: sentBy?.name ?? null,
+      sentAt: new Date(),
+      status: "Sent",
     })
     .returning();
 
@@ -43,5 +43,19 @@ export async function getAnnouncementHistory(
     orderBy: desc(announcement.sentAt),
     limit,
     offset,
+  });
+}
+
+export async function getAnnouncementsForUser(userBarangay: string | null) {
+  return db.query.announcement.findMany({
+    where: or(
+      eq(announcement.target, "all"),
+      and(
+        eq(announcement.target, "barangay"),
+        userBarangay ? eq(announcement.barangay, userBarangay) : isNull(announcement.barangay)
+      )
+    ),
+    orderBy: desc(announcement.sentAt),
+    limit: 50,
   });
 }

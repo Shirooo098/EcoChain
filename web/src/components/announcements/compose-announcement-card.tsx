@@ -24,9 +24,6 @@ import type {
 
 const BARANGAY_OPTIONS = ["Barangay San Roque", "Barangay Poblacion", "Barangay Sta. Cruz"];
 
-// TODO: replace with real kiosk data (e.g. fetched from your Kiosk Monitoring endpoint)
-const KIOSK_OPTIONS = ["Lobby Kiosk", "Cafeteria Kiosk", "Main Entrance Kiosk"];
-
 const PRIORITY_OPTIONS: { value: AnnouncementPriority; label: string }[] = [
   { value: "low", label: "Low / General" },
   { value: "medium", label: "Medium / Update" },
@@ -36,6 +33,10 @@ const PRIORITY_OPTIONS: { value: AnnouncementPriority; label: string }[] = [
 const TITLE_MAX = 50;
 const SUBTITLE_MAX = 150;
 const BODY_MAX = 2000;
+
+// Kiosk display duration is fixed for now since kiosk targeting isn't wired up yet.
+// Bump this constant later if/when kiosk-specific slide timing comes back.
+const DEFAULT_SLIDE_DURATION_SECONDS = 10;
 
 interface ComposeAnnouncementCardProps {
   onSent?: () => void;
@@ -51,17 +52,8 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
   const [priority, setPriority] = useState<AnnouncementPriority>("medium");
   const [startAtLocal, setStartAtLocal] = useState("");
   const [endAtLocal, setEndAtLocal] = useState("");
-  const [slideDurationSeconds, setSlideDurationSeconds] = useState(10);
-  const [allKiosks, setAllKiosks] = useState(true);
-  const [selectedKiosks, setSelectedKiosks] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
-
-  function toggleKiosk(kiosk: string) {
-    setSelectedKiosks((prev) =>
-      prev.includes(kiosk) ? prev.filter((k) => k !== kiosk) : [...prev, kiosk]
-    );
-  }
 
   function validate(): string | null {
     if (!title.trim()) return "Title is required.";
@@ -70,11 +62,9 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
     if (!bodyTextLength) return "Message body is required.";
     if (bodyTextLength > BODY_MAX) return `Message must be ${BODY_MAX} characters or fewer.`;
     if (target === "barangay" && !barangay) return "Pick a barangay to target.";
-    if (!allKiosks && selectedKiosks.length === 0) return "Select at least one kiosk, or choose All Kiosks.";
     if (startAtLocal && endAtLocal && new Date(endAtLocal) <= new Date(startAtLocal)) {
       return "End date must be after start date.";
     }
-    if (slideDurationSeconds <= 0) return "Slide duration must be greater than 0 seconds.";
     return null;
   }
 
@@ -94,8 +84,8 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
       priority,
       startAt: startAtLocal ? new Date(startAtLocal).toISOString() : null,
       endAt: endAtLocal ? new Date(endAtLocal).toISOString() : null,
-      slideDurationSeconds,
-      kioskIds: allKiosks ? null : selectedKiosks,
+      slideDurationSeconds: DEFAULT_SLIDE_DURATION_SECONDS,
+      kioskIds: null,
     };
 
     setIsSending(true);
@@ -112,9 +102,6 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
       setPriority("medium");
       setStartAtLocal("");
       setEndAtLocal("");
-      setSlideDurationSeconds(10);
-      setAllKiosks(true);
-      setSelectedKiosks([]);
       setBarangay(null);
       setTarget("all");
       onSent?.();
@@ -133,7 +120,7 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
         <div className="text-center">
           <h3 className="text-lg font-semibold text-foreground">Compose Announcement</h3>
           <p className="text-sm text-muted-foreground">
-            Send push notifications to mobile app users and kiosk displays.
+            Send push notifications to mobile app users.
           </p>
         </div>
 
@@ -283,60 +270,6 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
               disabled={isSending}
             />
             <p className="text-xs text-muted-foreground">Leave blank for no expiration.</p>
-          </div>
-        </div>
-
-        {/* Slide duration */}
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="announcement-slide-duration">Slide Duration (seconds)</Label>
-          <Input
-            id="announcement-slide-duration"
-            type="number"
-            min={1}
-            value={slideDurationSeconds}
-            onChange={(e) => setSlideDurationSeconds(Number(e.target.value))}
-            disabled={isSending}
-            className="w-32"
-          />
-        </div>
-
-        {/* Kiosk selection */}
-        <div className="flex flex-col gap-2">
-          <Label>Kiosk Selection</Label>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setAllKiosks(true);
-                setSelectedKiosks([]);
-              }}
-              disabled={isSending}
-              className={
-                allKiosks
-                  ? "rounded-md bg-emerald-100 px-3 py-1.5 text-sm font-medium text-emerald-700"
-                  : "rounded-md border px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-accent disabled:opacity-50"
-              }
-            >
-              All Kiosks
-            </button>
-            {KIOSK_OPTIONS.map((kiosk) => (
-              <button
-                key={kiosk}
-                type="button"
-                onClick={() => {
-                  setAllKiosks(false);
-                  toggleKiosk(kiosk);
-                }}
-                disabled={isSending}
-                className={
-                  !allKiosks && selectedKiosks.includes(kiosk)
-                    ? "rounded-md bg-emerald-100 px-3 py-1.5 text-sm font-medium text-emerald-700"
-                    : "rounded-md border px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-accent disabled:opacity-50"
-                }
-              >
-                {kiosk}
-              </button>
-            ))}
           </div>
         </div>
 

@@ -15,6 +15,7 @@ import { AuthProvider } from "@/context/auth-context";
 import { useAuth } from "@/hooks/use-auth";
 
 import { usePushNotifications } from "@/hooks/usePushNotifications";
+import { useAnnouncementNotifications } from "@/hooks/useAnnouncementNotifications"; // NEW
 
 function AuthGate() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -23,21 +24,7 @@ function AuthGate() {
   const rootNavigationState = useRootNavigationState();
 
   useEffect(() => {
-    console.log(
-      "segments:",
-      segments,
-      "isAuthenticated:",
-      isAuthenticated,
-      "isLoading:",
-      isLoading,
-      "navigationReady:",
-      !!rootNavigationState?.key,
-    );
-
-    // Wait for authentication to finish loading
     if (isLoading) return;
-
-    // Wait until the Root Layout navigator has mounted
     if (!rootNavigationState?.key) return;
 
     const inAuthGroup = segments[0] === "(auth)";
@@ -52,13 +39,7 @@ function AuthGate() {
 
   if (isLoading) {
     return (
-      <View
-        style={{
-          flex: 1,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
         Loading...
       </View>
     );
@@ -72,13 +53,9 @@ function AuthGate() {
   );
 }
 
-// Only mounts once the user is authenticated, so push token registration
-// always has a valid auth token to attach to the API request.
-// TODO: if useAuth() exposes the logged-in user's barangay, pass it here
-// so "Specific Barangay" announcements can target this device correctly:
-//   usePushNotifications(user?.barangay)
 function PushNotificationsSetup() {
   usePushNotifications();
+  useAnnouncementNotifications(); // NEW
   return null;
 }
 

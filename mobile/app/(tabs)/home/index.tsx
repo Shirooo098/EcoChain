@@ -15,6 +15,7 @@ import {
 
 import Header from "../../../components/home/bannerHeader";
 import { useProfile } from "@/hooks/useProfile";
+import { useUnreadAnnouncementsCount } from "@/hooks/useUnreadAnnouncementsCount";
 import PointsCard from "../../../components/home/pointsCard";
 import Analytics from "../../../components/home/analyticsCard";
 import ImpactCard from "../../../components/home/impactCard";
@@ -27,6 +28,7 @@ export default function Home() {
   const { onRefresh } = actions;
 
   const insets = useSafeAreaInsets();
+  const { unreadCount } = useUnreadAnnouncementsCount();
 
   const bottomPadding =
     Platform.OS === "ios" ? insets.bottom + 20 : 110;
@@ -67,6 +69,7 @@ export default function Home() {
           <Header
             userName={profile?.name}
             avatarUri={profile?.image ?? undefined}
+            unreadCount={unreadCount}
           />
           <PointsCard />
           <LocationCard />

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bell, Search } from "lucide-react";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
@@ -12,6 +12,8 @@ import { IndividualTable } from "@/components/leaderboard/individual-table";
 import { SchoolTable } from "@/components/leaderboard/school-table";
 import { BarangayTable } from "@/components/leaderboard/barangay-table";
 
+import { fetchIndividualLeaderboard } from "@/lib/leaderboard-api";
+
 import type {
   BarangayEntry,
   IndividualEntry,
@@ -20,14 +22,9 @@ import type {
   SchoolEntry,
 } from "@/types/leaderboard";
 
-const INDIVIDUAL_DATA: IndividualEntry[] = [
-  { rank: 1, name: "Juan Dela Cruz", barangay: "Malanday", points: 15420, trend: "up" },
-  { rank: 2, name: "Elena Reyes", barangay: "Tanong", points: 14890, trend: "flat" },
-  { rank: 3, name: "Mark Bautista", barangay: "Sto. Nino", points: 13200, trend: "up" },
-  { rank: 4, name: "Ana Lim", barangay: "San Roque", points: 12150, trend: "down" },
-  { rank: 5, name: "Pedro Garcia", barangay: "Concepcion", points: 11800, trend: "up" },
-];
-
+// School and Barangay views have no backing data model yet (no school table,
+// no barangay-aggregate endpoint) — left as placeholders until that backend
+// work exists. Individual view is wired to the real /api/v1/leaderboard endpoint.
 const SCHOOL_DATA: SchoolEntry[] = [
   { rank: 1, name: "Maligaya High School", students: 412, points: 184520, trend: "up" },
   { rank: 2, name: "San Isidro National HS", students: 380, points: 162110, trend: "up" },
@@ -50,6 +47,34 @@ export function LeaderboardPage() {
   const [period, setPeriod] = useState<LeaderboardPeriod>("this-month");
   const [query, setQuery] = useState("");
 
+  const [individualData, setIndividualData] = useState<IndividualEntry[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      setIsLoading(true);
+      setLoadError(null);
+      try {
+        const entries = await fetchIndividualLeaderboard(50);
+        if (!cancelled) setIndividualData(entries);
+      } catch (err) {
+        if (!cancelled) {
+          setLoadError(err instanceof Error ? err.message : "Failed to load leaderboard.");
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    }
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   function handleViewChange(next: LeaderboardView) {
     setView(next);
     setQuery(""); // each tab searches its own list; reset on switch
@@ -68,7 +93,6 @@ export function LeaderboardPage() {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader />
-
 
       <div className="flex items-center justify-between gap-4 border-b bg-card px-6 py-4">
         <h1 className="whitespace-nowrap text-lg font-semibold text-foreground">Leaderboard</h1>
@@ -94,11 +118,19 @@ export function LeaderboardPage() {
           <LeaderboardToolbar period={period} onPeriodChange={setPeriod} onExport={handleExport} />
         </div>
 
-        {view === "individual" && <TopPerformers entries={INDIVIDUAL_DATA} />}
+        {view === "individual" && isLoading && (
+          <p className="text-sm text-muted-foreground">Loading leaderboard…</p>
+        )}
+        {view === "individual" && loadError && (
+          <p className="text-sm text-destructive">{loadError}</p>
+        )}
+        {view === "individual" && !isLoading && !loadError && (
+          <TopPerformers entries={individualData} />
+        )}
 
         <div className="rounded-xl border bg-card p-4">
-          {view === "individual" && (
-            <IndividualTable entries={INDIVIDUAL_DATA} query={query} onQueryChange={setQuery} />
+          {view === "individual" && !isLoading && !loadError && (
+            <IndividualTable entries={individualData} query={query} onQueryChange={setQuery} />
           )}
           {view === "school" && (
             <SchoolTable entries={SCHOOL_DATA} query={query} onQueryChange={setQuery} />

@@ -7,6 +7,31 @@ import { sendExpoPushNotifications } from "./expo-push.service";
 
 
 
+import { getAnnouncementsForUser } from "./announcements.service";
+
+export async function getMyAnnouncements(req: Request, res: Response) {
+  try {
+
+    const userBarangay = (req.user as { barangay?: string | null })?.barangay ?? null;
+
+    const announcements = await getAnnouncementsForUser(userBarangay);
+
+
+    const mapped = announcements.map((a) => ({
+      id: a.id,
+      title: a.title,
+      description: a.body,
+      priority: "medium" as const, 
+      sentAt: a.sentAt,
+    }));
+
+    res.json(mapped);
+  } catch (error) {
+    console.error("Failed to load announcements for user", error);
+    res.status(500).json({ error: "Failed to load announcements." });
+  }
+}
+
 export async function listAnnouncements(req: Request, res: Response) {
   const search =
     typeof req.query.search === "string" ? req.query.search.trim() || undefined : undefined;
