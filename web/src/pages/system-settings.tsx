@@ -1,43 +1,46 @@
 import { useEffect, useState } from "react";
 import { GeneralSettingsForm } from "@/components/system-settings/general-settings-form";
-import { NotificationPreferencesSection } from "@/components/system-settings/notification-preferences";
-import { SecuritySection } from "@/components/system-settings/security-section";
-import { DangerZone } from "@/components/system-settings/danger-zone";
 import { MaintenanceMode } from "@/components/system-settings/maintenance-mode";
 import { AccessControl } from "@/components/system-settings/access-control";
+import { KioskOperations } from "@/components/system-settings/kiosk-operations";
+import { MobileAppSettings } from "@/components/system-settings/mobile-app-settings";
 import {
   getSystemSettings,
   updateGeneralSettings,
-  updateNotificationPreferences,
   updateMaintenanceSettings,
   updateAccessSettings,
+  updateKioskSettings,
+  updateMobileSettings,
 } from "@/lib/system-settings-api";
 import type {
   GeneralSettings,
-  NotificationPreferences,
   MaintenanceSettings,
   AccessSettings,
+  KioskSettings,
+  MobileSettings,
 } from "@/types/system-settings";
 
 export default function SystemSettingsPage() {
   const [general, setGeneral] = useState<GeneralSettings | null>(null);
-  const [notifications, setNotifications] = useState<NotificationPreferences | null>(null);
   const [maintenance, setMaintenance] = useState<MaintenanceSettings | null>(null);
   const [access, setAccess] = useState<AccessSettings | null>(null);
+  const [kiosk, setKiosk] = useState<KioskSettings | null>(null);
+  const [mobile, setMobile] = useState<MobileSettings | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     getSystemSettings()
       .then((data) => {
         setGeneral(data.general);
-        setNotifications(data.notifications);
         setMaintenance(data.maintenance);
         setAccess(data.access);
+        setKiosk(data.kiosk);
+        setMobile(data.mobile);
       })
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading || !general || !notifications || !maintenance || !access) {
+  if (loading || !general || !maintenance || !access || !kiosk || !mobile) {
     return <div className="p-6 text-sm text-muted-foreground">Loading settings...</div>;
   }
 
@@ -46,7 +49,7 @@ export default function SystemSettingsPage() {
       <div>
         <h1 className="text-xl font-semibold text-foreground">System settings</h1>
         <p className="text-sm text-muted-foreground">
-          Manage organization, notification, and security settings.
+          Controls for the mobile app and kiosk network.
         </p>
       </div>
 
@@ -54,12 +57,6 @@ export default function SystemSettingsPage() {
         initial={general}
         onSave={async (values) => {
           await updateGeneralSettings(values);
-        }}
-      />
-      <NotificationPreferencesSection
-        initial={notifications}
-        onSave={async (values) => {
-          await updateNotificationPreferences(values);
         }}
       />
       <MaintenanceMode
@@ -74,8 +71,18 @@ export default function SystemSettingsPage() {
           await updateAccessSettings(values);
         }}
       />
-      <SecuritySection role="admin" />
-      <DangerZone />
+      <KioskOperations
+        initial={kiosk}
+        onSave={async (values) => {
+          await updateKioskSettings(values);
+        }}
+      />
+      <MobileAppSettings
+        initial={mobile}
+        onSave={async (values) => {
+          await updateMobileSettings(values);
+        }}
+      />
     </div>
   );
 }

@@ -5,17 +5,6 @@ export interface GeneralSettings {
   timezone: string;
 }
 
-export interface NotificationPreferences {
-  emailAlerts: boolean;
-  pushNotifications: boolean;
-  lowInventoryAlerts: boolean;
-  weeklyDigest: boolean;
-}
-
-export interface SecuritySessionInfo {
-  role: "user" | "moderator" | "admin";
-}
-
 export interface MaintenanceSettings {
   maintenanceMode: boolean;
   maintenanceMessage: string;
@@ -24,14 +13,25 @@ export interface MaintenanceSettings {
 export interface AccessSettings {
   allowPublicRegistration: boolean;
   requireEmailVerification: boolean;
-  defaultUserRole: string;
-  sessionIdleTimeoutMinutes: number;
-  adminIpWhitelist: string[];
+  defaultUserRole: "user" | "moderator" | "admin";
+}
+
+export interface KioskSettings {
+  kioskDefaultOpenTime: string;
+  kioskDefaultCloseTime: string;
+  kioskOfflineThresholdMinutes: number;
+  defaultAnnouncementSlideDurationSeconds: number;
+}
+
+export interface MobileSettings {
+  minMobileAppVersion: string;
+  lowInventoryThreshold: number;
 }
 
 export interface SystemSettingsResponse {
   general: GeneralSettings;
-  notifications: NotificationPreferences;
   maintenance: MaintenanceSettings;
   access: AccessSettings;
+  kiosk: KioskSettings;
+  mobile: MobileSettings;
 }

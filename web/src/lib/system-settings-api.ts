@@ -1,8 +1,9 @@
 import type {
   GeneralSettings,
-  NotificationPreferences,
   MaintenanceSettings,
   AccessSettings,
+  KioskSettings,
+  MobileSettings,
   SystemSettingsResponse,
 } from "@/types/system-settings";
 
@@ -36,13 +37,6 @@ export function updateGeneralSettings(values: GeneralSettings) {
   });
 }
 
-export function updateNotificationPreferences(values: NotificationPreferences) {
-  return request<NotificationPreferences>("/notifications", {
-    method: "PUT",
-    body: JSON.stringify(values),
-  });
-}
-
 export function updateMaintenanceSettings(values: MaintenanceSettings) {
   return request<MaintenanceSettings>("/maintenance", {
     method: "PUT",
@@ -57,10 +51,16 @@ export function updateAccessSettings(values: AccessSettings) {
   });
 }
 
-export function revokeAllOtherSessions() {
-  return request<void>("/security/revoke-sessions", { method: "POST" });
+export function updateKioskSettings(values: KioskSettings) {
+  return request<KioskSettings>("/kiosk", {
+    method: "PUT",
+    body: JSON.stringify(values),
+  });
 }
 
-export function resetDemoData() {
-  return request<void>("/danger-zone/reset-demo-data", { method: "POST" });
+export function updateMobileSettings(values: MobileSettings) {
+  return request<MobileSettings>("/mobile", {
+    method: "PUT",
+    body: JSON.stringify(values),
+  });
 }

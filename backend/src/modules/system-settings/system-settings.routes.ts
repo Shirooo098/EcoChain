@@ -6,7 +6,6 @@ import { z } from "zod";
 import { db } from "../../lib/db";
 import { systemSettings } from "../../lib/schema";
 import { requireAuth, requireAdmin } from "../../middleware/auth.middleware";
-import { auth } from "../../lib/auth";
 
 const SETTINGS_ROW_ID = 1;
 
@@ -17,24 +16,29 @@ const generalSettingsSchema = z.object({
   timezone: z.string().min(1),
 });
 
-const notificationPreferencesSchema = z.object({
-  emailAlerts: z.boolean(),
-  pushNotifications: z.boolean(),
-  lowInventoryAlerts: z.boolean(),
-  weeklyDigest: z.boolean(),
-});
-
 const maintenanceSettingsSchema = z.object({
   maintenanceMode: z.boolean(),
   maintenanceMessage: z.string().min(1),
 });
 
+// Trimmed to registration/signup fields only — session timeout and IP
+// whitelist are admin-panel-only concerns and are no longer editable here.
 const accessSettingsSchema = z.object({
   allowPublicRegistration: z.boolean(),
   requireEmailVerification: z.boolean(),
   defaultUserRole: z.enum(["user", "moderator", "admin"]),
-  sessionIdleTimeoutMinutes: z.coerce.number().int().positive(),
-  adminIpWhitelist: z.array(z.string()),
+});
+
+const kioskSettingsSchema = z.object({
+  kioskDefaultOpenTime: z.string().regex(/^\d{2}:\d{2}$/, "Use HH:MM format"),
+  kioskDefaultCloseTime: z.string().regex(/^\d{2}:\d{2}$/, "Use HH:MM format"),
+  kioskOfflineThresholdMinutes: z.coerce.number().int().positive(),
+  defaultAnnouncementSlideDurationSeconds: z.coerce.number().int().positive(),
+});
+
+const mobileSettingsSchema = z.object({
+  minMobileAppVersion: z.string(), // empty string = no enforcement
+  lowInventoryThreshold: z.coerce.number().int().min(0),
 });
 
 function toGeneral(row: typeof systemSettings.$inferSelect) {
@@ -43,15 +47,6 @@ function toGeneral(row: typeof systemSettings.$inferSelect) {
     contactEmail: row.contactEmail,
     pointsToPesoRate: row.pointsToPesoRate,
     timezone: row.timezone,
-  };
-}
-
-function toNotifications(row: typeof systemSettings.$inferSelect) {
-  return {
-    emailAlerts: row.emailAlerts,
-    pushNotifications: row.pushNotifications,
-    lowInventoryAlerts: row.lowInventoryAlerts,
-    weeklyDigest: row.weeklyDigest,
   };
 }
 
@@ -67,8 +62,22 @@ function toAccess(row: typeof systemSettings.$inferSelect) {
     allowPublicRegistration: row.allowPublicRegistration,
     requireEmailVerification: row.requireEmailVerification,
     defaultUserRole: row.defaultUserRole,
-    sessionIdleTimeoutMinutes: row.sessionIdleTimeoutMinutes,
-    adminIpWhitelist: row.adminIpWhitelist,
+  };
+}
+
+function toKiosk(row: typeof systemSettings.$inferSelect) {
+  return {
+    kioskDefaultOpenTime: row.kioskDefaultOpenTime,
+    kioskDefaultCloseTime: row.kioskDefaultCloseTime,
+    kioskOfflineThresholdMinutes: row.kioskOfflineThresholdMinutes,
+    defaultAnnouncementSlideDurationSeconds: row.defaultAnnouncementSlideDurationSeconds,
+  };
+}
+
+function toMobile(row: typeof systemSettings.$inferSelect) {
+  return {
+    minMobileAppVersion: row.minMobileAppVersion,
+    lowInventoryThreshold: row.lowInventoryThreshold,
   };
 }
 
@@ -89,18 +98,6 @@ async function getOrCreateSettingsRow() {
   return created;
 }
 
-function toWebHeaders(req: Request): Headers {
-  const headers = new Headers();
-  for (const [key, value] of Object.entries(req.headers)) {
-    if (Array.isArray(value)) {
-      value.forEach((v) => headers.append(key, v));
-    } else if (value) {
-      headers.append(key, value);
-    }
-  }
-  return headers;
-}
-
 export const systemSettingsRouter = Router();
 
 systemSettingsRouter.use(requireAuth, requireAdmin);
@@ -109,9 +106,10 @@ systemSettingsRouter.get("/", async (_req: Request, res: Response) => {
   const row = await getOrCreateSettingsRow();
   res.json({
     general: toGeneral(row),
-    notifications: toNotifications(row),
     maintenance: toMaintenance(row),
     access: toAccess(row),
+    kiosk: toKiosk(row),
+    mobile: toMobile(row),
   });
 });
 
@@ -130,23 +128,6 @@ systemSettingsRouter.put("/general", async (req: Request, res: Response) => {
     .returning();
 
   res.json(toGeneral(updated));
-});
-
-systemSettingsRouter.put("/notifications", async (req: Request, res: Response) => {
-  const parsed = notificationPreferencesSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ message: "Invalid notification preferences", issues: parsed.error.issues });
-  }
-
-  await getOrCreateSettingsRow();
-
-  const [updated] = await db
-    .update(systemSettings)
-    .set({ ...parsed.data, updatedAt: new Date() })
-    .where(eq(systemSettings.id, SETTINGS_ROW_ID))
-    .returning();
-
-  res.json(toNotifications(updated));
 });
 
 systemSettingsRouter.put("/maintenance", async (req: Request, res: Response) => {
@@ -183,29 +164,36 @@ systemSettingsRouter.put("/access", async (req: Request, res: Response) => {
   res.json(toAccess(updated));
 });
 
-systemSettingsRouter.post("/security/revoke-sessions", async (req: Request, res: Response) => {
-  try {
-    await auth.api.revokeOtherSessions({ headers: toWebHeaders(req) });
-    res.status(204).send();
-  } catch (err) {
-    console.error("Failed to revoke sessions", err);
-    res.status(500).json({ message: "Failed to revoke sessions" });
+systemSettingsRouter.put("/kiosk", async (req: Request, res: Response) => {
+  const parsed = kioskSettingsSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ message: "Invalid kiosk settings", issues: parsed.error.issues });
   }
+
+  await getOrCreateSettingsRow();
+
+  const [updated] = await db
+    .update(systemSettings)
+    .set({ ...parsed.data, updatedAt: new Date() })
+    .where(eq(systemSettings.id, SETTINGS_ROW_ID))
+    .returning();
+
+  res.json(toKiosk(updated));
 });
 
-systemSettingsRouter.post("/danger-zone/reset-demo-data", async (_req: Request, res: Response) => {
-  try {
-    await resetDemoData();
-    res.status(204).send();
-  } catch (err) {
-    console.error("Failed to reset demo data", err);
-    res.status(500).json({ message: "Failed to reset demo data" });
+systemSettingsRouter.put("/mobile", async (req: Request, res: Response) => {
+  const parsed = mobileSettingsSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ message: "Invalid mobile settings", issues: parsed.error.issues });
   }
-});
 
-// TODO: wire in your actual rewards/announcements/leaderboard tables and seed values.
-async function resetDemoData() {
-  await db.transaction(async (tx) => {
-    void tx;
-  });
-}
+  await getOrCreateSettingsRow();
+
+  const [updated] = await db
+    .update(systemSettings)
+    .set({ ...parsed.data, updatedAt: new Date() })
+    .where(eq(systemSettings.id, SETTINGS_ROW_ID))
+    .returning();
+
+  res.json(toMobile(updated));
+});

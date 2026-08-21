@@ -288,44 +288,39 @@ export const systemSettings = pgTable("system_settings", {
   contactEmail: text("contact_email").notNull().default(""),
   pointsToPesoRate: integer("points_to_peso_rate").notNull().default(1),
   timezone: text("timezone").notNull().default("Asia/Manila"),
+
+  // Legacy admin-panel-only fields — no longer exposed on the revised System
+  // Settings page, kept in place so any other code still reading them
+  // (e.g. an IP whitelist middleware) keeps working unchanged.
   emailAlerts: boolean("email_alerts").notNull().default(true),
   pushNotifications: boolean("push_notifications").notNull().default(true),
-  lowInventoryAlerts: boolean("low_inventory_alerts")
-    .notNull()
-    .default(true),
+  lowInventoryAlerts: boolean("low_inventory_alerts").notNull().default(true),
   weeklyDigest: boolean("weekly_digest").notNull().default(false),
+  sessionIdleTimeoutMinutes: integer("session_idle_timeout_minutes").notNull().default(60),
+  adminIpWhitelist: text("admin_ip_whitelist").array().notNull().default([]),
 
   // Maintenance mode
-  maintenanceMode: boolean("maintenance_mode")
-    .notNull()
-    .default(false),
+  maintenanceMode: boolean("maintenance_mode").notNull().default(false),
   maintenanceMessage: text("maintenance_message")
     .notNull()
-    .default(
-      "We're performing scheduled maintenance. Please check back soon.",
-    ),
+    .default("We're performing scheduled maintenance. Please check back soon."),
 
-  // Registration & access
-  allowPublicRegistration: boolean("allow_public_registration")
-    .notNull()
-    .default(true),
-  requireEmailVerification: boolean("require_email_verification")
-    .notNull()
-    .default(false),
-  defaultUserRole: text("default_user_role")
-    .notNull()
-    .default("user"),
+  // Registration & access (mobile app signups)
+  allowPublicRegistration: boolean("allow_public_registration").notNull().default(true),
+  requireEmailVerification: boolean("require_email_verification").notNull().default(false),
+  defaultUserRole: text("default_user_role").notNull().default("user"),
 
-  // Session control
-  sessionIdleTimeoutMinutes: integer("session_idle_timeout_minutes")
+  // Kiosk operations
+  kioskDefaultOpenTime: text("kiosk_default_open_time").notNull().default("08:00"),
+  kioskDefaultCloseTime: text("kiosk_default_close_time").notNull().default("17:00"),
+  kioskOfflineThresholdMinutes: integer("kiosk_offline_threshold_minutes").notNull().default(15),
+  defaultAnnouncementSlideDurationSeconds: integer("default_announcement_slide_duration_seconds")
     .notNull()
-    .default(60),
+    .default(10),
 
-  // IP whitelist (admin panel access only, empty array = unrestricted)
-  adminIpWhitelist: text("admin_ip_whitelist")
-    .array()
-    .notNull()
-    .default([]),
+  // Mobile app
+  minMobileAppVersion: text("min_mobile_app_version").notNull().default(""),
+  lowInventoryThreshold: integer("low_inventory_threshold").notNull().default(5),
 
   updatedAt: timestamp("updated_at")
     .defaultNow()

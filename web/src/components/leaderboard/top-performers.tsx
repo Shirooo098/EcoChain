@@ -44,6 +44,11 @@ function PodiumCard({
   tone: "gold" | "silver" | "bronze";
   highlighted?: boolean;
 }) {
+  // Gold/bronze cards always sit on a light background regardless of the
+  // app's theme, so their text uses fixed dark colors instead of the
+  // theme-aware foreground tokens (which turn white in dark mode and
+  // become invisible on these light cards). Silver keeps the theme tokens
+  // since its background (bg-muted) already adapts with the theme.
   const cardTone = {
     gold: "bg-amber-50 border-amber-300",
     silver: "bg-muted/60 border-border",
@@ -56,6 +61,30 @@ function PodiumCard({
     bronze: "bg-orange-300 text-orange-950",
   }[tone];
 
+  const nameTextTone = {
+    gold: "text-amber-950",
+    silver: "text-foreground",
+    bronze: "text-orange-950",
+  }[tone];
+
+  const subTextTone = {
+    gold: "text-amber-800/80",
+    silver: "text-muted-foreground",
+    bronze: "text-orange-800/80",
+  }[tone];
+
+  const pointsTextTone = {
+    gold: "text-amber-950",
+    silver: "text-foreground",
+    bronze: "text-orange-950",
+  }[tone];
+
+  const avatarTone = {
+    gold: "bg-amber-200/70",
+    silver: "bg-muted",
+    bronze: "bg-orange-200/70",
+  }[tone];
+
   return (
     <div
       className={`flex flex-col items-center gap-2 rounded-xl border p-4 text-center ${cardTone} ${
@@ -65,13 +94,13 @@ function PodiumCard({
       <span className={`flex size-8 items-center justify-center rounded-full ${iconTone}`}>
         <Icon className="size-4" />
       </span>
-      <div className="size-14 rounded-full bg-muted" />
+      <div className={`size-14 rounded-full ${avatarTone}`} />
       <div>
-        <p className="text-sm font-semibold text-foreground">{entry.name}</p>
-        <p className="text-xs text-muted-foreground">{entry.barangay}</p>
+        <p className={`text-sm font-semibold ${nameTextTone}`}>{entry.name}</p>
+        <p className={`text-xs ${subTextTone}`}>{entry.barangay}</p>
       </div>
-      <p className="text-lg font-bold text-foreground">{entry.points.toLocaleString()}</p>
-      <p className="text-xs text-muted-foreground">points</p>
+      <p className={`text-lg font-bold ${pointsTextTone}`}>{entry.points.toLocaleString()}</p>
+      <p className={`text-xs ${subTextTone}`}>points</p>
     </div>
   );
 }
