@@ -14,7 +14,7 @@ interface BackendReward {
 }
 
 // Fallback emoji per category when a reward has no uploaded image yet.
-const CATEGORY_ICONS: Record<string, string> = {
+export const CATEGORY_ICONS: Record<string, string> = {
   Food: "🍚",
   Transport: "🚌",
   Bills: "🧾",

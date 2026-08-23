@@ -1,10 +1,7 @@
 import { Router } from "express";
 import { requireAuth } from "../../middleware/auth.middleware";
-import { getAnnouncements } from "./announcement.controller";
+import { listMyAnnouncements } from "./announcement.controller";
 
-export const announcementRouter = Router();
+export const announcementsRouter = Router();
 
-announcementRouter.use(requireAuth);
-
-announcementRouter.get("/announcements", getAnnouncements);
-// TODO: Implement other CRUD routes (POST, PATCH, DELETE)
+announcementsRouter.get("/mine", requireAuth, listMyAnnouncements);

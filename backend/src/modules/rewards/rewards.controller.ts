@@ -20,7 +20,7 @@ function uploadRewardImage(buffer: Buffer, rewardId: string): Promise<string> {
   });
 }
 
-function computeStockStatus(quantity: number): "In Stock" | "Limited Stock" | "Out of Stock" {
+export function computeStockStatus(quantity: number): "In Stock" | "Limited Stock" | "Out of Stock" {
   if (quantity <= 0) return "Out of Stock";
   if (quantity < 5) return "Limited Stock";
   return "In Stock";
@@ -89,6 +89,15 @@ export const updateReward = async (req: Request, res: Response) => {
 
     if (req.body.title !== undefined) updates.title = req.body.title.trim();
     if (req.body.category !== undefined) updates.category = req.body.category.trim();
+    if (req.body.title !== undefined) updates.title = req.body.title.trim();
+if (req.body.category !== undefined) updates.category = req.body.category.trim();
+if (req.body.points !== undefined) {
+  const points = Number(req.body.points);
+  if (!Number.isFinite(points) || points <= 0)
+    return res.status(400).json({ error: "Points must be a positive number." });
+  updates.points = points;
+}
+if (req.body.description !== undefined) updates.description = req.body.description.trim();
     if (req.body.description !== undefined) updates.description = req.body.description.trim();
     if (req.body.status !== undefined) updates.status = req.body.status === "Active" ? "Active" : "Draft";
     if (req.body.quantity !== undefined) {

@@ -7,7 +7,8 @@ import {
   executeGovernanceAction,
   getUsers,
   updateBanStatus,
-  removeUser
+  removeUser,
+  getPointsDistributed,
 } from "./admin.controller";
 
 export const adminRouter = Router();
@@ -21,3 +22,4 @@ adminRouter.post("/admin/users/:userId/governance-action", requireAdmin, execute
 adminRouter.get("/users", requireAdmin, getUsers);
 adminRouter.patch("/admin/users/:userId/ban", requireAdmin, updateBanStatus);
 adminRouter.delete("/admin/users/:userId", requireAdmin, removeUser);
+adminRouter.get("/admin/points-distributed", requireAdmin, getPointsDistributed);

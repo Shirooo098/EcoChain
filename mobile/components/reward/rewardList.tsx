@@ -8,49 +8,21 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
-import RedeemModal, { generateClaimCode } from "./redeemModal";
+import RedeemModal from "./redeemModal";
 import { RedeemReward, RedemptionResult } from "../../types/rewards";
 import { usePointsBalance } from "../../hooks/usePointsBalance";
 import { fetchAvailableRewards } from "../../lib/rewards";
+import { redeemItems } from "../../lib/redemptions";
+
+
 
 export interface RewardListProps {
   onAddHistoryItem: (item: RedemptionResult) => void;
   onAddToCart: (reward: RedeemReward) => void;
 }
 
-// Placeholder "API call" for the redemption ITSELF — swap this for a real
-// POST /redemptions request once that endpoint exists on the backend.
-// Fetching the catalog below is already wired to the real database.
-function redeemRewardApi(reward: RedeemReward): Promise<RedemptionResult> {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const id = `RED-${Math.floor(10000 + Math.random() * 90000)}`;
-      const claimCode = generateClaimCode();
-      const now = new Date();
-      const expires = new Date(now);
-      expires.setDate(expires.getDate() + 3);
-
-      resolve({
-        id,
-        claimCode,
-        qrValue: claimCode,
-        status: "pending_pickup",
-        redeemedAt: now.toISOString(),
-        expiresAt: expires.toISOString(),
-        pickupLocation: "CEMO Facility Redemption Counter",
-        reward: {
-          id: reward.id,
-          title: reward.title,
-          points: reward.points,
-          icon: reward.icon,
-        },
-      });
-    }, 1500);
-  });
-}
-
 export default function RewardList({ onAddHistoryItem, onAddToCart }: RewardListProps) {
-  const { balance, spend } = usePointsBalance();
+  const { balance, refresh: refreshBalance } = usePointsBalance();
   const [selectedReward, setSelectedReward] = useState<RedeemReward | null>(null);
 
   const [rewards, setRewards] = useState<RedeemReward[]>([]);
@@ -80,8 +52,8 @@ export default function RewardList({ onAddHistoryItem, onAddToCart }: RewardList
   };
 
   const handleConfirm = async (reward: RedeemReward): Promise<RedemptionResult> => {
-    const response = await redeemRewardApi(reward);
-    spend(reward.points);
+    const response = await redeemItems([{ rewardId: reward.id, quantity: 1 }]);
+    await refreshBalance();
     onAddHistoryItem(response);
     return response;
   };
@@ -240,9 +212,9 @@ const styles = StyleSheet.create({
 
   card: {
     width: "48%",
-    height: verticalScale(190),
+    height: verticalScale(170),
     backgroundColor: "#FFFFFF",
-    borderRadius: moderateScale(22),
+    borderRadius: moderateScale(12),
     paddingHorizontal: scale(16),
     paddingVertical: verticalScale(18),
     marginBottom: verticalScale(16),
@@ -263,7 +235,7 @@ const styles = StyleSheet.create({
     width: moderateScale(82),
     height: moderateScale(82),
     backgroundColor: "#F5F5F3",
-    borderRadius: moderateScale(16),
+    borderRadius: moderateScale(12),
     justifyContent: "center",
     alignItems: "center",
     alignSelf: "center",

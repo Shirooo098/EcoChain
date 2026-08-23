@@ -12,6 +12,29 @@ import { authRouter } from "./modules/auth/auth.routes";
 import { protectedRouter } from "./modules/protected";
 import { avatarRouter } from "./modules/avatar/avatar.routes";
 import { rewardsRouter } from "./modules/rewards/rewards.routes";
+
+
+import { cartRouter } from "./modules/cart/cart.routes";
+import { redemptionsRouter } from "./modules/redemption/redemptions.routes";
+import { pointsRouter } from "./modules/points/points.routes";
+
+import { adminRedemptionsRouter } from "./modules/redemption/admin-redemptions.routes";
+
+import { kiosksRouter } from "./modules/kiosks/kiosks.routes";
+
+import { leaderboardRouter } from "./modules/leaderboard/leaderboard.routes";
+
+import { aboutRouter } from "./modules/about/about.route";
+
+import { privacySettingsRouter } from "./modules/privacy-settings/privacySettings.route";
+
+import { feedbackRouter } from "./modules/feedback/feedback.routes";
+
+import { announcementsRouter } from "./modules/announcements/announcement.routes";
+
+  import { securityRouter } from "./modules/security/security.route";
+
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -43,10 +66,29 @@ app.use("/api/auth", authRouter);
 
 // Protected Domain API Routes (/api/v1/*) gated by Auth & verified SMS OTP
 app.use("/api/v1/rewards", rewardsRouter);
+app.use("/api/v1/cart", cartRouter);
+app.use("/api/v1/redemptions", redemptionsRouter);
+app.use("/api/v1/points", pointsRouter);
 app.use("/api/v1", protectedRouter);
+
+app.use("/api/v1/admin/redemptions", adminRedemptionsRouter);
 
 // Avatar Routes
 app.use("/api", avatarRouter);
+
+app.use("/api/v1/kiosks", kiosksRouter);
+
+app.use("/api/v1/leaderboard", leaderboardRouter);
+
+app.use("/api/v1/about", aboutRouter);
+
+app.use("/api/v1/privacy-settings", privacySettingsRouter);
+
+app.use("/api/v1/feedback", feedbackRouter);
+
+app.use("/api/v1/announcements", announcementsRouter);
+
+ app.use("/api/v1/security", securityRouter);
 
 // Base Health Check Endpoint
 app.get("/health", (req: Request, res: Response) => {

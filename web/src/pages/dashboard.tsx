@@ -20,15 +20,7 @@ import {
   Megaphone,
 } from "lucide-react";
 
-// TODO: replace mock data with live API data once endpoints are available
-const statsData = {
-  totalUsers: "12,458",
-  activeKiosks: "24/27",
-  todaysDeposits: "842",
-  totalCollected: "45.8t",
-  rewardsDistributed: "1250k pts",
-};
-
+// TODO: replace remaining mock data with live API data once endpoints are available
 const collectionTrendsData = [
   { month: "Jan", paperCardboard: 600, plastic: 300 },
   { month: "Feb", paperCardboard: 620, plastic: 250 },
@@ -111,14 +103,23 @@ const otherModules = [
 export const DashboardPage: React.FC = () => {
   const [users, setUsers] = useState<UserEntry[]>([]);
   const [auditEntries, setAuditEntries] = useState<AuditLogEntry[]>([]);
+  const [kiosks, setKiosks] = useState<{ id: string }[]>([]);
+  const [pointsDistributed, setPointsDistributed] = useState(0);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [summaryError, setSummaryError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([api.getUsers(), api.getAuditLog()])
-      .then(([usersRes, auditRes]) => {
+    Promise.all([
+      api.getUsers(),
+      api.getAuditLog(),
+      api.getKiosks(),
+      api.getPointsDistributed(),
+    ])
+      .then(([usersRes, auditRes, kiosksRes, pointsRes]) => {
         setUsers(usersRes.users);
         setAuditEntries(auditRes.entries);
+        setKiosks(kiosksRes);
+        setPointsDistributed(pointsRes.totalPointsDistributed);
       })
       .catch((err) =>
         setSummaryError(err instanceof Error ? err.message : "Failed to load dashboard summaries")
@@ -149,7 +150,13 @@ export const DashboardPage: React.FC = () => {
           </p>
         </div>
 
-        <StatsOverview data={statsData} />
+        <StatsOverview
+          data={{
+            totalUsers: users.length.toLocaleString(),
+            activeKiosks: `${kiosks.length}`,
+            pointsDistributed: pointsDistributed.toLocaleString(),
+          }}
+        />
 
         <div className="grid gap-6 lg:grid-cols-3">
           <CollectionTrendsChart data={collectionTrendsData} />

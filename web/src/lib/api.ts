@@ -42,4 +42,10 @@ export const api = {
 
   getAuditLog: () =>
     apiFetch<{ success: boolean; entries: import("@/types/audit").AuditLogEntry[] }>("/audit-log"),
+
+  getKiosks: () =>
+  apiFetch<{ id: string; name: string; address: string; latitude: number | null; longitude: number | null }[]>("/kiosks"),
+
+  getPointsDistributed: () =>
+  apiFetch<{ success: boolean; totalPointsDistributed: number }>("/admin/points-distributed"),
 }

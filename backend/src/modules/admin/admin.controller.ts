@@ -1,8 +1,9 @@
 import { Request, Response } from "express";
 import { desc } from "drizzle-orm";
 import { db } from "../../lib/db";
-import { auditLog, user as userTable } from "../../lib/schema";
+import { auditLog, user, user as userTable } from "../../lib/schema";
 import { auth } from "../../lib/auth";
+import { sql } from "drizzle-orm";
 
 export const logAudit = async (req: Request, res: Response) => {
   const { actionType, action, target } = req.body;
@@ -178,5 +179,21 @@ export const removeUser = async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error("Error removing user:", error);
     res.status(500).json({ error: "Failed to remove user", details: error.message });
+  }
+};
+
+export const getPointsDistributed = async (req: Request, res: Response) => {
+  try {
+    const result = await db
+      .select({ total: sql<number>`COALESCE(SUM(${user.pointsBalance}), 0)` })
+      .from(user);
+
+    res.json({
+      success: true,
+      totalPointsDistributed: Number(result[0]?.total ?? 0),
+    });
+  } catch (error: any) {
+    console.error("Failed to compute points distributed:", error);
+    res.status(500).json({ error: "Failed to compute points distributed", details: error.message });
   }
 };
