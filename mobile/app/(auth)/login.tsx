@@ -15,22 +15,33 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useAuth } from "@/hooks/use-auth";
+import { useAuthTransition } from "@/context/auth-transition-context";
 import { loginSchema, type LoginFormData } from "@/utils/validation";
 
 const COLORS = {
-  primary: "#6EA4D7",
-  primaryDark: "#4C82B4",
-  text: "#111827",
-  textMuted: "#4B5563",
-  border: "#D1D5DB",
-  bg: "#F9FAFB",
-  card: "#FFFFFF",
-  danger: "#DC2626",
-  dangerBg: "#FEF2F2",
-  dangerBorder: "#FECACA",
+  bg: "#FFFFFF",
+  card: "#F7F8F6",
+  headline: "#1C2B22",
+  accentGreen: "#4B7A57",
+  label: "#37423B",
+  text: "#1C2B22",
+  placeholder: "#A39F94",
+  muted: "#9A9A93",
+  border: "#E3DFD3",
+  btnBg: "#6EA4D7",
   white: "#FFFFFF",
+  danger: "#B3423A",
+  dangerBg: "#F6E7E4",
+  dangerBorder: "#E7C9C3",
 } as const;
+
+const HEADLINE_FONT = Platform.select({
+  ios: "Georgia",
+  android: "serif",
+  default: "Georgia",
+});
 
 const BASE_WIDTH = 375;
 
@@ -61,6 +72,7 @@ const isRoleAccessError = (error?: any, message?: string): boolean => {
 export default function Login() {
   const router = useRouter();
   const { signIn, refetchSession, signOut } = useAuth();
+  const { goBackToWelcome } = useAuthTransition();
   const [globalError, setGlobalError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const { s, fs, isTablet } = useScale();
@@ -131,10 +143,35 @@ export default function Login() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.formWrapper}>
+            <View style={styles.topBar}>
+              <TouchableOpacity
+  style={styles.backBtn}
+  onPress={() => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      goBackToWelcome();
+    }
+  }}
+  activeOpacity={0.7}
+  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+>
+  <Ionicons name="arrow-back" size={fs(18)} color={COLORS.text} />
+</TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => router.push("/(auth)/sign-up" as any)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.topCreateAccount}>Create account</Text>
+              </TouchableOpacity>
+            </View>
+
             <View style={styles.header}>
-              <View style={styles.brandBar} />
-              <Text style={styles.brandTitle}>EcoChain</Text>
-              <Text style={styles.brandSubtitle}>Smart Recycling System</Text>
+              <Text style={styles.eyebrow}>Welcome back</Text>
+              <Text style={styles.headline}>
+                Pick up where{"\n"}you left off.
+              </Text>
             </View>
 
             {globalError ? (
@@ -151,8 +188,8 @@ export default function Login() {
                 render={({ field: { onChange, onBlur, value } }) => (
                   <TextInput
                     style={styles.input}
-                    placeholder="Enter your email"
-                    placeholderTextColor={COLORS.textMuted}
+                    placeholder="e.g. juan@email.com"
+                    placeholderTextColor={COLORS.placeholder}
                     keyboardType="email-address"
                     autoCapitalize="none"
                     autoCorrect={false}
@@ -175,7 +212,7 @@ export default function Login() {
                     <TextInput
                       style={[styles.input, styles.passwordInput]}
                       placeholder="Enter your password"
-                      placeholderTextColor={COLORS.textMuted}
+                      placeholderTextColor={COLORS.placeholder}
                       secureTextEntry={!showPassword}
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -187,15 +224,26 @@ export default function Login() {
                   )}
                 />
                 <TouchableOpacity
-                  style={styles.showHideBtn}
+                  style={styles.eyeBtn}
                   onPress={() => setShowPassword((v) => !v)}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <Text style={styles.showHideText}>{showPassword ? "Hide" : "Show"}</Text>
+                  <Ionicons
+                    name={showPassword ? "eye-off-outline" : "eye-outline"}
+                    size={fs(19)}
+                    color={COLORS.muted}
+                  />
                 </TouchableOpacity>
               </View>
               {errors.password && <Text style={styles.fieldError}>{errors.password.message}</Text>}
             </View>
+
+            <TouchableOpacity
+              onPress={() => router.push("/(auth)/forgot-password" as any)}
+              style={styles.forgotRow}
+            >
+              <Text style={styles.forgotText}>Forgot password?</Text>
+            </TouchableOpacity>
 
             <TouchableOpacity
               style={[styles.signInBtn, isSubmitting && styles.signInBtnDisabled]}
@@ -210,13 +258,10 @@ export default function Login() {
               )}
             </TouchableOpacity>
 
-            <View style={styles.linksRow}>
-              <TouchableOpacity onPress={() => router.push("/(auth)/forgot-password" as any)}>
-                <Text style={styles.linkPrimary}>Forgot password?</Text>
-              </TouchableOpacity>
-
+            <View style={styles.footerRow}>
+              <Text style={styles.footerText}>New to EcoChain? </Text>
               <TouchableOpacity onPress={() => router.push("/(auth)/sign-up" as any)}>
-                <Text style={styles.linkAccent}>Create account</Text>
+                <Text style={styles.footerLink}>Create an account</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -234,35 +279,52 @@ function createStyles(s: (n: number) => number, fs: (n: number) => number, isTab
     },
     scrollContent: {
       flexGrow: 1,
-      justifyContent: "center",
       paddingHorizontal: s(24),
-      paddingVertical: s(32),
+      paddingTop: s(8),
+      paddingBottom: s(32),
     },
     formWrapper: {
       width: "100%",
       maxWidth: isTablet ? 480 : undefined,
       alignSelf: "center",
+      flex: 1,
+    },
+    topBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: s(28),
+    },
+    backBtn: {
+      width: s(40),
+      height: s(40),
+      borderRadius: s(20),
+      backgroundColor: COLORS.bg,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    topCreateAccount: {
+      fontSize: fs(15),
+      fontWeight: "600",
+      color: COLORS.text,
     },
     header: {
-      alignItems: "center",
-      marginBottom: s(32),
+      marginBottom: s(28),
     },
-    brandBar: {
-      backgroundColor: COLORS.primary,
-      height: s(12),
-      width: s(64),
-      borderRadius: s(6),
-      marginBottom: s(12),
-    },
-    brandTitle: {
-      fontSize: fs(34),
+    eyebrow: {
+      fontSize: fs(13.5),
       fontWeight: "700",
-      color: COLORS.primary,
-      marginBottom: s(4),
+      color: COLORS.accentGreen,
+      marginBottom: s(8),
     },
-    brandSubtitle: {
-      fontSize: fs(15),
-      color: COLORS.textMuted,
+    headline: {
+      fontFamily: HEADLINE_FONT,
+      fontSize: fs(34),
+      lineHeight: fs(40),
+      fontWeight: "700",
+      color: COLORS.headline,
     },
     errorBanner: {
       backgroundColor: COLORS.dangerBg,
@@ -270,7 +332,7 @@ function createStyles(s: (n: number) => number, fs: (n: number) => number, isTab
       borderColor: COLORS.dangerBorder,
       borderRadius: s(12),
       padding: s(16),
-      marginBottom: s(24),
+      marginBottom: s(20),
     },
     errorText: {
       color: COLORS.danger,
@@ -283,18 +345,17 @@ function createStyles(s: (n: number) => number, fs: (n: number) => number, isTab
     },
     label: {
       fontSize: fs(13.5),
-      fontWeight: "500",
-      color: COLORS.textMuted,
+      fontWeight: "600",
+      color: COLORS.label,
       marginBottom: s(8),
     },
     input: {
       backgroundColor: COLORS.card,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      borderRadius: s(12),
+      borderWidth: 0,
+      borderRadius: s(14),
       paddingHorizontal: s(16),
-      paddingVertical: s(14),
-      fontSize: fs(16),
+      paddingVertical: s(15),
+      fontSize: fs(15.5),
       color: COLORS.text,
     },
     passwordRow: {
@@ -302,34 +363,33 @@ function createStyles(s: (n: number) => number, fs: (n: number) => number, isTab
       justifyContent: "center",
     },
     passwordInput: {
-      paddingRight: s(64),
+      paddingRight: s(48),
     },
-    showHideBtn: {
+    eyeBtn: {
       position: "absolute",
       right: s(14),
-    },
-    showHideText: {
-      fontSize: fs(13),
-      fontWeight: "600",
-      color: COLORS.primaryDark,
     },
     fieldError: {
       color: COLORS.danger,
       fontSize: fs(13),
       marginTop: s(4),
     },
+    forgotRow: {
+      alignItems: "flex-end",
+      marginTop: s(2),
+      marginBottom: s(20),
+    },
+    forgotText: {
+      fontSize: fs(13.5),
+      fontWeight: "600",
+      color: COLORS.text,
+    },
     signInBtn: {
-      backgroundColor: COLORS.primary,
-      paddingVertical: s(16),
-      borderRadius: s(12),
+      backgroundColor: COLORS.btnBg,
+      paddingVertical: s(17),
+      borderRadius: s(16),
       alignItems: "center",
       justifyContent: "center",
-      marginTop: s(8),
-      shadowColor: COLORS.primaryDark,
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.15,
-      shadowRadius: 4,
-      elevation: 2,
     },
     signInBtnDisabled: {
       opacity: 0.7,
@@ -337,24 +397,24 @@ function createStyles(s: (n: number) => number, fs: (n: number) => number, isTab
     signInText: {
       color: COLORS.white,
       fontWeight: "700",
-      fontSize: fs(17),
+      fontSize: fs(16),
     },
-    linksRow: {
+    footerRow: {
       flexDirection: "row",
-      justifyContent: "space-between",
+      justifyContent: "center",
       alignItems: "center",
-      marginTop: s(24),
-      paddingHorizontal: s(2),
+      marginTop: "auto",
+      paddingTop: s(32),
     },
-    linkPrimary: {
-      color: COLORS.primary,
-      fontSize: fs(13.5),
-      fontWeight: "500",
+    footerText: {
+      color: COLORS.muted,
+      fontSize: fs(14),
     },
-    linkAccent: {
-      color: COLORS.primaryDark,
-      fontSize: fs(13.5),
-      fontWeight: "600",
+    footerLink: {
+      color: COLORS.text,
+      fontSize: fs(14),
+      fontWeight: "700",
+      textDecorationLine: "underline",
     },
   });
 }

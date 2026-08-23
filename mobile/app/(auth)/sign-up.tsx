@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useAuth } from "@/hooks/use-auth";
 import { removeStoredToken } from "@/lib/auth-client";
 import {
@@ -23,20 +24,31 @@ import {
   type SignUpFormData,
 } from "@/utils/validation";
 
+
+
+
 const COLORS = {
-  primary: "#6EA4D7",
-  primaryDark: "#4C82B4",
-  text: "#111827",
-  textMuted: "#4B5563",
-   placeholder: "#9CA3AF",
-  border: "#D1D5DB",
-  bg: "#F9FAFB",
-  card: "#FFFFFF",
-  danger: "#DC2626",
-  dangerBg: "#FEF2F2",
-  dangerBorder: "#FECACA",
+  bg: "#FFFFFF",
+  card: "#F7F8F6",
+  headline: "#1C2B22",
+  accentGreen: "#4B7A57",
+  label: "#37423B",
+  text: "#1C2B22",
+  placeholder: "#9CA3A0",
+  muted: "#9A9A93",
+  border: "#E3DFD3",
+  btnBg: "#6EA4D7",
   white: "#FFFFFF",
+  danger: "#B3423A",
+  dangerBg: "#F6E7E4",
+  dangerBorder: "#E7C9C3",
 } as const;
+
+const HEADLINE_FONT = Platform.select({
+  ios: "Georgia",
+  android: "serif",
+  default: "Georgia",
+});
 
 const BASE_WIDTH = 375;
 
@@ -94,7 +106,7 @@ export default function SignUp() {
         return;
       }
 
-      const resData = (res as any)?.data;
+
       await removeStoredToken();
       await refetchSession();
       router.replace("/(auth)/login" as any);
@@ -125,11 +137,28 @@ export default function SignUp() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.formWrapper}>
+            <View style={styles.topBar}>
+              <TouchableOpacity
+                style={styles.backBtn}
+                onPress={() => router.back()}
+                activeOpacity={0.7}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Ionicons name="arrow-back" size={fs(18)} color={COLORS.text} />
+              </TouchableOpacity>
+
+            <TouchableOpacity
+  onPress={() => router.push("/(auth)/login" as any)}   // was router.replace
+  activeOpacity={0.7}
+>
+  <Text style={styles.topSignIn}>Sign in</Text>
+</TouchableOpacity>
+            </View>
+
             <View style={styles.header}>
-              <View style={styles.brandBar} />
-              <Text style={styles.brandTitle}>Create account</Text>
-              <Text style={styles.brandSubtitle}>
-                Join EcoChain Recycling System
+              <Text style={styles.eyebrow}>Join EcoChain</Text>
+              <Text style={styles.headline}>
+                Start turning{"\n"}waste into worth.
               </Text>
             </View>
 
@@ -147,8 +176,8 @@ export default function SignUp() {
                 render={({ field: { onChange, onBlur, value } }) => (
                   <TextInput
                     style={styles.input}
-                    placeholder="Enter your name"
-                    placeholderTextColor={COLORS.textMuted}
+                    placeholder="e.g. Juan Dela Cruz"
+                    placeholderTextColor={COLORS.placeholder}
                     onBlur={onBlur}
                     onChangeText={onChange}
                     value={value}
@@ -168,8 +197,8 @@ export default function SignUp() {
                 render={({ field: { onChange, onBlur, value } }) => (
                   <TextInput
                     style={styles.input}
-                    placeholder="Enter your email"
-                    placeholderTextColor={COLORS.textMuted}
+                    placeholder="e.g. juan@email.com"
+                    placeholderTextColor={COLORS.placeholder}
                     keyboardType="email-address"
                     autoCapitalize="none"
                     autoCorrect={false}
@@ -193,7 +222,7 @@ export default function SignUp() {
                   <TextInput
                     style={styles.input}
                     placeholder="e.g. 09171234567"
-                    placeholderTextColor={COLORS.textMuted}
+                    placeholderTextColor={COLORS.placeholder}
                     keyboardType="phone-pad"
                     onBlur={onBlur}
                     onChangeText={onChange}
@@ -217,8 +246,8 @@ export default function SignUp() {
                   render={({ field: { onChange, onBlur, value } }) => (
                     <TextInput
                       style={[styles.input, styles.passwordInput]}
-                      placeholder="Enter your password"
-                      placeholderTextColor={COLORS.textMuted}
+                      placeholder="At least 8 characters"
+                      placeholderTextColor={COLORS.placeholder}
                       secureTextEntry={!showPassword}
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -230,13 +259,15 @@ export default function SignUp() {
                   )}
                 />
                 <TouchableOpacity
-                  style={styles.showHideBtn}
+                  style={styles.eyeBtn}
                   onPress={() => setShowPassword((v) => !v)}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <Text style={styles.showHideText}>
-                    {showPassword ? "Hide" : "Show"}
-                  </Text>
+                  <Ionicons
+                    name={showPassword ? "eye-off-outline" : "eye-outline"}
+                    size={fs(19)}
+                    color={COLORS.muted}
+                  />
                 </TouchableOpacity>
               </View>
               {errors.password && (
@@ -254,7 +285,7 @@ export default function SignUp() {
                     <TextInput
                       style={[styles.input, styles.passwordInput]}
                       placeholder="Re-enter your password"
-                      placeholderTextColor={COLORS.textMuted}
+                      placeholderTextColor={COLORS.placeholder}
                       secureTextEntry={!showConfirmPassword}
                       onBlur={onBlur}
                       onChangeText={onChange}
@@ -263,13 +294,15 @@ export default function SignUp() {
                   )}
                 />
                 <TouchableOpacity
-                  style={styles.showHideBtn}
+                  style={styles.eyeBtn}
                   onPress={() => setShowConfirmPassword((v) => !v)}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <Text style={styles.showHideText}>
-                    {showConfirmPassword ? "Hide" : "Show"}
-                  </Text>
+                  <Ionicons
+                    name={showConfirmPassword ? "eye-off-outline" : "eye-outline"}
+                    size={fs(19)}
+                    color={COLORS.muted}
+                  />
                 </TouchableOpacity>
               </View>
               {errors.confirmPassword && (
@@ -291,18 +324,22 @@ export default function SignUp() {
               {isSubmitting ? (
                 <ActivityIndicator color={COLORS.white} />
               ) : (
-                <Text style={styles.signUpText}>Sign up</Text>
+                <Text style={styles.signUpText}>Create account</Text>
               )}
             </TouchableOpacity>
 
+            <Text style={styles.legalText}>
+              By continuing you agree to our Terms and Privacy Policy.
+            </Text>
+
             <View style={styles.footerRow}>
-              <Text style={styles.footerText}>Already have an account?</Text>
-              <TouchableOpacity
-                onPress={() => router.replace("/(auth)/login" as any)}
-              >
-                <Text style={styles.footerLink}> Sign in</Text>
-              </TouchableOpacity>
-            </View>
+  <Text style={styles.footerText}>Already a member? </Text>
+  <TouchableOpacity
+    onPress={() => router.push("/(auth)/login" as any)}   // was router.replace
+  >
+    <Text style={styles.footerLink}>Sign in</Text>
+  </TouchableOpacity>
+</View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -322,35 +359,52 @@ function createStyles(
     },
     scrollContent: {
       flexGrow: 1,
-      justifyContent: "center",
       paddingHorizontal: s(24),
-      paddingVertical: s(32),
+      paddingTop: s(8),
+      paddingBottom: s(32),
     },
     formWrapper: {
       width: "100%",
       maxWidth: isTablet ? 480 : undefined,
       alignSelf: "center",
+      flex: 1,
     },
-    header: {
+    topBar: {
+      flexDirection: "row",
       alignItems: "center",
+      justifyContent: "space-between",
       marginBottom: s(28),
     },
-    brandBar: {
-      backgroundColor: COLORS.primary,
-      height: s(12),
-      width: s(64),
-      borderRadius: s(6),
-      marginBottom: s(12),
+    backBtn: {
+      width: s(40),
+      height: s(40),
+      borderRadius: s(20),
+      backgroundColor: COLORS.bg,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      alignItems: "center",
+      justifyContent: "center",
     },
-    brandTitle: {
-      fontSize: fs(28),
-      fontWeight: "700",
-      color: COLORS.primary,
-      marginBottom: s(4),
-    },
-    brandSubtitle: {
+    topSignIn: {
       fontSize: fs(15),
-      color: COLORS.textMuted,
+      fontWeight: "600",
+      color: COLORS.text,
+    },
+    header: {
+      marginBottom: s(28),
+    },
+    eyebrow: {
+      fontSize: fs(13.5),
+      fontWeight: "700",
+      color: COLORS.accentGreen,
+      marginBottom: s(8),
+    },
+    headline: {
+      fontFamily: HEADLINE_FONT,
+      fontSize: fs(34),
+      lineHeight: fs(40),
+      fontWeight: "700",
+      color: COLORS.headline,
     },
     errorBanner: {
       backgroundColor: COLORS.dangerBg,
@@ -358,7 +412,7 @@ function createStyles(
       borderColor: COLORS.dangerBorder,
       borderRadius: s(12),
       padding: s(16),
-      marginBottom: s(24),
+      marginBottom: s(20),
     },
     errorText: {
       color: COLORS.danger,
@@ -371,18 +425,17 @@ function createStyles(
     },
     label: {
       fontSize: fs(13.5),
-      fontWeight: "500",
-      color: COLORS.textMuted,
+      fontWeight: "600",
+      color: COLORS.label,
       marginBottom: s(8),
     },
     input: {
       backgroundColor: COLORS.card,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      borderRadius: s(12),
+      borderWidth: 0,
+      borderRadius: s(14),
       paddingHorizontal: s(16),
-      paddingVertical: s(14),
-      fontSize: fs(16),
+      paddingVertical: s(15),
+      fontSize: fs(15.5),
       color: COLORS.text,
     },
     passwordRow: {
@@ -390,16 +443,11 @@ function createStyles(
       justifyContent: "center",
     },
     passwordInput: {
-      paddingRight: s(64),
+      paddingRight: s(48),
     },
-    showHideBtn: {
+    eyeBtn: {
       position: "absolute",
       right: s(14),
-    },
-    showHideText: {
-      fontSize: fs(13),
-      fontWeight: "600",
-      color: COLORS.primaryDark,
     },
     fieldError: {
       color: COLORS.danger,
@@ -407,17 +455,12 @@ function createStyles(
       marginTop: s(4),
     },
     signUpBtn: {
-      backgroundColor: COLORS.primary,
-      paddingVertical: s(16),
-      borderRadius: s(12),
+      backgroundColor: COLORS.btnBg,
+      paddingVertical: s(17),
+      borderRadius: s(16),
       alignItems: "center",
       justifyContent: "center",
       marginTop: s(8),
-      shadowColor: COLORS.primaryDark,
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.15,
-      shadowRadius: 4,
-      elevation: 2,
     },
     signUpBtnDisabled: {
       opacity: 0.7,
@@ -425,22 +468,31 @@ function createStyles(
     signUpText: {
       color: COLORS.white,
       fontWeight: "700",
-      fontSize: fs(17),
+      fontSize: fs(16),
+    },
+    legalText: {
+      fontSize: fs(12),
+      color: COLORS.muted,
+      textAlign: "center",
+      marginTop: s(14),
+      lineHeight: fs(17),
     },
     footerRow: {
       flexDirection: "row",
       justifyContent: "center",
       alignItems: "center",
-      marginTop: s(24),
+      marginTop: "auto",
+      paddingTop: s(32),
     },
     footerText: {
-      color: COLORS.textMuted,
-      fontSize: fs(13.5),
+      color: COLORS.muted,
+      fontSize: fs(14),
     },
     footerLink: {
-      color: COLORS.primary,
-      fontSize: fs(13.5),
+      color: COLORS.text,
+      fontSize: fs(14),
       fontWeight: "700",
+      textDecorationLine: "underline",
     },
   });
 }

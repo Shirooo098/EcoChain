@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -15,16 +14,31 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { RichTextEditor } from "@/components/announcements/rich-text-editor";
 import { sendAnnouncement } from "@/lib/announcements-api";
-import type { AnnouncementDraft, AnnouncementTarget } from "@/types/announcement";
+import type {
+  AnnouncementDraft,
+  AnnouncementPriority,
+  AnnouncementTarget,
+} from "@/types/announcement";
 
 const BARANGAY_OPTIONS = ["Barangay San Roque", "Barangay Poblacion", "Barangay Sta. Cruz"];
 
-const TITLE_MAX = 80;
-const BODY_MAX = 500;
+const PRIORITY_OPTIONS: { value: AnnouncementPriority; label: string }[] = [
+  { value: "low", label: "Low / General" },
+  { value: "medium", label: "Medium / Update" },
+  { value: "high", label: "High / Emergency" },
+];
+
+const TITLE_MAX = 50;
+const SUBTITLE_MAX = 150;
+const BODY_MAX = 2000;
+
+// Kiosk display duration is fixed for now since kiosk targeting isn't wired up yet.
+// Bump this constant later if/when kiosk-specific slide timing comes back.
+const DEFAULT_SLIDE_DURATION_SECONDS = 10;
 
 interface ComposeAnnouncementCardProps {
-  // Fires after a successful send so a parent (e.g. the History tab) can refresh.
   onSent?: () => void;
 }
 
@@ -32,16 +46,25 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
   const [target, setTarget] = useState<AnnouncementTarget>("all");
   const [barangay, setBarangay] = useState<string | null>(null);
   const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
+  const [subtitle, setSubtitle] = useState("");
+  const [bodyHtml, setBodyHtml] = useState("");
+  const [bodyTextLength, setBodyTextLength] = useState(0);
+  const [priority, setPriority] = useState<AnnouncementPriority>("medium");
+  const [startAtLocal, setStartAtLocal] = useState("");
+  const [endAtLocal, setEndAtLocal] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
 
   function validate(): string | null {
     if (!title.trim()) return "Title is required.";
     if (title.length > TITLE_MAX) return `Title must be ${TITLE_MAX} characters or fewer.`;
-    if (!body.trim()) return "Message body is required.";
-    if (body.length > BODY_MAX) return `Message must be ${BODY_MAX} characters or fewer.`;
+    if (subtitle.length > SUBTITLE_MAX) return `Subtitle must be ${SUBTITLE_MAX} characters or fewer.`;
+    if (!bodyTextLength) return "Message body is required.";
+    if (bodyTextLength > BODY_MAX) return `Message must be ${BODY_MAX} characters or fewer.`;
     if (target === "barangay" && !barangay) return "Pick a barangay to target.";
+    if (startAtLocal && endAtLocal && new Date(endAtLocal) <= new Date(startAtLocal)) {
+      return "End date must be after start date.";
+    }
     return null;
   }
 
@@ -56,7 +79,13 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
       target,
       barangay: target === "barangay" ? barangay : null,
       title: title.trim(),
-      body: body.trim(),
+      subtitle: subtitle.trim() || null,
+      body: bodyHtml,
+      priority,
+      startAt: startAtLocal ? new Date(startAtLocal).toISOString() : null,
+      endAt: endAtLocal ? new Date(endAtLocal).toISOString() : null,
+      slideDurationSeconds: DEFAULT_SLIDE_DURATION_SECONDS,
+      kioskIds: null,
     };
 
     setIsSending(true);
@@ -67,7 +96,12 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
 
       toast.success("Announcement sent!");
       setTitle("");
-      setBody("");
+      setSubtitle("");
+      setBodyHtml("");
+      setBodyTextLength(0);
+      setPriority("medium");
+      setStartAtLocal("");
+      setEndAtLocal("");
       setBarangay(null);
       setTarget("all");
       onSent?.();
@@ -90,6 +124,7 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
           </p>
         </div>
 
+        {/* Target Audience */}
         <div className="flex flex-col items-center gap-2">
           <Label className="text-xs font-medium text-muted-foreground">Target Audience</Label>
           <div className="flex items-center gap-2 rounded-lg border p-1">
@@ -143,14 +178,11 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
           )}
         </div>
 
+        {/* Title */}
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <Label htmlFor="announcement-title">Title</Label>
-            <span
-              className={`text-xs ${
-                title.length > TITLE_MAX ? "text-destructive" : "text-muted-foreground"
-              }`}
-            >
+            <Label htmlFor="announcement-title">Announcement Title</Label>
+            <span className={`text-xs ${title.length > TITLE_MAX ? "text-destructive" : "text-muted-foreground"}`}>
               {title.length}/{TITLE_MAX}
             </span>
           </div>
@@ -163,25 +195,82 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
           />
         </div>
 
+        {/* Subtitle */}
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <Label htmlFor="announcement-body">Message Body</Label>
-            <span
-              className={`text-xs ${
-                body.length > BODY_MAX ? "text-destructive" : "text-muted-foreground"
-              }`}
-            >
-              {body.length}/{BODY_MAX}
+            <Label htmlFor="announcement-subtitle">Short Summary / Subtitle</Label>
+            <span className={`text-xs ${subtitle.length > SUBTITLE_MAX ? "text-destructive" : "text-muted-foreground"}`}>
+              {subtitle.length}/{SUBTITLE_MAX}
             </span>
           </div>
-          <Textarea
-            id="announcement-body"
-            placeholder="Write your announcement here..."
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            rows={4}
+          <Input
+            id="announcement-subtitle"
+            placeholder="One sentence for quick scanning"
+            value={subtitle}
+            onChange={(e) => setSubtitle(e.target.value)}
             disabled={isSending}
           />
+        </div>
+
+        {/* Body (rich text) */}
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <Label>Body Text</Label>
+            <span className={`text-xs ${bodyTextLength > BODY_MAX ? "text-destructive" : "text-muted-foreground"}`}>
+              {bodyTextLength}/{BODY_MAX}
+            </span>
+          </div>
+          <RichTextEditor
+            value={bodyHtml}
+            disabled={isSending}
+            onChange={(html, textLength) => {
+              setBodyHtml(html);
+              setBodyTextLength(textLength);
+            }}
+          />
+        </div>
+
+        {/* Priority */}
+        <div className="flex flex-col gap-2">
+          <Label>Priority Level</Label>
+          <Select value={priority} onValueChange={(v) => setPriority(v as AnnouncementPriority)}>
+            <SelectTrigger disabled={isSending}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PRIORITY_OPTIONS.map((p) => (
+                <SelectItem key={p.value} value={p.value}>
+                  {p.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Scheduling */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="announcement-start">Start Date & Time</Label>
+            <Input
+              id="announcement-start"
+              type="datetime-local"
+              value={startAtLocal}
+              onChange={(e) => setStartAtLocal(e.target.value)}
+              disabled={isSending}
+            />
+            <p className="text-xs text-muted-foreground">Leave blank to show immediately.</p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="announcement-end">End Date & Time</Label>
+            <Input
+              id="announcement-end"
+              type="datetime-local"
+              value={endAtLocal}
+              onChange={(e) => setEndAtLocal(e.target.value)}
+              disabled={isSending}
+            />
+            <p className="text-xs text-muted-foreground">Leave blank for no expiration.</p>
+          </div>
         </div>
 
         {error && <p className="text-center text-sm text-destructive">{error}</p>}

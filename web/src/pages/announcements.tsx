@@ -7,7 +7,6 @@ import { AnnouncementHistory } from "@/components/announcements/announcement-his
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function AnnouncementsPage() {
-  // Bumping this tells the History tab to refetch after a send.
   const [refreshKey, setRefreshKey] = useState(0);
 
   return (
@@ -30,17 +29,27 @@ export default function AnnouncementsPage() {
       </header>
 
       <main className="px-6 py-10">
-        <Tabs defaultValue="compose" className="mx-auto w-full max-w-2xl">
-          <TabsList className="mx-auto mb-6 grid w-full max-w-xs grid-cols-2">
-            <TabsTrigger value="compose">Compose</TabsTrigger>
-            <TabsTrigger value="history">History</TabsTrigger>
+        <Tabs defaultValue="compose" className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+          <TabsList className="mx-auto grid w-full max-w-sm grid-cols-2 rounded-lg bg-muted p-1">
+            <TabsTrigger
+              value="compose"
+              className="rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm"
+            >
+              Compose
+            </TabsTrigger>
+            <TabsTrigger
+              value="history"
+              className="rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm"
+            >
+              History
+            </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="compose">
+          <TabsContent value="compose" className="mt-0">
             <ComposeAnnouncementCard onSent={() => setRefreshKey((k) => k + 1)} />
           </TabsContent>
 
-          <TabsContent value="history">
+          <TabsContent value="history" className="mt-0">
             <AnnouncementHistory refreshKey={refreshKey} />
           </TabsContent>
         </Tabs>

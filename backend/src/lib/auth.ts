@@ -23,6 +23,8 @@ export const auth = betterAuth({
     "http://localhost:8081",
     "http://localhost:8082",
     "http://192.168.1.247:8082",
+    "http://192.168.1.2:8081",
+    "http://192.168.1.2:8082",
     "http://10.0.2.2:8081",
     "ecochain://",
     "exp://",

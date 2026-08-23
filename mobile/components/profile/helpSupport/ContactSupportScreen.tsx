@@ -14,16 +14,15 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
-const ACCENT = "#3DBD79";
-const ACCENT_TEXT = "#15803D";
-const ACCENT_LIGHT = "#EAFBF0";
+// Same blue tokens as HelpSupportScreen / AboutUsScreen, so this screen
+// reads as part of the same visual family instead of the old green.
+const ACCENT = "#6FA8DC";
+const ACCENT_TEXT = "#4F82B3";
+const ACCENT_LIGHT = "#DCEEFF";
+const ACCENT_BODY_TEXT = "#4F78A0";
 const DISABLED_BG = "#E5E7EB";
 const DISABLED_TEXT = "#9CA3AF";
 
-// Generalized to what actually happens inside the phone app — the app
-// doesn't have its own kiosk-hardware or pickup-scheduling functions, so
-// those aren't things a "contact support" message from the app should be
-// categorized under.
 type ProblemType = "wrong-points" | "app-bug" | "account-issue" | "other";
 
 interface ProblemTypeOption {
@@ -66,7 +65,7 @@ export default function ContactSupportScreen({
   onBack,
   tabBarHeight = 0,
   emailAddress = "support@ecochain.gov.ph",
-  hotlineNumber = "(02) 8658-7849",
+  hotlineNumber = "(02) 8888-4321",
   onAttachFile,
   onSubmit,
 }: ContactSupportScreenProps) {
@@ -80,8 +79,6 @@ export default function ContactSupportScreen({
 
   const canSubmit = problemType !== null && message.trim().length > 0 && !submitting;
 
-  // Live Chat removed — email and hotline are the two real ways to reach
-  // CEMO support from the app right now.
   const channels: ContactChannel[] = [
     {
       key: "email",
@@ -205,7 +202,7 @@ export default function ContactSupportScreen({
           value={message}
           onChangeText={setMessage}
           placeholder="Describe your concern or what happened..."
-          placeholderTextColor="#9CA3AF"
+          placeholderTextColor={ACCENT_BODY_TEXT}
           style={styles.textArea}
           multiline
           textAlignVertical="top"
@@ -266,7 +263,7 @@ const styles = StyleSheet.create({
   backButton: {
     width: scale(36),
     height: scale(36),
-    borderRadius: scale(12),
+    borderRadius: scale(18),
     alignItems: "center",
     justifyContent: "center",
     marginRight: scale(12),
@@ -294,7 +291,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#fff",
-    borderRadius: scale(12),
+    borderRadius: scale(16),
     padding: scale(14),
     ...Platform.select({
       ios: {
@@ -310,7 +307,7 @@ const styles = StyleSheet.create({
   channelIconWrap: {
     width: scale(40),
     height: scale(40),
-    borderRadius: scale(12),
+    borderRadius: scale(14),
     backgroundColor: ACCENT_LIGHT,
     alignItems: "center",
     justifyContent: "center",
@@ -335,7 +332,7 @@ const styles = StyleSheet.create({
 
   formCard: {
     backgroundColor: "#fff",
-    borderRadius: scale(12),
+    borderRadius: scale(18),
     padding: scale(16),
     marginBottom: verticalScale(20),
     ...Platform.select({
@@ -369,7 +366,7 @@ const styles = StyleSheet.create({
 
   problemCard: {
     width: "47%",
-    borderRadius: scale(12),
+    borderRadius: scale(14),
     borderWidth: 1.5,
     borderColor: "#F1F2F4",
     backgroundColor: "#fff",
@@ -393,13 +390,16 @@ const styles = StyleSheet.create({
     color: ACCENT_TEXT,
   },
 
+  // Was a dark (#1D1D1D bg, white text) input — now a light blue card
+  // matching AboutUsScreen's hero card treatment, with dark readable text
+  // for what's typed and a blue-gray placeholder.
   textArea: {
-    backgroundColor: "#1D1D1D",
+    backgroundColor: ACCENT_LIGHT,
     borderRadius: scale(12),
     paddingHorizontal: scale(16),
     paddingVertical: verticalScale(14),
     fontSize: moderateScale(14),
-    color: "#fff",
+    color: "#1D1D1D",
     minHeight: verticalScale(90),
   },
 
@@ -424,11 +424,11 @@ const styles = StyleSheet.create({
 
   submitButton: {
     backgroundColor: ACCENT,
-    borderRadius: scale(12),
+    borderRadius: scale(16),
     paddingVertical: verticalScale(16),
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: verticalScale(34),
+    marginBottom: verticalScale(44),
   },
 
   submitButtonDisabled: {

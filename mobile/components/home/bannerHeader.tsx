@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import {
   View,
   Text,
@@ -18,10 +18,11 @@ const isSmallScreen = width < 360;
 export interface HeaderProps {
   userName?: string | null;
   avatarUri?: string | null;
+  unreadCount?: number;
 }
 
-export default function Header({ userName, avatarUri }: HeaderProps = {}) {
-  const [hasUnread, setHasUnread] = useState(true);
+export default function Header({ userName, avatarUri, unreadCount = 0 }: HeaderProps = {}) {
+  const hasUnread = unreadCount > 0;
 
   return (
     <View style={styles.container}>
@@ -67,9 +68,8 @@ export default function Header({ userName, avatarUri }: HeaderProps = {}) {
         <TouchableOpacity
           style={styles.notificationButton}
           onPress={() => {
-          setHasUnread(false);
-           router.push("/notification" as any);
-        }}
+            router.push("/notification" as any);
+          }}
           activeOpacity={0.7}
         >
           <Ionicons
