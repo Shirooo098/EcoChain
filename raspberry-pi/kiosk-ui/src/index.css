@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+/* EcoChain brand tokens mirrored from web/src/index.css */
+:root {
+  --background: 210 40% 98%;
+  --foreground: 222.2 84% 4.9%;
+  --card: 0 0% 100%;
+  --primary: 207 90% 61%; /* #42A5F5 */
+  --primary-foreground: 210 40% 98%;
+  --secondary: 202 46% 57%; /* #5FA8D3 */
+  --muted: 210 40% 96.1%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --destructive: 0 84.2% 60.2%;
+  --success: 152 69% 31%;
+}
+
+* {
+  border-color: hsl(var(--muted-foreground) / 0.25);
+}
+
+body {
+  margin: 0;
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}

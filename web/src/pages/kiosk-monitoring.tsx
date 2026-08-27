@@ -1,8 +1,9 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { KioskMapPreview } from "@/components/kiosk-monitoring/kiosk-map-preview";
 import { KioskTable } from "@/components/kiosk-monitoring/kiosk-table";
 import type { KioskEntry } from "@/components/kiosk-monitoring/kiosk-table";
+import { api } from "@/lib/api";
 
 // TODO: replace mock data with live API data once endpoints are available
 const kiosksData: KioskEntry[] = [
@@ -44,6 +45,16 @@ const kiosksData: KioskEntry[] = [
 ];
 
 export const KioskMonitoringPage: React.FC = () => {
+  const [quarantine, setQuarantine] = useState<
+    Array<{ id: string; kioskId: string; status: string; createdAt: string }>
+  >([]);
+
+  useEffect(() => {
+    void api
+      .getKioskQuarantine()
+      .then((result) => setQuarantine(result.reservations))
+      .catch(() => setQuarantine([]));
+  }, []);
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors">
       <DashboardHeader />
@@ -62,6 +73,27 @@ export const KioskMonitoringPage: React.FC = () => {
         <KioskMapPreview kiosks={kiosksData} />
 
         <KioskTable kiosks={kiosksData} />
+        <section className="rounded-xl border border-border bg-card p-5">
+          <h3 className="font-semibold">Quarantined submissions</h3>
+          {quarantine.length === 0 ? (
+            <p className="mt-2 text-sm text-muted-foreground">
+              No quarantined reservations.
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {quarantine.map((item) => (
+                <li key={item.id} className="flex justify-between text-sm">
+                  <span>
+                    {item.kioskId} · {item.id.slice(-6)}
+                  </span>
+                  <span>
+                    {item.status} · {new Date(item.createdAt).toLocaleString()}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </main>
     </div>
   );

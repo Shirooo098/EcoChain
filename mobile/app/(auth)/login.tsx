@@ -119,9 +119,9 @@ export default function Login() {
   const styles = createStyles(s, fs, isTablet);
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
+    <SafeAreaView className="flex-1 bg-[#F9FAFB]" edges={["top", "bottom"]}>
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
       >
@@ -228,10 +228,6 @@ export default function Login() {
 
 function createStyles(s: (n: number) => number, fs: (n: number) => number, isTablet: boolean) {
   return StyleSheet.create({
-    safeArea: {
-      flex: 1,
-      backgroundColor: COLORS.bg,
-    },
     scrollContent: {
       flexGrow: 1,
       justifyContent: "center",

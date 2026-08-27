@@ -18,16 +18,20 @@ declare global {
  * 1. HTTP Cookies (Web application standard)
  * 2. `Authorization: Bearer <token>` Header (Mobile application standard via bearer plugin)
  */
-export const requireAuth = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+export const requireAuth = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
   try {
     const sessionData = await auth.api.getSession({
       headers: req.headers as Headers | unknown as Record<string, string>,
     });
 
     if (!sessionData || !sessionData.user) {
-      res.status(401).json({ 
-        error: "Unauthorized", 
-        message: "Authentication required via Cookie or Bearer Token." 
+      res.status(401).json({
+        error: "Unauthorized",
+        message: "Authentication required via Cookie or Bearer Token.",
       });
       return;
     }
@@ -37,7 +41,9 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
     next();
   } catch (error) {
     console.error("Error verifying authentication session:", error);
-    res.status(500).json({ error: "Internal Server Error during session verification." });
+    res
+      .status(500)
+      .json({ error: "Internal Server Error during session verification." });
   }
 };
 
@@ -47,16 +53,23 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
  * or operate as a logged-in user before verifying their unique phone number via SMS OTP.
  * Must be chained after `requireAuth`.
  */
-export const requireVerifiedSMS = (req: Request, res: Response, next: NextFunction): void => {
+export const requireVerifiedSMS = (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void => {
   if (!req.user) {
-    res.status(401).json({ error: "Unauthorized", message: "User session required." });
+    res
+      .status(401)
+      .json({ error: "Unauthorized", message: "User session required." });
     return;
   }
 
   if (!isUserSMSVerified(req.user)) {
     res.status(403).json({
       error: "Phone Verification Required",
-      message: "You must register a unique telephone number and complete SMS OTP verification before logging in or accessing this resource.",
+      message:
+        "You must register a unique telephone number and complete SMS OTP verification before logging in or accessing this resource.",
       code: "SMS_VERIFICATION_REQUIRED",
     });
     return;
@@ -70,17 +83,38 @@ export const requireVerifiedSMS = (req: Request, res: Response, next: NextFuncti
  * Exclusively confines mobile client applications (authenticating via stateless Bearer tokens)
  * to normal Users. Rejects requests without Bearer tokens or non-user roles with 403 Forbidden.
  */
-export const requireMobileUser = (req: Request, res: Response, next: NextFunction): void => {
+export const requireMobileUser = (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void => {
   if (!req.user) {
-    res.status(401).json({ error: "Unauthorized", message: "Authentication required via stateless Bearer token." });
+    res.status(401).json({
+      error: "Unauthorized",
+      message: "Authentication required via stateless Bearer token.",
+    });
     return;
   }
 
-  const authHeader = req.headers["authorization"] || req.headers["Authorization"];
-  if (!authHeader || typeof authHeader !== "string" || !authHeader.toLowerCase().startsWith("bearer ")) {
+  const authHeader =
+    req.headers["authorization"] || req.headers["Authorization"];
+  const cookieHeader = req.headers.cookie;
+  if (authHeader && cookieHeader) {
     res.status(403).json({
       error: "Forbidden",
-      message: "Strict Platform-Role Gating: Consumer mobile operations require authentication via stateless Bearer tokens.",
+      message: "Use exactly one authentication transport.",
+    });
+    return;
+  }
+  if (
+    !authHeader ||
+    typeof authHeader !== "string" ||
+    !authHeader.toLowerCase().startsWith("bearer ")
+  ) {
+    res.status(403).json({
+      error: "Forbidden",
+      message:
+        "Strict Platform-Role Gating: Consumer mobile operations require authentication via stateless Bearer tokens.",
     });
     return;
   }
@@ -94,8 +128,85 @@ export const requireMobileUser = (req: Request, res: Response, next: NextFunctio
     return;
   }
 
+  if (
+    req.user.phoneNumberVerified !== true ||
+    req.user.profileCompleted !== true
+  ) {
+    res
+      .status(403)
+      .json({ error: "Forbidden", code: "PROFILE_COMPLETION_REQUIRED" });
+    return;
+  }
+
   next();
 };
+
+export const requireWebGovernance = (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void => {
+  const authHeader = req.headers.authorization || req.headers.Authorization;
+  if (authHeader) {
+    res.status(403).json({
+      error: "Forbidden",
+      message: "Governance requires a session cookie.",
+    });
+    return;
+  }
+  if (!req.headers.cookie) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  if (!req.user || !["moderator", "admin"].includes(req.user.role)) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
+  next();
+};
+
+/** Completed consumer operations are Bearer-only and never accept a cookie. */
+export const requireCompletedMobileUser = [requireAuth, requireMobileUser];
+
+/** Registration is the sole consumer exception for an SMS-verified provisional user. */
+export const requireMobileRegistration = [
+  requireAuth,
+  (req: Request, res: Response, next: NextFunction): void => {
+    const authHeader = req.headers.authorization || req.headers.Authorization;
+    if (
+      !authHeader ||
+      req.headers.cookie ||
+      !/^Bearer\s+\S+$/.test(String(authHeader))
+    ) {
+      res
+        .status(403)
+        .json({ error: "Registration requires a Bearer session." });
+      return;
+    }
+    if (
+      !req.user ||
+      req.user.role !== "user" ||
+      req.user.phoneNumberVerified !== true ||
+      req.user.profileCompleted === true
+    ) {
+      res
+        .status(403)
+        .json({ error: "Registration completion is not available." });
+      return;
+    }
+    const created = req.session?.createdAt
+      ? new Date(req.session.createdAt).getTime()
+      : 0;
+    if (!created || Date.now() - created > 15 * 60 * 1000) {
+      res.status(403).json({
+        error: "Registration session expired.",
+        code: "REGISTRATION_SESSION_EXPIRED",
+      });
+      return;
+    }
+    next();
+  },
+];
 
 /**
  * Middleware Factory: requireRole
@@ -104,7 +215,9 @@ export const requireMobileUser = (req: Request, res: Response, next: NextFunctio
 export const requireRole = (allowedRoles: string[]) => {
   return (req: Request, res: Response, next: NextFunction): void => {
     if (!req.user) {
-      res.status(401).json({ error: "Unauthorized", message: "Authentication required." });
+      res
+        .status(401)
+        .json({ error: "Unauthorized", message: "Authentication required." });
       return;
     }
 

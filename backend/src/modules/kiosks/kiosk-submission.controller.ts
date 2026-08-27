@@ -238,6 +238,10 @@ export async function finalizeKioskSubmission(
     res.status(result.replayed ? 200 : 201).json(body);
   } catch (error) {
     if (error instanceof KioskSubmissionError) {
+      if (error.code === "reservation-conflict")
+        return void res
+          .status(409)
+          .json({ error: "Idempotency-Key belongs to another reservation." });
       if (error.code === "reservation-not-open")
         return void res
           .status(409)

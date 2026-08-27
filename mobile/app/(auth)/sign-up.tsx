@@ -1,446 +1,152 @@
-import React, { useState } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ActivityIndicator,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  useWindowDimensions,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import React, { useRef, useState } from "react";
+import { View, Text, TextInput, TouchableOpacity, Alert } from "react-native";
 import { useRouter } from "expo-router";
-import { useForm, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useAuth } from "@/hooks/use-auth";
-import { removeStoredToken } from "@/lib/auth-client";
+import { authClient } from "@/lib/auth-client";
 import {
-  signUpSchema,
   normalizePhoneNumber,
-  type SignUpFormData,
+  registrationStartSchema,
+  otpSchema,
 } from "@/utils/validation";
-
-const COLORS = {
-  primary: "#6EA4D7",
-  primaryDark: "#4C82B4",
-  text: "#111827",
-  textMuted: "#4B5563",
-   placeholder: "#9CA3AF",
-  border: "#D1D5DB",
-  bg: "#F9FAFB",
-  card: "#FFFFFF",
-  danger: "#DC2626",
-  dangerBg: "#FEF2F2",
-  dangerBorder: "#FECACA",
-  white: "#FFFFFF",
-} as const;
-
-const BASE_WIDTH = 375;
-
-function useScale() {
-  const { width, height, fontScale } = useWindowDimensions();
-  const shortestSide = Math.min(width, height);
-  const rawScale = shortestSide / BASE_WIDTH;
-  const scale = Math.min(Math.max(rawScale, 0.85), 1.35);
-
-  const s = (size: number) => Math.round(size * scale);
-  const fs = (size: number) =>
-    Math.round(size * scale * Math.min(fontScale, 1.2));
-
-  return { s, fs, isTablet: shortestSide >= 600 };
-}
+import { setStoredToken } from "@/lib/token-store";
 
 export default function SignUp() {
   const router = useRouter();
-  const { signUp, refetchSession } = useAuth();
-  const [globalError, setGlobalError] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const { s, fs, isTablet } = useScale();
-
-  const {
-    control,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<SignUpFormData>({
-    resolver: zodResolver(signUpSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      phoneNumber: "",
-      password: "",
-      confirmPassword: "",
-    },
-  });
-
-  const onSubmit = async (data: SignUpFormData) => {
-    setGlobalError(null);
-    try {
-      const normalizedPhone = normalizePhoneNumber(data.phoneNumber);
-      const res = await signUp.email({
-        email: data.email,
-        password: data.password,
-        name: data.name,
-        phoneNumber: normalizedPhone,
-      } as any);
-
-      if (res?.error) {
-        setGlobalError(
-          res.error.message || "Failed to create account. Please try again.",
+  const [phone, setPhone] = useState("");
+  const [accepted, setAccepted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [verifiedPhone, setVerifiedPhone] = useState("");
+  const [digits, setDigits] = useState<string[]>(Array(6).fill(""));
+  const [focusedIndex, setFocusedIndex] = useState(-1);
+  const inputs = useRef<(TextInput | null)[]>([]);
+  const submit = async () => {
+    const phoneNumber = normalizePhoneNumber(phone);
+    const input = registrationStartSchema.safeParse({
+      phoneNumber,
+      termsAccepted: accepted,
+    });
+    if (!input.success) {
+      if (!accepted)
+        return Alert.alert(
+          "Terms required",
+          "Accept the Terms and Privacy Policy to continue.",
         );
-        return;
-      }
-
-      const resData = (res as any)?.data;
-      await removeStoredToken();
-      await refetchSession();
-      router.replace("/(auth)/login" as any);
-    } catch (err: any) {
-      // TEMPORARY DEBUG LOG — remove once signup works
-      console.log(
-        "RAW SIGNUP ERROR:",
-        JSON.stringify(err, Object.getOwnPropertyNames(err)),
-      );
-      setGlobalError(
-        err?.message || "An unexpected error occurred during sign up.",
+      return Alert.alert(
+        "Invalid phone",
+        "Enter a valid Philippine mobile number.",
       );
     }
+    setBusy(true);
+    try {
+      const result = await authClient.phoneNumber.sendOtp({
+        phoneNumber,
+        fetchOptions: { headers: { "X-EcoChain-Flow": "registration" } },
+      });
+      if (result?.error) throw new Error(result.error.message);
+      setVerifiedPhone(phoneNumber);
+      setSent(true);
+    } catch (error: any) {
+      Alert.alert("Unable to send code", error?.message ?? "Try again later.");
+    } finally {
+      setBusy(false);
+    }
   };
-
-  const styles = createStyles(s, fs, isTablet);
-
+  const verify = async () => {
+    const code = digits.join("");
+    if (!otpSchema.safeParse(code).success) return;
+    setBusy(true);
+    try {
+      const result = await authClient.phoneNumber.verify({
+        phoneNumber: verifiedPhone,
+        code,
+        disableSession: false,
+        fetchOptions: { headers: { "X-EcoChain-Flow": "registration" } },
+      });
+      if (result.error) throw new Error(result.error.message);
+      if (result.data?.token) await setStoredToken(result.data.token);
+      router.replace({
+        pathname: "/(auth)/complete-profile" as any,
+        params: { phoneNumber: verifiedPhone, termsVersion: "2026-01" },
+      });
+    } catch (error: unknown) {
+      Alert.alert(
+        "Verification failed",
+        error instanceof Error ? error.message : "Incorrect or expired code.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
+    <View className="flex-1 justify-center px-6 bg-gray-50">
+      <Text className="text-3xl font-bold text-primary mb-2">
+        Create account
+      </Text>
+      <Text className="text-gray-600 mb-6">
+        Verify your phone first. You will finish your profile next.
+      </Text>
+      <TextInput
+        className="bg-white border border-gray-300 rounded-xl p-4 mb-4"
+        placeholder="09171234567"
+        keyboardType="phone-pad"
+        value={phone}
+        onChangeText={setPhone}
+        editable={!sent}
+      />
+      <TouchableOpacity
+        className="mb-5"
+        onPress={() => setAccepted((value) => !value)}
       >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.formWrapper}>
-            <View style={styles.header}>
-              <View style={styles.brandBar} />
-              <Text style={styles.brandTitle}>Create account</Text>
-              <Text style={styles.brandSubtitle}>
-                Join EcoChain Recycling System
-              </Text>
-            </View>
-
-            {globalError ? (
-              <View style={styles.errorBanner}>
-                <Text style={styles.errorText}>{globalError}</Text>
-              </View>
-            ) : null}
-
-            <View style={styles.field}>
-              <Text style={styles.label}>Full name</Text>
-              <Controller
-                control={control}
-                name="name"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Enter your name"
-                    placeholderTextColor={COLORS.textMuted}
-                    onBlur={onBlur}
-                    onChangeText={onChange}
-                    value={value}
-                  />
-                )}
+        <Text className="text-gray-700">
+          {accepted ? "☑" : "☐"} I accept the Terms and Privacy Policy
+        </Text>
+      </TouchableOpacity>
+      {sent ? (
+        <>
+          <Text className="text-gray-600 mb-4">Enter the six-digit code sent to {verifiedPhone}.</Text>
+          <View className="flex-row justify-between mb-5">
+            {digits.map((digit, index) => (
+              <TextInput
+                key={index}
+                ref={(input) => { inputs.current[index] = input; }}
+                className={`h-14 w-12 rounded-xl border bg-white text-center text-2xl font-bold ${focusedIndex === index ? "border-primary" : "border-gray-300"}`}
+                keyboardType="number-pad"
+                inputMode="numeric"
+                accessibilityLabel={`Verification code digit ${index + 1} of 6`}
+                textContentType={index === 0 ? "oneTimeCode" : "none"}
+                value={digit}
+                onFocus={() => setFocusedIndex(index)}
+                onBlur={() => setFocusedIndex(-1)}
+                onKeyPress={({ nativeEvent }) => {
+                  if (nativeEvent.key === "Backspace" && !digits[index] && index > 0) {
+                    const next = [...digits]; next[index - 1] = ""; setDigits(next); inputs.current[index - 1]?.focus();
+                  }
+                }}
+                onChangeText={(value) => {
+                  const values = value.replace(/\D/g, "");
+                  const next = [...digits];
+                  if (!values) next[index] = "";
+                  values.slice(0, 6 - index).split("").forEach((item, offset) => { next[index + offset] = item; });
+                  setDigits(next); inputs.current[Math.min(index + values.length, 5)]?.focus();
+                }}
               />
-              {errors.name && (
-                <Text style={styles.fieldError}>{errors.name.message}</Text>
-              )}
-            </View>
-
-            <View style={styles.field}>
-              <Text style={styles.label}>Email</Text>
-              <Controller
-                control={control}
-                name="email"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Enter your email"
-                    placeholderTextColor={COLORS.textMuted}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    onBlur={onBlur}
-                    onChangeText={onChange}
-                    value={value}
-                  />
-                )}
-              />
-              {errors.email && (
-                <Text style={styles.fieldError}>{errors.email.message}</Text>
-              )}
-            </View>
-
-            <View style={styles.field}>
-              <Text style={styles.label}>Phone number</Text>
-              <Controller
-                control={control}
-                name="phoneNumber"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <TextInput
-                    style={styles.input}
-                    placeholder="e.g. 09171234567"
-                    placeholderTextColor={COLORS.textMuted}
-                    keyboardType="phone-pad"
-                    onBlur={onBlur}
-                    onChangeText={onChange}
-                    value={value}
-                  />
-                )}
-              />
-              {errors.phoneNumber && (
-                <Text style={styles.fieldError}>
-                  {errors.phoneNumber.message}
-                </Text>
-              )}
-            </View>
-
-            <View style={styles.field}>
-              <Text style={styles.label}>Password</Text>
-              <View style={styles.passwordRow}>
-                <Controller
-                  control={control}
-                  name="password"
-                  render={({ field: { onChange, onBlur, value } }) => (
-                    <TextInput
-                      style={[styles.input, styles.passwordInput]}
-                      placeholder="Enter your password"
-                      placeholderTextColor={COLORS.textMuted}
-                      secureTextEntry={!showPassword}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      textContentType="newPassword"
-                      onBlur={onBlur}
-                      onChangeText={onChange}
-                      value={value}
-                    />
-                  )}
-                />
-                <TouchableOpacity
-                  style={styles.showHideBtn}
-                  onPress={() => setShowPassword((v) => !v)}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  <Text style={styles.showHideText}>
-                    {showPassword ? "Hide" : "Show"}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-              {errors.password && (
-                <Text style={styles.fieldError}>{errors.password.message}</Text>
-              )}
-            </View>
-
-            <View style={styles.field}>
-              <Text style={styles.label}>Confirm password</Text>
-              <View style={styles.passwordRow}>
-                <Controller
-                  control={control}
-                  name="confirmPassword"
-                  render={({ field: { onChange, onBlur, value } }) => (
-                    <TextInput
-                      style={[styles.input, styles.passwordInput]}
-                      placeholder="Re-enter your password"
-                      placeholderTextColor={COLORS.textMuted}
-                      secureTextEntry={!showConfirmPassword}
-                      onBlur={onBlur}
-                      onChangeText={onChange}
-                      value={value}
-                    />
-                  )}
-                />
-                <TouchableOpacity
-                  style={styles.showHideBtn}
-                  onPress={() => setShowConfirmPassword((v) => !v)}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  <Text style={styles.showHideText}>
-                    {showConfirmPassword ? "Hide" : "Show"}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-              {errors.confirmPassword && (
-                <Text style={styles.fieldError}>
-                  {errors.confirmPassword.message}
-                </Text>
-              )}
-            </View>
-
-            <TouchableOpacity
-              style={[
-                styles.signUpBtn,
-                isSubmitting && styles.signUpBtnDisabled,
-              ]}
-              onPress={handleSubmit(onSubmit)}
-              disabled={isSubmitting}
-              activeOpacity={0.85}
-            >
-              {isSubmitting ? (
-                <ActivityIndicator color={COLORS.white} />
-              ) : (
-                <Text style={styles.signUpText}>Sign up</Text>
-              )}
-            </TouchableOpacity>
-
-            <View style={styles.footerRow}>
-              <Text style={styles.footerText}>Already have an account?</Text>
-              <TouchableOpacity
-                onPress={() => router.replace("/(auth)/login" as any)}
-              >
-                <Text style={styles.footerLink}> Sign in</Text>
-              </TouchableOpacity>
-            </View>
+            ))}
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+          <TouchableOpacity className="bg-primary p-4 rounded-xl items-center" onPress={verify} disabled={busy}>
+            <Text className="text-white font-bold">{busy ? "Checking…" : "Verify"}</Text>
+          </TouchableOpacity>
+        </>
+      ) : (
+        <TouchableOpacity className="bg-primary p-4 rounded-xl items-center" onPress={submit} disabled={busy}>
+          <Text className="text-white font-bold">{busy ? "Sending…" : "Send verification code"}</Text>
+        </TouchableOpacity>
+      )}
+      <TouchableOpacity
+        className="items-center mt-6"
+        onPress={() => router.replace("/(auth)/login" as any)}
+      >
+        <Text className="text-primary font-bold">Use login instead</Text>
+      </TouchableOpacity>
+    </View>
   );
-}
-
-function createStyles(
-  s: (n: number) => number,
-  fs: (n: number) => number,
-  isTablet: boolean,
-) {
-  return StyleSheet.create({
-    safeArea: {
-      flex: 1,
-      backgroundColor: COLORS.bg,
-    },
-    scrollContent: {
-      flexGrow: 1,
-      justifyContent: "center",
-      paddingHorizontal: s(24),
-      paddingVertical: s(32),
-    },
-    formWrapper: {
-      width: "100%",
-      maxWidth: isTablet ? 480 : undefined,
-      alignSelf: "center",
-    },
-    header: {
-      alignItems: "center",
-      marginBottom: s(28),
-    },
-    brandBar: {
-      backgroundColor: COLORS.primary,
-      height: s(12),
-      width: s(64),
-      borderRadius: s(6),
-      marginBottom: s(12),
-    },
-    brandTitle: {
-      fontSize: fs(28),
-      fontWeight: "700",
-      color: COLORS.primary,
-      marginBottom: s(4),
-    },
-    brandSubtitle: {
-      fontSize: fs(15),
-      color: COLORS.textMuted,
-    },
-    errorBanner: {
-      backgroundColor: COLORS.dangerBg,
-      borderWidth: 1,
-      borderColor: COLORS.dangerBorder,
-      borderRadius: s(12),
-      padding: s(16),
-      marginBottom: s(24),
-    },
-    errorText: {
-      color: COLORS.danger,
-      textAlign: "center",
-      fontSize: fs(13),
-      fontWeight: "500",
-    },
-    field: {
-      marginBottom: s(16),
-    },
-    label: {
-      fontSize: fs(13.5),
-      fontWeight: "500",
-      color: COLORS.textMuted,
-      marginBottom: s(8),
-    },
-    input: {
-      backgroundColor: COLORS.card,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      borderRadius: s(12),
-      paddingHorizontal: s(16),
-      paddingVertical: s(14),
-      fontSize: fs(16),
-      color: COLORS.text,
-    },
-    passwordRow: {
-      position: "relative",
-      justifyContent: "center",
-    },
-    passwordInput: {
-      paddingRight: s(64),
-    },
-    showHideBtn: {
-      position: "absolute",
-      right: s(14),
-    },
-    showHideText: {
-      fontSize: fs(13),
-      fontWeight: "600",
-      color: COLORS.primaryDark,
-    },
-    fieldError: {
-      color: COLORS.danger,
-      fontSize: fs(13),
-      marginTop: s(4),
-    },
-    signUpBtn: {
-      backgroundColor: COLORS.primary,
-      paddingVertical: s(16),
-      borderRadius: s(12),
-      alignItems: "center",
-      justifyContent: "center",
-      marginTop: s(8),
-      shadowColor: COLORS.primaryDark,
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.15,
-      shadowRadius: 4,
-      elevation: 2,
-    },
-    signUpBtnDisabled: {
-      opacity: 0.7,
-    },
-    signUpText: {
-      color: COLORS.white,
-      fontWeight: "700",
-      fontSize: fs(17),
-    },
-    footerRow: {
-      flexDirection: "row",
-      justifyContent: "center",
-      alignItems: "center",
-      marginTop: s(24),
-    },
-    footerText: {
-      color: COLORS.textMuted,
-      fontSize: fs(13.5),
-    },
-    footerLink: {
-      color: COLORS.primary,
-      fontSize: fs(13.5),
-      fontWeight: "700",
-    },
-  });
 }

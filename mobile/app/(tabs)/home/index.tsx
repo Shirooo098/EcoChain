@@ -5,13 +5,12 @@ import {
   Platform,
   RefreshControl,
   View,
+  TouchableOpacity,
+  Text,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  scale,
-  verticalScale,
-} from "react-native-size-matters";
+import { scale, verticalScale } from "react-native-size-matters";
 
 import Header from "../../../components/home/bannerHeader";
 import { useProfile } from "@/hooks/useProfile";
@@ -20,27 +19,22 @@ import Analytics from "../../../components/home/analyticsCard";
 import ImpactCard from "../../../components/home/impactCard";
 import LocationCard from "../../../components/home/locationCard";
 import RecentTransaction from "../../../components/home/recentTransaction";
+import { useRouter } from "expo-router";
 
 export default function Home() {
+  const router = useRouter();
   const { state, actions } = useProfile();
   const { profile, refreshing } = state;
   const { onRefresh } = actions;
 
   const insets = useSafeAreaInsets();
 
-  const bottomPadding =
-    Platform.OS === "ios" ? insets.bottom + 20 : 110;
+  const bottomPadding = Platform.OS === "ios" ? insets.bottom + 20 : 110;
 
   return (
     <View className="flex-1">
       <LinearGradient
-        colors={[
-          "#4B84C4",
-          "#6EA4D7",
-          "#9CC6EA",
-          "#C8E0EE",
-          "#E7EEF3",
-        ]}
+        colors={["#4B84C4", "#6EA4D7", "#9CC6EA", "#C8E0EE", "#E7EEF3"]}
         locations={[0, 0.18, 0.35, 0.55, 1]}
         className="flex-1"
       >
@@ -68,6 +62,14 @@ export default function Home() {
             userName={profile?.name}
             avatarUri={profile?.image ?? undefined}
           />
+          <TouchableOpacity
+            className="mx-4 rounded-2xl bg-white px-5 py-4 shadow-sm"
+            onPress={() => router.push("/(tabs)/home/kiosk-pass" as any)}
+          >
+            <Text className="text-center font-bold text-primary">
+              Create kiosk pass
+            </Text>
+          </TouchableOpacity>
           <PointsCard />
           <LocationCard />
           <Analytics />

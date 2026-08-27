@@ -33,7 +33,11 @@ export interface ScoredSubmissionItem {
 
 export class KioskSubmissionError extends Error {
   constructor(
-    public code: "invalid-items" | "invalid-item" | "reservation-not-open",
+    public code:
+      | "invalid-items"
+      | "invalid-item"
+      | "reservation-not-open"
+      | "reservation-conflict",
   ) {
     super(code);
   }
@@ -118,7 +122,9 @@ async function findReplay(
   source: typeof db | Tx,
   kioskId: string,
   clientSubmissionId: string,
-): Promise<FinalizeKioskSubmissionResult | undefined> {
+): Promise<
+  (FinalizeKioskSubmissionResult & { reservationId: string | null }) | undefined
+> {
   const [existing] = await source
     .select({
       id: submission.id,
@@ -163,6 +169,7 @@ async function findReplay(
     replayed: true,
     balance: priorUser?.pointsBalance ?? null,
     authMethod,
+    reservationId: existing.reservationId,
   };
 }
 
@@ -171,7 +178,12 @@ async function finalizeInTransaction(
   input: FinalizeKioskSubmissionInput,
 ): Promise<FinalizeKioskSubmissionResult> {
   const replay = await findReplay(tx, input.kioskId, input.clientSubmissionId);
-  if (replay) return replay;
+  if (replay) {
+    if (replay.reservationId !== input.reservationId)
+      throw new KioskSubmissionError("reservation-conflict");
+    const { reservationId: _reservationId, ...result } = replay;
+    return result;
+  }
 
   const now = new Date();
   const [reservation] = await tx
@@ -253,6 +265,7 @@ export async function finalizeKioskSubmission(
   try {
     return await db.transaction((tx) => finalizeInTransaction(tx, input));
   } catch (error) {
+    if (error instanceof KioskSubmissionError) throw error;
     // A concurrent request may win the unique kiosk/idempotency constraint.
     // Re-read the winner so retries have the same response as ordinary replays.
     const winner = await findReplay(
@@ -260,7 +273,12 @@ export async function finalizeKioskSubmission(
       input.kioskId,
       input.clientSubmissionId,
     );
-    if (winner) return winner;
+    if (winner) {
+      if (winner.reservationId !== input.reservationId)
+        throw new KioskSubmissionError("reservation-conflict");
+      const { reservationId: _reservationId, ...result } = winner;
+      return result;
+    }
     throw error;
   }
 }

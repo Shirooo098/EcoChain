@@ -2,10 +2,19 @@ import "dotenv/config";
 import { randomUUID } from "crypto";
 import { db } from "../lib/db";
 import { kiosk } from "../lib/schema";
+import { createHash } from "crypto";
+import { requireEnv } from "../lib/required-env";
+import { eq } from "drizzle-orm";
 
 async function seedKiosk() {
+  const apiKey = requireEnv("KIOSK_API_KEY");
   const existing = await db.select().from(kiosk).limit(1);
   if (existing.length > 0) {
+    if (!existing[0].apiKeyHash)
+      await db
+        .update(kiosk)
+        .set({ apiKeyHash: createHash("sha256").update(apiKey).digest("hex") })
+        .where(eq(kiosk.id, existing[0].id));
     console.log("Kiosk already seeded, skipping.");
     return;
   }
@@ -23,6 +32,7 @@ async function seedKiosk() {
     longitude: null,
     openTime: "08:00",
     closeTime: "17:00",
+    apiKeyHash: createHash("sha256").update(apiKey).digest("hex"),
   });
 
   console.log("Seeded the initial kiosk.");

@@ -6,6 +6,11 @@ import * as schema from "./schema";
 import { validateE164 } from "./phone";
 import { logSecurityEvent } from "../modules/security/security.controller";
 import dotenv from "dotenv";
+import { requireEnv } from "./required-env";
+import { smsGateway } from "../modules/sms-verification";
+import { isPublicRegistrationAllowed } from "./public-registration";
+import { createHash } from "node:crypto";
+import { eq } from "drizzle-orm";
 
 dotenv.config();
 
@@ -14,7 +19,7 @@ export const auth = betterAuth({
     provider: "pg",
     schema,
   }),
-  secret: process.env.BETTER_AUTH_SECRET || "fallback-dev-secret-please-change",
+  secret: requireEnv("BETTER_AUTH_SECRET"),
   baseURL: process.env.BETTER_AUTH_URL || "http://localhost:5000",
   trustedOrigins: [
     process.env.FRONTEND_URL || "http://localhost:3000",
@@ -89,14 +94,27 @@ export const auth = betterAuth({
         type: "string",
         required: false,
       },
+      profileCompleted: {
+        type: "boolean",
+        required: false,
+        defaultValue: true,
+      },
+      termsAcceptedAt: { type: "date", required: false },
+      termsVersion: { type: "string", required: false },
     },
   },
-  socialProviders: {
-    google: {
-      clientId: process.env.GOOGLE_CLIENT_ID || "google-client-id",
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET || "google-client-secret",
-    },
-  },
+  socialProviders: (() => {
+    const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+    const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+    if (Boolean(clientId) !== Boolean(clientSecret)) {
+      throw new Error(
+        "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be configured together.",
+      );
+    }
+    return clientId && clientSecret
+      ? { google: { clientId, clientSecret } }
+      : {};
+  })(),
   // Security event logging — appends to security_audit_log rather than
   // touching any existing user/session/account behavior. Only the two
   // events with no duplicate-risk are wired here for now: password change
@@ -106,6 +124,20 @@ export const auth = betterAuth({
   // left out until a before/after diff can confirm it only fires on the
   // actual false->true transition, not on every unrelated profile update.
   databaseHooks: {
+    user: {
+      create: {
+        before: async (newUser) => {
+          if (
+            typeof newUser.email === "string" &&
+            newUser.email.endsWith("@phone.ecochain.internal")
+          ) {
+            if (!(await isPublicRegistrationAllowed()))
+              throw new Error("PUBLIC_REGISTRATION_DISABLED");
+            return { data: { ...newUser, profileCompleted: false } };
+          }
+        },
+      },
+    },
     account: {
       update: {
         after: async (account) => {
@@ -121,6 +153,34 @@ export const auth = betterAuth({
     },
     session: {
       create: {
+        before: async (newSession, context) => {
+          if (!context) return;
+          const headers = (context as any).request?.headers as
+            Headers | undefined;
+          const client = headers?.get("x-ecochain-client")?.toLowerCase();
+          const flow = headers?.get("x-ecochain-flow")?.toLowerCase();
+          if (client !== "mobile" && client !== "web")
+            throw new Error("AUTH_CLIENT_REQUIRED");
+          if (client === "web" && flow === "registration")
+            throw new Error("WEB_REGISTRATION_FORBIDDEN");
+          const current = (
+            await db
+              .select()
+              .from(schema.user)
+              .where(eq(schema.user.id, newSession.userId))
+              .limit(1)
+          )[0];
+          if (!current) return false;
+          if (flow === "registration" && current.profileCompleted)
+            throw new Error("ACCOUNT_ALREADY_COMPLETE");
+          if (
+            client === "web" &&
+            !["admin", "moderator"].includes(current.role ?? "user")
+          )
+            throw new Error("GOVERNANCE_ROLE_REQUIRED");
+          if (client === "mobile" && current.role !== "user")
+            throw new Error("MOBILE_USER_REQUIRED");
+        },
         after: async (session) => {
           await logSecurityEvent(
             session.userId,
@@ -138,39 +198,22 @@ export const auth = betterAuth({
       adminRole: ["admin", "moderator"],
     }),
     phoneNumber({
-      sendOTP: async ({ phoneNumber, code }, request) => {
-        console.log(`[SMS VERIFICATION] Dispatching OTP ${code} via Semaphore to ${phoneNumber}`);
-
-        const apiKey = process.env.SEMAPHORE_API_KEY;
-        const senderName = process.env.SEMAPHORE_SENDER_NAME || "SEMAPHORE";
-
-        if (!apiKey || apiKey === "mock_semaphore_key") {
-          console.warn(`[SMS VERIFICATION WARNING] SEMAPHORE_API_KEY not configured. OTP code is: ${code}`);
-          return;
-        }
-
-        try {
-          const response = await fetch("https://api.semaphore.co/api/v4/messages", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              apikey: apiKey,
-              number: phoneNumber,
-              message: `Your EcoChain verification code is: ${code}. Never share this code with anyone.`,
-              sendername: senderName,
-            }),
-          });
-
-          if (!response.ok) {
-            const errBody = await response.text();
-            console.error(`[SEMAPHORE ERROR] Failed to send SMS OTP: ${response.status} - ${errBody}`);
-          }
-        } catch (error) {
-          console.error(`[SEMAPHORE NETWORK ERROR] Could not dispatch OTP to Semaphore API:`, error);
-        }
+      sendOTP: async ({ phoneNumber, code }) => {
+        await smsGateway.sendOTP(phoneNumber, code);
+      },
+      sendPasswordResetOTP: async ({ phoneNumber, code }) => {
+        await smsGateway.sendOTP(
+          phoneNumber,
+          code,
+          "Your EcoChain password reset code is {{code}}.",
+        );
       },
       phoneNumberValidator: (num) => validateE164(num), // Rejects non-canonical phone strings
-      // requireVerification: true, // Enforces SMS OTP verification before signing in
+      signUpOnVerification: {
+        getTempEmail: (phoneNumber) =>
+          `p-${createHash("sha256").update(phoneNumber).digest("hex")}@phone.ecochain.internal`,
+        getTempName: () => "EcoChain User",
+      },
     }),
   ],
 });
