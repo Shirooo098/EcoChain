@@ -1,7 +1,6 @@
 import { Router, Request, Response, NextFunction } from "express";
 import multer from "multer";
-import { auth } from "../../lib/auth";
-import { fromNodeHeaders } from "better-auth/node";
+import { requireCompletedMobileUser } from "../../middleware/auth.middleware";
 import { uploadAvatar } from "./avatar.controller";
 
 export const avatarRouter = Router();
@@ -17,33 +16,22 @@ const upload = multer({
   },
 });
 
-async function requireSession(req: Request, res: Response, next: NextFunction) {
-  try {
-    const session = await auth.api.getSession({
-      headers: fromNodeHeaders(req.headers),
-    });
+avatarRouter.post(
+  "/upload-avatar",
+  ...requireCompletedMobileUser,
+  upload.single("file"),
+  uploadAvatar,
+);
 
-    if (!session) {
-      return res.status(401).json({ error: "Unauthorized" });
+avatarRouter.use(
+  (err: any, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof multer.MulterError) {
+      return res.status(400).json({ error: err.message });
     }
-
-    (req as any).session = session;
-    next();
-  } catch (err) {
-    console.error("Session check failed:", err);
-    return res.status(500).json({ error: "Session check failed" });
-  }
-}
-
-avatarRouter.post("/upload-avatar", requireSession, upload.single("file"), uploadAvatar);
-
-avatarRouter.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-  if (err instanceof multer.MulterError) {
-    return res.status(400).json({ error: err.message });
-  }
-  if (err) {
-    console.error("Avatar route error:", err);
-    return res.status(500).json({ error: err.message || "Upload failed" });
-  }
-  _next();
-});
+    if (err) {
+      console.error("Avatar route error:", err);
+      return res.status(500).json({ error: err.message || "Upload failed" });
+    }
+    _next();
+  },
+);

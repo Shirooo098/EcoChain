@@ -1,9 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { Bell, Search } from "lucide-react";
 
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
-import { authClient } from "@/lib/auth-client";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -32,14 +30,8 @@ const INITIAL_NOTIFICATIONS: NotificationPreferencesType = {
 };
 
 export function SystemSettingsPage() {
-  const navigate = useNavigate();
   const [general, setGeneral] = useState(INITIAL_GENERAL);
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
-
-  async function handleSignOut() {
-    await authClient.signOut();
-    navigate("/login", { replace: true });
-  }
 
   function handleSaveGeneral(next: GeneralSettings) {
     setGeneral(next);
@@ -79,7 +71,9 @@ export function SystemSettingsPage() {
       <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-6">
         <section className="flex items-center justify-between rounded-xl border bg-card p-6">
           <div>
-            <h2 className="text-base font-semibold text-foreground">Appearance</h2>
+            <h2 className="text-base font-semibold text-foreground">
+              Appearance
+            </h2>
             <p className="text-sm text-muted-foreground">
               Switch between light and dark mode.
             </p>
@@ -88,7 +82,10 @@ export function SystemSettingsPage() {
         </section>
 
         <GeneralSettingsForm initial={general} onSave={handleSaveGeneral} />
-        <NotificationPreferences initial={notifications} onSave={handleSaveNotifications} />
+        <NotificationPreferences
+          initial={notifications}
+          onSave={handleSaveNotifications}
+        />
         {/* TODO: replace hardcoded "admin" with the real signed-in user's role once a useAuth()/session hook exposing it is wired in here. */}
         <SecuritySection role="admin" />
         <DangerZone />

@@ -117,6 +117,7 @@ export function AnnouncementHistory({ refreshKey }: AnnouncementHistoryProps) {
                   </>
                 )}
                 {a.sentByName && <span>&middot; by {a.sentByName}</span>}
+                <span>&middot; {a.status}</span>
               </div>
             </CardContent>
           </Card>

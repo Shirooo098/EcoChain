@@ -15,10 +15,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { sendAnnouncement } from "@/lib/announcements-api";
+import { announcementSchema, MARIKINA_BARANGAYS, sendAnnouncement } from "@/lib/announcements-api";
 import type { AnnouncementDraft, AnnouncementTarget } from "@/types/announcement";
-
-const BARANGAY_OPTIONS = ["Barangay San Roque", "Barangay Poblacion", "Barangay Sta. Cruz"];
 
 const TITLE_MAX = 80;
 const BODY_MAX = 500;
@@ -37,12 +35,13 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
   const [isSending, setIsSending] = useState(false);
 
   function validate(): string | null {
-    if (!title.trim()) return "Title is required.";
-    if (title.length > TITLE_MAX) return `Title must be ${TITLE_MAX} characters or fewer.`;
-    if (!body.trim()) return "Message body is required.";
-    if (body.length > BODY_MAX) return `Message must be ${BODY_MAX} characters or fewer.`;
-    if (target === "barangay" && !barangay) return "Pick a barangay to target.";
-    return null;
+    const result = announcementSchema.safeParse({
+      target,
+      barangay: target === "barangay" ? barangay : null,
+      title,
+      body,
+    });
+    return result.success ? null : result.error.issues[0]?.message ?? "Invalid announcement.";
   }
 
   async function handleSend() {
@@ -86,7 +85,7 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
         <div className="text-center">
           <h3 className="text-lg font-semibold text-foreground">Compose Announcement</h3>
           <p className="text-sm text-muted-foreground">
-            Send push notifications to mobile app users.
+            Publish an in-app announcement for mobile users.
           </p>
         </div>
 
@@ -127,7 +126,7 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
                 <SelectValue placeholder="Select a barangay" />
               </SelectTrigger>
               <SelectContent>
-                {BARANGAY_OPTIONS.map((b) => (
+                {MARIKINA_BARANGAYS.map((b) => (
                   <SelectItem key={b} value={b}>
                     {b}
                   </SelectItem>

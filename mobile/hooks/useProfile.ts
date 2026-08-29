@@ -30,9 +30,6 @@ export function useProfile(): UseProfileResult {
   const router = useRouter();
   const [refreshing, setRefreshing] = useState(false);
 
-  console.log("USER:", user);
-  console.log("USER JSON:", JSON.stringify(user, null, 2));
-
   const profile = useMemo<User | null>(() => {
     if (!user) return null;
 

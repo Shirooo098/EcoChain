@@ -23,17 +23,19 @@ import { useAuthContext } from "@/context/auth-context";
 import { IconQrcode } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 
-
 const managementItems = [
   { label: "Overview", href: "/dashboard", icon: LayoutGrid },
   { label: "Kiosk Monitoring", href: "/kiosk-monitoring", icon: MapPin },
   { label: "Inventory", href: "/inventory", icon: Package },
   { label: "Transaction ", href: "/transaction-module", icon: IconQrcode },
   { label: "User Management", href: "/user-management", icon: Users },
-  { label: "Analytics and Reports", href: "/analytics-reports", icon: BarChart2 },
+  {
+    label: "Analytics and Reports",
+    href: "/analytics-reports",
+    icon: BarChart2,
+  },
   { label: "Audit Log", href: "/audit-log", icon: History },
 ];
-
 
 const otherItems = [
   { label: "Announcements", href: "/announcements", icon: Megaphone },
@@ -45,9 +47,20 @@ export function Sidebar() {
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  
+
   const navigate = useNavigate();
-  const { signOut } = useAuthContext();
+  const { user, signOut } = useAuthContext();
+
+  const displayName = user?.name || "Governance User";
+  const displayRole = user?.role
+    ? `${user.role.charAt(0).toUpperCase()}${user.role.slice(1)}`
+    : "Governance";
+  const initials = displayName
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
   const isActive = (href: string) => pathname === href;
 
@@ -57,7 +70,6 @@ export function Sidebar() {
     await signOut();
     navigate("/login", { replace: true });
   };
-
 
   return (
     <>
@@ -80,12 +92,12 @@ export function Sidebar() {
 
       <aside
         className={cn(
-    "fixed inset-y-0 left-0 z-50 flex h-screen shrink-0 flex-col bg-black text-gray-300 transition-all duration-200",
-    "lg:sticky lg:top-0 lg:z-auto",
-    mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
-    collapsed ? "lg:w-16" : "lg:w-60",
-    "w-60"
-  )}
+          "fixed inset-y-0 left-0 z-50 flex h-screen shrink-0 flex-col bg-black text-gray-300 transition-all duration-200",
+          "lg:sticky lg:top-0 lg:z-auto",
+          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
+          collapsed ? "lg:w-16" : "lg:w-60",
+          "w-60",
+        )}
       >
         {/* Logo */}
         <div className="flex items-center justify-between gap-2 px-5 pt-6 pb-4">
@@ -123,9 +135,7 @@ export function Sidebar() {
         {/* Navigation */}
         <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3">
           {!collapsed && (
-            <p className="px-2 pb-2 pt-2 text-xs text-gray-500">
-              Management
-            </p>
+            <p className="px-2 pb-2 pt-2 text-xs text-gray-500">Management</p>
           )}
 
           <ul className="space-y-1">
@@ -140,7 +150,7 @@ export function Sidebar() {
                     collapsed && "justify-center",
                     isActive(href)
                       ? "bg-gradient-to-r from-sky-400 to-blue-500 text-white shadow-sm"
-                      : "text-gray-400 hover:bg-white/5 hover:text-white"
+                      : "text-gray-400 hover:bg-white/5 hover:text-white",
                   )}
                 >
                   <Icon size={16} className="shrink-0" />
@@ -164,7 +174,7 @@ export function Sidebar() {
                     collapsed && "justify-center",
                     isActive(href)
                       ? "bg-gradient-to-r from-sky-400 to-blue-500 text-white shadow-sm"
-                      : "text-gray-400 hover:bg-white/5 hover:text-white"
+                      : "text-gray-400 hover:bg-white/5 hover:text-white",
                   )}
                 >
                   <Icon size={16} />
@@ -180,21 +190,19 @@ export function Sidebar() {
           <div
             className={cn(
               "mb-4 flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-white/5",
-              collapsed && "justify-center"
+              collapsed && "justify-center",
             )}
           >
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-700 font-semibold text-white">
-              AU
+              {initials}
             </div>
 
             {!collapsed && (
               <div>
                 <div className="text-sm font-medium text-white">
-                  Admin User
+                  {displayName}
                 </div>
-                <div className="text-xs text-gray-400">
-                  CEMO Director
-                </div>
+                <div className="text-xs text-gray-400">{displayRole}</div>
               </div>
             )}
           </div>
@@ -209,7 +217,7 @@ export function Sidebar() {
                 collapsed && "justify-center",
                 isActive("/system-settings")
                   ? "bg-gradient-to-r from-sky-400 to-blue-500 text-white shadow-sm"
-                  : "text-gray-400 hover:bg-white/5 hover:text-white"
+                  : "text-gray-400 hover:bg-white/5 hover:text-white",
               )}
             >
               <Settings size={16} />
@@ -221,7 +229,7 @@ export function Sidebar() {
               title={collapsed ? "Logout" : undefined}
               className={cn(
                 "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-gray-400 transition-colors hover:bg-white/5 hover:text-white",
-                collapsed && "justify-center"
+                collapsed && "justify-center",
               )}
             >
               <LogOut size={16} />

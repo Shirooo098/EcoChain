@@ -1,4 +1,15 @@
+import { z } from "zod";
+
 const API_BASE = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/v1`;
+
+const roleSchema = z.enum(["user", "moderator", "admin"]);
+const banReasonSchema = z.string().trim().min(3).max(500);
+const banDurationSchema = z.union([
+  z.literal(60 * 60 * 24),
+  z.literal(60 * 60 * 24 * 7),
+  z.literal(60 * 60 * 24 * 30),
+]);
+const userIdSchema = z.string().trim().min(1).max(128);
 
 async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -42,28 +53,37 @@ export const api = {
       "/users",
     ),
 
-  updateUserRole: (userId: string, newRole: string) =>
-    apiFetch(`/admin/users/${userId}/governance-action`, {
+  updateUserRole: (userId: string, newRole: string) => {
+    const validatedUserId = userIdSchema.parse(userId);
+    const role = roleSchema.parse(newRole);
+    return apiFetch(`/admin/users/${encodeURIComponent(validatedUserId)}/governance-action`, {
       method: "POST",
       body: JSON.stringify({
-        newRole,
+        newRole: role,
         revokeReason: "Role changed via User Management",
       }),
-    }),
+    });
+  },
 
   toggleUserBan: (
     userId: string,
     banned: boolean,
     banReason?: string,
     banExpiresIn?: number,
-  ) =>
-    apiFetch(`/admin/users/${userId}/ban`, {
+  ) => {
+    const validatedUserId = userIdSchema.parse(userId);
+    if (banned) {
+      banReasonSchema.parse(banReason);
+      if (banExpiresIn !== undefined) banDurationSchema.parse(banExpiresIn);
+    }
+    return apiFetch(`/admin/users/${encodeURIComponent(validatedUserId)}/ban`, {
       method: "PATCH",
       body: JSON.stringify({ banned, banReason, banExpiresIn }),
-    }),
+    });
+  },
 
   deleteUser: (userId: string) =>
-    apiFetch(`/admin/users/${userId}`, { method: "DELETE" }),
+    apiFetch(`/admin/users/${encodeURIComponent(userIdSchema.parse(userId))}`, { method: "DELETE" }),
 
   logAuditEvent: (event: {
     actionType: string;

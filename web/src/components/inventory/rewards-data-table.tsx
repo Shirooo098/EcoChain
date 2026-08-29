@@ -95,6 +95,7 @@ import {
   type RewardStatus,
   type StockStatus,
 } from "@/types/reward"
+import { rewardImageSchema } from "@/lib/rewards"
 
 // ---------------------------------------------------------------------------
 // Drag handle
@@ -244,8 +245,8 @@ function EditRewardDialog({ reward, open, onOpenChange, onSave }: EditRewardDial
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (!file.type.startsWith("image/")) {
-      setError("Please choose an image file.")
+    if (!rewardImageSchema.safeParse(file).success) {
+      setError("Image must be JPEG, PNG, or WebP and no larger than 5MB.")
       return
     }
 

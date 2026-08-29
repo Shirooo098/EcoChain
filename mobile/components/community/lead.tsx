@@ -14,6 +14,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LeaderboardUser } from "../../types/community";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 
+const DEFAULT_AVATAR = require("../../assets/images/cemo.png");
+
 export interface LeaderboardProps {
   data?: LeaderboardUser[];
   currentUserId?: string;
@@ -88,11 +90,11 @@ const PODIUM_CONFIG: Record<
 // ---------------------------------------------------------------------------
 const TrendIndicator = ({ rank, previousRank }: TrendIndicatorProps) => {
   if (previousRank == null || previousRank === rank) {
-    return <Text style={styles.trendNeutral}>–</Text>;
+    return <Text className="text-[#8E9892]" style={styles.trendNeutral}>–</Text>;
   }
   const improved = rank < previousRank; // lower rank number = better placement
   return (
-    <Text style={improved ? styles.trendUp : styles.trendDown}>
+    <Text className={improved ? "text-[#18834d]" : "text-[#C0392B]"} style={improved ? styles.trendUp : styles.trendDown}>
       {improved ? "▲" : "▼"}
     </Text>
   );
@@ -146,7 +148,7 @@ export default function Leaderboard({
   const others = sorted.filter((u) => u.rank > 3);
 
   const currentUser =
-    sorted.find((u) => u.id === currentUserId) ??
+      sorted.find((u) => u.isSelf || u.id === currentUserId) ??
     (pinnedUser && pinnedUser.role !== "admin" && pinnedUser.role !== "moderator"
       ? pinnedUser
       : undefined);
@@ -160,8 +162,7 @@ export default function Leaderboard({
 
   const onViewableItemsChanged = useRef(
     ({ viewableItems }: { viewableItems: ViewToken[] }) => {
-      if (!currentUserId) return;
-      const found = viewableItems.some((v) => v.item?.id === currentUserId);
+      const found = viewableItems.some((v) => v.item?.isSelf || (currentUserId && v.item?.id === currentUserId));
       setIsYouRowVisible(found);
     },
   ).current;
@@ -176,7 +177,7 @@ export default function Leaderboard({
 
         <View style={styles.avatarWrap}>
           <Image
-            source={{ uri: user.avatar }}
+            source={user.avatar ? { uri: user.avatar } : DEFAULT_AVATAR}
             style={[styles.avatar, { borderColor: config.ringColor }]}
           />
           <View style={[styles.rankCircle, { backgroundColor: config.badgeColor }]}>
@@ -200,12 +201,15 @@ export default function Leaderboard({
   };
 
   const RankRow = ({ item }: RankRowProps) => {
-    const isYou = item.id === currentUserId;
+    const isYou = item.isSelf || item.id === currentUserId;
     return (
       <View style={[styles.listCard, isYou && styles.youCard]}>
         <Text style={[styles.rank, isYou && { color: "#FFF" }]}>{item.rank}</Text>
 
-        <Image source={{ uri: item.avatar }} style={styles.smallAvatar} />
+        <Image
+          source={item.avatar ? { uri: item.avatar } : DEFAULT_AVATAR}
+          style={styles.smallAvatar}
+        />
 
         <View style={styles.infoContainer}>
           <Text
@@ -238,7 +242,7 @@ export default function Leaderboard({
   const renderItem = ({ item }: { item: LeaderboardUser }) => <RankRow item={item} />;
 
   return (
-    <View style={styles.container}>
+    <View className="flex-1" style={{ paddingHorizontal: scale(18), paddingTop: verticalScale(8) }}>
       <Text style={styles.title} maxFontSizeMultiplier={1.2}>
         Leaderboard
       </Text>
@@ -249,7 +253,7 @@ export default function Leaderboard({
         </View>
       ) : (
         <>
-          <View style={styles.podium}>
+          <View className="flex-row items-end justify-evenly" style={{ marginBottom: verticalScale(26) }}>
             <PodiumCard user={topThree[1]} />
             <PodiumCard user={topThree[0]} />
             <PodiumCard user={topThree[2]} />
@@ -297,7 +301,7 @@ export default function Leaderboard({
               ) : undefined
             }
             ListEmptyComponent={
-              <View style={styles.centerFill}>
+      <View className="flex-1 items-center justify-center">
                 <Text style={{ color: "#999" }}>No rankings yet.</Text>
               </View>
             }

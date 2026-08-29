@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { View, Text } from "react-native";
 import {
   Stack,
   useRouter,
@@ -13,61 +13,97 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query-client";
 import { AuthProvider } from "@/context/auth-context";
 import { useAuth } from "@/hooks/use-auth";
+import "../global.css";
+
+type AccessState =
+  | "REGISTRATION_REQUIRED"
+  | "ACCOUNT_RESTRICTED"
+  | "ROLE_NOT_ALLOWED"
+  | "PHONE_VERIFICATION_REQUIRED"
+  | "FULL_ACCESS"
+  | undefined;
+
+function getRedirectTarget({
+  isAuthenticated,
+  accessState,
+  segments,
+}: {
+  isAuthenticated: boolean;
+  accessState: AccessState;
+  segments: string[];
+}): string | null {
+  const inAuthGroup = segments[0] === "(auth)";
+  const inTabsGroup = segments[0] === "(tabs)";
+  const authRoute = segments[1] ?? "";
+
+  if (!isAuthenticated) {
+    return inAuthGroup ? null : "/(auth)/login";
+  }
+
+  switch (accessState) {
+    case "ACCOUNT_RESTRICTED":
+    case "ROLE_NOT_ALLOWED":
+      return inAuthGroup && authRoute === "login" ? null : "/(auth)/login";
+
+    case "REGISTRATION_REQUIRED":
+      return inAuthGroup && authRoute === "register" ? null : "/(auth)/register";
+
+    case "PHONE_VERIFICATION_REQUIRED":
+      return inAuthGroup && ["sign-up", "verify-registration"].includes(authRoute)
+        ? null
+        : "/(auth)/sign-up";
+
+    case "FULL_ACCESS":
+      return inTabsGroup ? null : "/(tabs)/home";
+
+    default:
+      return null;
+  }
+}
 
 function AuthGate() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, access, accessLoading, accessError } = useAuth();
   const segments = useSegments();
   const router = useRouter();
   const rootNavigationState = useRootNavigationState();
 
+  const isReady = rootNavigationState?.key != null;
+  const isResolvingAccess = isAuthenticated && (accessLoading || accessError);
+
   useEffect(() => {
-    console.log(
-      "segments:",
-      segments,
-      "isAuthenticated:",
+    if (isLoading || isResolvingAccess || !isReady) return;
+
+    const target = getRedirectTarget({
       isAuthenticated,
-      "isLoading:",
-      isLoading,
-      "navigationReady:",
-      !!rootNavigationState?.key,
-    );
+      accessState: access?.state,
+      segments,
+    });
 
-    // Wait for authentication to finish loading
-    if (isLoading) return;
+    if (target) router.replace(target as any);
+  }, [access, isAuthenticated, isResolvingAccess, isLoading, isReady, segments, router]);
 
-    // Wait until the Root Layout navigator has mounted
-    if (!rootNavigationState?.key) return;
+  if (isLoading || (isAuthenticated && accessLoading)) {
+    return <AuthStatusScreen text="Loading..." />;
+  }
 
-    const inAuthGroup = segments[0] === "(auth)";
-    const inTabsGroup = segments[0] === "(tabs)";
-
-    if (!isAuthenticated && !inAuthGroup) {
-      router.replace("/(auth)/login");
-    } else if (isAuthenticated && !inTabsGroup) {
-      router.replace("/(tabs)/home");
-    }
-  }, [isAuthenticated, isLoading, segments, router, rootNavigationState?.key]);
-
-  if (isLoading) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        Loading...
-      </View>
-    );
+  if (isAuthenticated && accessError) {
+    return <AuthStatusScreen text="Unable to determine account access." />;
   }
 
   return <Stack screenOptions={{ headerShown: false }} />;
 }
 
+function AuthStatusScreen({ text }: { text: string }) {
+  return (
+    <View className="items-center justify-center flex-1">
+      <Text>{text}</Text>
+    </View>
+  );
+}
+
 export default function RootLayout() {
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView className="flex-1">
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <BottomSheetModalProvider>

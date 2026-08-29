@@ -1,32 +1,15 @@
 import "dotenv/config";
 import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
-
-console.log("=== Environment Variables Check ===");
-console.log(
-  "DATABASE_URL:",
-  !!process.env.DATABASE_URL ? "✅ Loaded" : "❌ Missing",
-);
-console.log(
-  "PORT:",
-  process.env.PORT
-    ? `✅ Loaded (${process.env.PORT})`
-    : "⚠️ Using Default (5000)",
-);
-console.log(
-  "FRONTEND_URL:",
-  process.env.FRONTEND_URL
-    ? `✅ Loaded (${process.env.FRONTEND_URL})`
-    : "⚠️ Using Default",
-);
-console.log("===================================");
-
 import { authRouter } from "./modules/auth/auth.routes";
 import { registrationRouter } from "./modules/registration/registration.routes";
 import { systemSettingsRouter } from "./modules/system-settings/system-settings.routes";
 import { protectedRouter } from "./modules/protected";
 import { avatarRouter } from "./modules/avatar/avatar.routes";
-import { rewardsRouter } from "./modules/rewards/rewards.routes";
+import {
+  rewardsRouter,
+  userRewardsRouter,
+} from "./modules/rewards/rewards.routes";
 
 import { cartRouter } from "./modules/cart/cart.routes";
 import { redemptionsRouter } from "./modules/redemption/redemptions.routes";
@@ -52,6 +35,25 @@ import { securityRouter } from "./modules/security/security.route";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+console.log("=== Environment Variables Check ===");
+console.log(
+  "DATABASE_URL:",
+  !!process.env.DATABASE_URL ? "✅ Loaded" : "❌ Missing",
+);
+console.log(
+  "PORT:",
+  process.env.PORT
+    ? `✅ Loaded (${process.env.PORT})`
+    : "⚠️ Using Default (5000)",
+);
+console.log(
+  "FRONTEND_URL:",
+  process.env.FRONTEND_URL
+    ? `✅ Loaded (${process.env.FRONTEND_URL})`
+    : "⚠️ Using Default",
+);
+console.log("===================================");
 
 /**
  * CORS Configuration:
@@ -93,10 +95,10 @@ app.use("/api/v1/admin/system-settings", systemSettingsRouter);
 
 // Protected Domain API Routes (/api/v1/*) gated by Auth & verified SMS OTP
 app.use("/api/v1/rewards", rewardsRouter);
+app.use("/api/v1/user/rewards", userRewardsRouter);
 app.use("/api/v1/cart", cartRouter);
 app.use("/api/v1/redemptions", redemptionsRouter);
 app.use("/api/v1/points", pointsRouter);
-app.use("/api/v1", protectedRouter);
 
 app.use("/api/v1/admin/redemptions", adminRedemptionsRouter);
 
@@ -117,6 +119,7 @@ app.use("/api/v1/announcements", announcementsRouter);
 
 app.use("/api/v1/security", securityRouter);
 
+app.use("/api/v1", protectedRouter);
 // Base Health Check Endpoint
 app.get("/health", (req: Request, res: Response) => {
   res.json({

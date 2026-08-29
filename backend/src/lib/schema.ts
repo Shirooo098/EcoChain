@@ -44,7 +44,7 @@ export const user = pgTable("user", {
 
   pointsBalance: integer("points_balance").notNull().default(0),
   profileVisibility: text("profile_visibility").notNull().default("community"),
-  profileCompleted: boolean("profile_completed").notNull().default(true),
+  profileCompleted: boolean("profile_completed").notNull().default(false),
   termsAcceptedAt: timestamp("terms_accepted_at"),
   termsVersion: text("terms_version"),
 });
@@ -62,6 +62,8 @@ export const session = pgTable(
       .notNull(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
+    registrationPhoneProofAt: timestamp("registration_phone_proof_at"),
+    registrationPhoneProofNumber: text("registration_phone_proof_number"),
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
@@ -109,6 +111,16 @@ export const verification = pgTable(
       .notNull(),
   },
   (table) => [index("verification_identifier_idx").on(table.identifier)],
+);
+
+export const otpThrottle = pgTable(
+  "otp_throttle",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").notNull().default(0),
+    windowStart: timestamp("window_start").notNull(),
+  },
+  (table) => [index("otp_throttle_window_start_idx").on(table.windowStart)],
 );
 
 export const userRelations = relations(user, ({ many }) => ({

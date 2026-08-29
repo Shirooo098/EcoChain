@@ -9,6 +9,9 @@ export interface User {
   emailVerified?: boolean;
   phoneNumber?: string;
   phoneNumberVerified?: boolean;
+  profileCompleted?: boolean;
+  termsAcceptedAt?: string | Date | null;
+  termsVersion?: string | null;
 
   image?: string | null;
   isVerified?: boolean;
@@ -49,4 +52,17 @@ export interface AuthState {
   session: Session | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+}
+
+export type MobileAccessState =
+  | "FULL_ACCESS"
+  | "REGISTRATION_REQUIRED"
+  | "PHONE_VERIFICATION_REQUIRED"
+  | "ACCOUNT_RESTRICTED"
+  | "ROLE_NOT_ALLOWED";
+
+export interface MobileAccess {
+  state: MobileAccessState;
+  missing?: string[];
+  nextStep?: "phone" | "credentials" | "address";
 }
