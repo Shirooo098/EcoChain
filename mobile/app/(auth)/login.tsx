@@ -103,9 +103,7 @@ export default function Login() {
       }
 
       await refetchSession();
-      // Navigation is now handled entirely by AuthGate in the root layout,
-      // which watches `isAuthenticated` and redirects once it's actually true.
-      // Don't router.replace here — doing so races AuthGate and bounces you back to login.
+      router.replace("/(tabs)/home");
     } catch (err: any) {
       const msg = err?.message || "An unexpected error occurred during login.";
       if (isRoleAccessError(err, msg)) {
@@ -219,6 +217,9 @@ export default function Login() {
                 <Text style={styles.linkAccent}>Create account</Text>
               </TouchableOpacity>
             </View>
+            <TouchableOpacity onPress={() => router.push("/(auth)/sign-up?continueRegistration=1" as any)}>
+              <Text style={styles.continueLink}>Continue Registration</Text>
+            </TouchableOpacity>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -351,6 +352,13 @@ function createStyles(s: (n: number) => number, fs: (n: number) => number, isTab
       color: COLORS.primaryDark,
       fontSize: fs(13.5),
       fontWeight: "600",
+    },
+    continueLink: {
+      color: COLORS.primary,
+      fontSize: fs(13.5),
+      fontWeight: "600",
+      textAlign: "center",
+      marginTop: s(16),
     },
   });
 }

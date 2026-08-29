@@ -20,9 +20,9 @@ import {
   KioskSubmissionError,
   SUBMISSION_RESERVATION_LIFETIME_MS,
 } from "./submission-finalization";
+import { CURRENT_TERMS_VERSION } from "../../lib/profile-completion";
 
 const DEFAULT_MULTIPLIER_VERSION = "defaults-v1";
-const CURRENT_TERMS_VERSION = "2026-01";
 async function activeMaterialRateMultipliers(
   source: any,
 ): Promise<{ rates: Record<string, MaterialRate>; version: string }> {

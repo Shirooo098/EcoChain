@@ -372,7 +372,7 @@ export default function HelpCenterScreen({
 
   return (
     <ScrollView
-      style={styles.screen}
+      className="flex-1 bg-[#F5F6F5]"
       contentContainerStyle={[
         styles.content,
         {
@@ -384,17 +384,17 @@ export default function HelpCenterScreen({
       keyboardShouldPersistTaps="handled"
     >
       {/* Header */}
-      <View style={styles.header}>
+      <View className="flex-row items-center" style={styles.header}>
         <TouchableOpacity
-          style={styles.backButton}
+          className="items-center justify-center" style={styles.backButton}
           onPress={onBack}
           activeOpacity={0.7}
         >
           <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
         </TouchableOpacity>
         <View>
-          <Text style={styles.headerTitle}>Help Center</Text>
-          <Text style={styles.headerSubtitle}>Frequently asked questions</Text>
+          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Help Center</Text>
+          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Frequently asked questions</Text>
         </View>
       </View>
 
@@ -454,7 +454,7 @@ export default function HelpCenterScreen({
                   onPress={() => toggleFaq(faq.key)}
                   disabled={isSearching}
                 >
-                  <View style={styles.faqHeaderRow}>
+                  <View className="flex-row items-center justify-between">
                     <Text style={styles.faqQuestion}>{faq.question}</Text>
                     {!isSearching && (
                       <Ionicons
@@ -500,18 +500,12 @@ export default function HelpCenterScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F5F6F5",
-  },
 
   content: {
     paddingHorizontal: scale(20),
   },
 
   header: {
-    flexDirection: "row",
-    alignItems: "center",
     paddingVertical: verticalScale(14),
   },
 
@@ -519,20 +513,15 @@ const styles = StyleSheet.create({
     width: scale(36),
     height: scale(36),
     borderRadius: scale(12),
-    alignItems: "center",
-    justifyContent: "center",
     marginRight: scale(12),
   },
 
   headerTitle: {
     fontSize: moderateScale(18),
-    fontWeight: "700",
-    color: "#1D1D1D",
   },
 
   headerSubtitle: {
     fontSize: moderateScale(13),
-    color: "#9CA3AF",
     marginTop: verticalScale(2),
   },
 
@@ -627,11 +616,6 @@ const styles = StyleSheet.create({
     }),
   },
 
-  faqHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
 
   faqQuestion: {
     flex: 1,

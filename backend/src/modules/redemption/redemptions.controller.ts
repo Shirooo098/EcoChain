@@ -1,9 +1,15 @@
 import { Request, Response } from "express";
-import { randomUUID } from "crypto";
+import { randomBytes, randomUUID } from "crypto";
 import { eq, and, inArray, desc } from "drizzle-orm";
 import { db } from "../../lib/db";
-import { cartItem, reward, redemption, redemptionItem, pointsTransaction, user } from "../../lib/schema";
+import { cartItem, reward, redemption, redemptionItem } from "../../lib/schema";
+import { debit } from "../../lib/points-ledger";
 import { computeStockStatus } from "../rewards/rewards.controller";
+import { z } from "zod";
+
+const redemptionInput = z.object({
+  items: z.array(z.object({ rewardId: z.string().trim().min(1), quantity: z.coerce.number().int().positive().max(99) })).min(1),
+});
 
 function getUserId(req: Request): string {
   return (req as any).user.id;
@@ -12,7 +18,8 @@ function getUserId(req: Request): string {
 function generateClaimCode(length = 6): string {
   const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   let code = "";
-  for (let i = 0; i < length; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  const bytes = randomBytes(length);
+  for (let i = 0; i < length; i++) code += chars[bytes[i] % chars.length];
   return code;
 }
 
@@ -21,43 +28,44 @@ const EXPIRY_DAYS = 3;
 
 export const createRedemption = async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const rawItems = req.body.items as { rewardId: string; quantity: number }[] | undefined;
-
-  if (!Array.isArray(rawItems) || rawItems.length === 0)
-    return res.status(400).json({ error: "No items to redeem." });
+  const parsedInput = redemptionInput.safeParse(req.body);
+  if (!parsedInput.success) return res.status(400).json({ error: "Each item needs a valid rewardId and quantity." });
+  const rawItems = parsedInput.data.items;
 
   const requested = new Map<string, number>();
   for (const it of rawItems) {
-    const rewardId = String(it?.rewardId || "");
-    const quantity = Number(it?.quantity);
-    if (!rewardId || !Number.isInteger(quantity) || quantity <= 0 || quantity > 99) {
-      return res.status(400).json({ error: "Each item needs a valid rewardId and quantity." });
-    }
-    requested.set(rewardId, (requested.get(rewardId) ?? 0) + quantity);
+    const rewardId = it.rewardId;
+    const quantity = it.quantity;
+    const combinedQuantity = (requested.get(rewardId) ?? 0) + quantity;
+    if (combinedQuantity > 99) return res.status(400).json({ error: "Each item needs a valid rewardId and quantity." });
+    requested.set(rewardId, combinedQuantity);
   }
   const rewardIds = [...requested.keys()];
 
   try {
     const result = await db.transaction(async (tx) => {
-      // Lock the user row so two concurrent redemptions can't both pass the balance check.
-      const [userRow] = await tx.select().from(user).where(eq(user.id, userId)).for("update");
-      if (!userRow) throw { status: 404, message: "User not found." };
-
       // Lock the reward rows so two concurrent redemptions can't oversell stock.
-      const rewardRows = await tx.select().from(reward).where(inArray(reward.id, rewardIds)).for("update");
+      const rewardRows = await tx
+        .select()
+        .from(reward)
+        .where(inArray(reward.id, rewardIds))
+        .for("update");
       const rewardById = new Map(rewardRows.map((r) => [r.id, r]));
 
       let totalPoints = 0;
       for (const [rewardId, quantity] of requested) {
         const r = rewardById.get(rewardId);
-        if (!r) throw { status: 404, message: "One of the rewards no longer exists." };
-        if (r.status !== "Active") throw { status: 400, message: `${r.title} is no longer available.` };
-        if (r.quantity < quantity) throw { status: 400, message: `Not enough stock for ${r.title}.` };
+        if (!r)
+          throw {
+            status: 404,
+            message: "One of the rewards no longer exists.",
+          };
+        if (r.status !== "Active")
+          throw { status: 400, message: `${r.title} is no longer available.` };
+        if (r.quantity < quantity)
+          throw { status: 400, message: `Not enough stock for ${r.title}.` };
         totalPoints += r.points * quantity;
       }
-
-      const currentBalance = userRow.pointsBalance ?? 0;
-      if (currentBalance < totalPoints) throw { status: 400, message: "Insufficient points." };
 
       const redemptionId = randomUUID();
       const claimCode = generateClaimCode();
@@ -76,7 +84,14 @@ export const createRedemption = async (req: Request, res: Response) => {
         expiresAt,
       });
 
-      const items: { id: string; title: string; points: number; category: string | null; image: string | null; quantity: number }[] = [];
+      const items: {
+        id: string;
+        title: string;
+        points: number;
+        category: string | null;
+        image: string | null;
+        quantity: number;
+      }[] = [];
 
       for (const [rewardId, quantity] of requested) {
         const r = rewardById.get(rewardId)!;
@@ -95,25 +110,39 @@ export const createRedemption = async (req: Request, res: Response) => {
         const remainingStock = r.quantity - quantity;
         await tx
           .update(reward)
-          .set({ quantity: remainingStock, stockStatus: computeStockStatus(remainingStock) })
+          .set({
+            quantity: remainingStock,
+            stockStatus: computeStockStatus(remainingStock),
+          })
           .where(eq(reward.id, r.id));
 
-        items.push({ id: r.id, title: r.title, points: r.points, category: r.category, image: r.image || null, quantity });
+        items.push({
+          id: r.id,
+          title: r.title,
+          points: r.points,
+          category: r.category,
+          image: r.image || null,
+          quantity,
+        });
       }
 
-      await tx.update(user).set({ pointsBalance: currentBalance - totalPoints }).where(eq(user.id, userId));
-
-      await tx.insert(pointsTransaction).values({
-        id: randomUUID(),
+      const remainingPoints = await debit(tx, {
         userId,
-        amount: -totalPoints,
+        amount: totalPoints,
         reason: "redemption",
         referenceId: redemptionId,
       });
 
       // Whether these came from the cart or a direct Buy Now, drop them from
       // the cart so it stays consistent with what was actually redeemed.
-      await tx.delete(cartItem).where(and(eq(cartItem.userId, userId), inArray(cartItem.rewardId, rewardIds)));
+      await tx
+        .delete(cartItem)
+        .where(
+          and(
+            eq(cartItem.userId, userId),
+            inArray(cartItem.rewardId, rewardIds),
+          ),
+        );
 
       return {
         id: redemptionId,
@@ -124,7 +153,7 @@ export const createRedemption = async (req: Request, res: Response) => {
         expiresAt: expiresAt.toISOString(),
         pickupLocation: PICKUP_LOCATION,
         totalPoints,
-        remainingPoints: currentBalance - totalPoints,
+        remainingPoints,
         items,
       };
     });
@@ -148,7 +177,10 @@ export const listRedemptions = async (req: Request, res: Response) => {
 
     const ids = redemptions.map((r) => r.id);
     const items = ids.length
-      ? await db.select().from(redemptionItem).where(inArray(redemptionItem.redemptionId, ids))
+      ? await db
+          .select()
+          .from(redemptionItem)
+          .where(inArray(redemptionItem.redemptionId, ids))
       : [];
 
     const itemsByRedemption = new Map<string, typeof items>();
@@ -176,7 +208,7 @@ export const listRedemptions = async (req: Request, res: Response) => {
           image: it.image ?? undefined,
           quantity: it.quantity,
         })),
-      }))
+      })),
     );
   } catch (err) {
     console.error("Failed to fetch redemption history:", err);

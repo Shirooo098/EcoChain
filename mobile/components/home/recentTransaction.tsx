@@ -41,22 +41,23 @@ export default function RecentTransaction() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Deposit transactions</Text>
+      <View className="flex-row items-center justify-between" style={styles.header}>
+        <Text className="text-[#111827]" style={styles.title}>Deposit transactions</Text>
 
         <TouchableOpacity onPress={handleViewAll}>
-          <Text style={styles.viewAll}>View all</Text>
+          <Text className="text-[#6FA8DC]" style={styles.viewAll}>View all</Text>
         </TouchableOpacity>
       </View>
 
       {transactions.map((item, index) => (
         <TouchableOpacity
           key={index}
+          className="bg-white"
           style={styles.card}
           activeOpacity={0.8}
           onPress={handleCardPress}
         >
-          <View style={styles.leftSection}>
+          <View className="flex-1 flex-row items-center" style={styles.leftSection}>
             <View style={styles.iconContainer}>
               <Ionicons
                 name="location-outline"
@@ -67,6 +68,7 @@ export default function RecentTransaction() {
 
             <View style={styles.textContainer}>
               <Text
+                className="text-[#111827]"
                 style={styles.location}
                 numberOfLines={1}
                 ellipsizeMode="tail"
@@ -75,6 +77,7 @@ export default function RecentTransaction() {
               </Text>
 
               <Text
+                className="text-[#8A8A8A]"
                 style={styles.subtitle}
                 numberOfLines={1}
                 ellipsizeMode="tail"
@@ -84,10 +87,10 @@ export default function RecentTransaction() {
             </View>
           </View>
 
-          <View style={styles.rightSection}>
-            <Text style={styles.points}>{item.points}</Text>
+          <View className="items-end justify-center" style={styles.rightSection}>
+            <Text className="text-[#6FA8DC]" style={styles.points}>{item.points}</Text>
 
-            <Text style={styles.time}>{item.time}</Text>
+            <Text className="text-[#A0A0A0]" style={styles.time}>{item.time}</Text>
           </View>
         </TouchableOpacity>
       ))}
@@ -103,9 +106,6 @@ const styles = StyleSheet.create({
   },
 
   header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
     marginBottom: verticalScale(14),
   },
 
@@ -130,10 +130,6 @@ const styles = StyleSheet.create({
 
     marginBottom: verticalScale(12),
 
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-
     shadowColor: "#000",
     shadowOffset: {
       width: 0,
@@ -147,9 +143,6 @@ const styles = StyleSheet.create({
   },
 
   leftSection: {
-    flexDirection: "row",
-    alignItems: "center",
-
     flex: 1,
     minWidth: 0,
 
@@ -190,9 +183,6 @@ const styles = StyleSheet.create({
   },
 
   rightSection: {
-    alignItems: "flex-end",
-    justifyContent: "center",
-
     flexShrink: 0,
 
     marginLeft: scale(8),

@@ -28,20 +28,20 @@ export default function PointsCard({
   });
 
   return (
-    <View style={styles.card}>
+    <View className="bg-[#3a8cda]" style={styles.card}>
       {/* Decorative background circles */}
       <View style={styles.circleOuter} pointerEvents="none" />
       <View style={styles.circleInner} pointerEvents="none" />
       <View style={styles.circleBottom} pointerEvents="none" />
 
       {/* Header */}
-      <View style={styles.header}>
+      <View className="flex-row items-center justify-between">
         <Text style={styles.label}>{title}</Text>
       </View>
 
       {/* Points Section */}
-      <View style={styles.pointsContainer}>
-        <View style={styles.iconContainer}>
+      <View className="flex-row items-center" style={styles.pointsContainer}>
+        <View className="items-center justify-center bg-[rgba(255,255,255,0.18)]" style={styles.iconContainer}>
           <MaterialCommunityIcons
             name="recycle"
             size={moderateScale(28)}
@@ -72,8 +72,9 @@ export default function PointsCard({
           ]}
         >
           {({ pressed }) => (
-            <View style={styles.buttonContent}>
+            <View className="flex-row items-center justify-start" style={styles.buttonContent}>
               <Text
+                className="text-[#eee7e7]"
                 style={[styles.buttonText, pressed && styles.buttonTextPressed]}
               >
                 Explore rewards
@@ -147,12 +148,6 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.05)",
   },
 
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-
   label: {
     fontSize: moderateScale(16),
     color: "#eee7e7",
@@ -161,9 +156,6 @@ const styles = StyleSheet.create({
   },
 
   pointsContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-
     marginTop: verticalScale(12),
     marginBottom: verticalScale(10),
   },
@@ -209,9 +201,6 @@ const styles = StyleSheet.create({
   },
 
   buttonContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-start",
     paddingLeft: scale(4),
   },
 

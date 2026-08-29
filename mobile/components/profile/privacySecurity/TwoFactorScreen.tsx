@@ -66,7 +66,7 @@ export default function TwoFactorScreen({
 
   return (
     <ScrollView
-      style={styles.screen}
+      className="flex-1 bg-[#F5F6F5]"
       contentContainerStyle={[
         styles.content,
         {
@@ -77,24 +77,24 @@ export default function TwoFactorScreen({
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View style={styles.header}>
+      <View className="flex-row items-center" style={styles.header}>
         <TouchableOpacity
-          style={styles.backButton}
+          className="items-center justify-center" style={styles.backButton}
           onPress={onBack}
           activeOpacity={0.7}
         >
           <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
         </TouchableOpacity>
         <View>
-          <Text style={styles.headerTitle}>Two-Factor Authentication</Text>
-          <Text style={styles.headerSubtitle}>Optional extra layer of security</Text>
+          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Two-Factor Authentication</Text>
+          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Optional extra layer of security</Text>
         </View>
       </View>
 
       {/* Hero status card */}
-      <View style={styles.heroCard}>
+      <View className="items-center rounded-xl bg-white" style={styles.heroCard}>
         <View
-          style={[styles.heroIconWrap, isTwoFactorOn && styles.heroIconWrapActive]}
+          className="items-center justify-center rounded-xl" style={[styles.heroIconWrap, isTwoFactorOn && styles.heroIconWrapActive]}
         >
           <Ionicons
             name="finger-print-outline"
@@ -102,29 +102,29 @@ export default function TwoFactorScreen({
             color={isTwoFactorOn ? ACCENT : "#9CA3AF"}
           />
         </View>
-        <Text style={styles.heroTitle}>
+        <Text className="font-bold text-[#1D1D1D]" style={styles.heroTitle}>
           {isTwoFactorOn ? "Two-factor is on" : "Two-factor is off"}
         </Text>
-        <Text style={styles.heroSubtitle}>
+        <Text className="text-center text-[#9CA3AF]" style={styles.heroSubtitle}>
           Add a verification step so only you can access your eco points.
         </Text>
       </View>
 
       {/* Verification method */}
-      <Text style={styles.sectionTitle}>VERIFICATION METHOD</Text>
-      <View style={styles.card}>
+      <Text className="ml-1 text-xs font-semibold tracking-wide text-[#9CA3AF]" style={styles.sectionTitle}>VERIFICATION METHOD</Text>
+      <View className="rounded-xl bg-white px-1" style={styles.card}>
         <TouchableOpacity
-          style={[styles.row, styles.rowBorder]}
+          className="flex-row items-center border-b border-[#F1F2F4] px-3"
           onPress={hasPhoneNumber ? undefined : onAddPhoneNumber}
           activeOpacity={hasPhoneNumber ? 1 : 0.6}
           disabled={hasPhoneNumber}
         >
-          <View style={styles.rowTextWrap}>
-            <Text style={styles.rowLabel}>SMS code</Text>
+          <View className="mr-2 flex-1" style={styles.rowTextWrap}>
+            <Text className="font-bold text-[#1D1D1D]" style={styles.rowLabel}>SMS code</Text>
             {hasPhoneNumber ? (
               <Text style={styles.rowSubtitle}>
                 Send codes to{" "}
-                <Text style={styles.phoneText}>{phoneNumber}</Text>
+                <Text className="font-semibold text-[#4F82B3]">{phoneNumber}</Text>
               </Text>
             ) : (
               <Text style={styles.rowSubtitleMuted}>
@@ -141,12 +141,12 @@ export default function TwoFactorScreen({
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.row, styles.rowBorder]}
+          className="flex-row items-center border-b border-[#F1F2F4] px-3"
           onPress={onSetUpAuthenticator}
           activeOpacity={0.6}
         >
-          <View style={styles.rowTextWrap}>
-            <Text style={styles.rowLabel}>Authenticator app</Text>
+          <View className="mr-2 flex-1" style={styles.rowTextWrap}>
+            <Text className="font-bold text-[#1D1D1D]" style={styles.rowLabel}>Authenticator app</Text>
             <Text style={styles.rowSubtitle}>Google Authenticator or Authy</Text>
           </View>
           <Text style={styles.rowRightText}>
@@ -156,12 +156,12 @@ export default function TwoFactorScreen({
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.row}
+          className="flex-row items-center px-3"
           onPress={onGenerateBackupCodes}
           activeOpacity={0.6}
         >
-          <View style={styles.rowTextWrap}>
-            <Text style={styles.rowLabel}>Backup codes</Text>
+          <View className="mr-2 flex-1" style={styles.rowTextWrap}>
+            <Text className="font-bold text-[#1D1D1D]" style={styles.rowLabel}>Backup codes</Text>
             <Text style={styles.rowSubtitle}>
               {backupCodesRemaining} single-use recovery codes
             </Text>
@@ -172,16 +172,16 @@ export default function TwoFactorScreen({
       </View>
 
       {/* Backup method warning */}
-      <View style={styles.warningBox}>
+      <View className="flex-row rounded-xl" style={styles.warningBox}>
         <Ionicons
           name="shield-outline"
           size={moderateScale(16)}
           color={INFO_ACCENT}
           style={styles.warningIcon}
         />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.warningTitle}>Keep a backup method</Text>
-          <Text style={styles.warningText}>
+        <View className="flex-1">
+          <Text className="font-bold" style={styles.warningTitle}>Keep a backup method</Text>
+          <Text className="text-[#4F82A0]" style={styles.warningText}>
             If you lose your phone, backup codes are the only way to recover
             your account without visiting the CEMO office.
           </Text>
@@ -308,10 +308,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(12),
   },
 
-  rowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#F1F2F4",
-  },
 
   rowTextWrap: {
     flex: 1,
@@ -335,10 +331,6 @@ const styles = StyleSheet.create({
     color: "#D97706",
   },
 
-  phoneText: {
-    color: INFO_ACCENT,
-    fontWeight: "600",
-  },
 
   rowRightText: {
     fontSize: moderateScale(13),

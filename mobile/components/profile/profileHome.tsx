@@ -64,15 +64,7 @@ export default function ProfileHome({
     refreshing = false,
   } = state;
 
-  const computedIsVerified = isProfileComplete({
-    name: profile?.name,
-    houseNo: profile?.houseNo,
-    street: profile?.street,
-    barangay: profile?.barangay,
-    city: profile?.city,
-    province: profile?.stateOrProvince, // or profile?.province if that's your field
-    zipCode: profile?.zipCode,
-  });
+  const computedIsVerified = isProfileComplete(profile);
   const { onRetry, onRefresh, onSignOut } =
     actions;
   const insets = useSafeAreaInsets();
@@ -82,7 +74,7 @@ export default function ProfileHome({
       <LinearGradient
         colors={GRADIENT_COLORS}
         locations={GRADIENT_LOCATIONS}
-        style={[styles.container, styles.centerContent]}
+        className="flex-1 items-center justify-center"
       >
         <ActivityIndicator size="large" color="#fff" />
       </LinearGradient>
@@ -94,12 +86,12 @@ export default function ProfileHome({
       <LinearGradient
         colors={GRADIENT_COLORS}
         locations={GRADIENT_LOCATIONS}
-        style={[styles.container, styles.centerContent]}
+        className="flex-1 items-center justify-center"
       >
-        <Text style={styles.errorText}>{error}</Text>
+        <Text className="text-center text-white" style={styles.errorText}>{error}</Text>
         {onRetry && (
-          <TouchableOpacity style={styles.retryButton} onPress={onRetry}>
-            <Text style={styles.retryText}>Try Again</Text>
+          <TouchableOpacity className="rounded-xl bg-white" style={{ paddingHorizontal: scale(24), paddingVertical: verticalScale(10) }} onPress={onRetry}>
+            <Text className="font-bold text-[#4B84C4]">Try Again</Text>
           </TouchableOpacity>
         )}
       </LinearGradient>
@@ -110,7 +102,7 @@ export default function ProfileHome({
     <LinearGradient
       colors={GRADIENT_COLORS}
       locations={GRADIENT_LOCATIONS}
-      style={styles.container}
+      className="flex-1"
     >
       {/* Background Decorations */}
       <View pointerEvents="none" style={styles.backgroundShapes}>
@@ -157,33 +149,10 @@ export default function ProfileHome({
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-
-  centerContent: {
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
   errorText: {
-    color: "#fff",
     fontSize: 15,
-    textAlign: "center",
     marginBottom: verticalScale(16),
     paddingHorizontal: scale(24),
-  },
-
-  retryButton: {
-    backgroundColor: "#fff",
-    paddingHorizontal: scale(24),
-    paddingVertical: verticalScale(10),
-    borderRadius: scale(10),
-  },
-
-  retryText: {
-    color: "#4B84C4",
-    fontWeight: "700",
   },
 
   content: {

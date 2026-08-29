@@ -107,8 +107,8 @@ const KioskSelectModal = forwardRef<KioskSelectModalRef, KioskSelectModalProps>(
         backgroundStyle={styles.sheetBackground}
       >
         <SafeAreaView edges={["bottom"]} style={styles.sheetContent}>
-          <View style={styles.header}>
-            <Text style={styles.title}>Select Drop-off Location</Text>
+      <View className="flex-row items-center justify-between" style={styles.header}>
+        <Text className="text-[#1D1D1D]" style={styles.title}>Select Drop-off Location</Text>
             <Pressable
               onPress={() => sheetRef.current?.dismiss()}
               style={styles.closeBtn}
@@ -117,7 +117,7 @@ const KioskSelectModal = forwardRef<KioskSelectModalRef, KioskSelectModalProps>(
             </Pressable>
           </View>
 
-          <View style={styles.searchBox}>
+      <View className="flex-row items-center border border-[#E2E4E1] bg-[#F7F8F7]" style={styles.searchBox}>
             <Ionicons name="search" size={moderateScale(18)} color={MUTED} />
             <TextInput
               style={styles.searchInput}
@@ -136,7 +136,7 @@ const KioskSelectModal = forwardRef<KioskSelectModalRef, KioskSelectModalProps>(
             ListHeaderComponent={
               nearest ? (
                 <>
-                  <Text style={styles.sectionLabel}>Nearest Drop-off</Text>
+      <Text className="text-[#8E9892]" style={styles.sectionLabel}>Nearest Drop-off</Text>
                   <KioskRow
                     kiosk={nearest}
                     selected={nearest.id === selectedKioskId}
@@ -144,10 +144,10 @@ const KioskSelectModal = forwardRef<KioskSelectModalRef, KioskSelectModalProps>(
                     highlighted
                     onPress={() => handleSelect(nearest)}
                   />
-                  <Text style={styles.sectionLabel}>Other Kiosk Locations</Text>
+      <Text className="text-[#8E9892]" style={styles.sectionLabel}>Other Kiosk Locations</Text>
                 </>
               ) : (
-                <Text style={styles.sectionLabel}>Kiosk Locations</Text>
+      <Text className="text-[#8E9892]" style={styles.sectionLabel}>Kiosk Locations</Text>
               )
             }
             renderItem={({ item }: { item: KioskWithDistance }) => (
@@ -159,7 +159,7 @@ const KioskSelectModal = forwardRef<KioskSelectModalRef, KioskSelectModalProps>(
             )}
             ListEmptyComponent={
               <View style={styles.emptyBox}>
-                <Text style={styles.emptyText}>
+        <Text className="text-center text-[#8E9892]" style={styles.emptyText}>
                   No other kiosks available yet.
                 </Text>
               </View>
@@ -213,7 +213,7 @@ function KioskRow({
         <View style={styles.rowIconBox}>
           <Ionicons name="location" size={moderateScale(18)} color={PRIMARY} />
         </View>
-        <View style={{ flex: 1 }}>
+        <View className="flex-1">
           <Text style={styles.rowName} numberOfLines={1}>
             {kiosk.name}
           </Text>

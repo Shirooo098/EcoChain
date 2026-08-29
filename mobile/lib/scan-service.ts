@@ -1,19 +1,26 @@
-import { getStoredToken } from "./auth-client";
-import { parseDetectionResults, ParsedDetectionItem } from "../utils/scan-mapper";
+import { getStoredToken } from "./token-store";
+import {
+  parseDetectionResults,
+  ParsedDetectionItem,
+} from "../utils/scan-mapper";
 
 const baseURL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:5000";
 
 /**
  * Uploads a captured camera still frame to the core backend scanning gateway
  * over an authenticated connection using the User's active session token.
- * 
+ *
  * @param imageUri Local file URI of the captured static photograph snapshot
  * @returns Array of parsed detection results mapped with consumer terminology and bounding box dimensions
  */
-export async function uploadScanImage(imageUri: string): Promise<ParsedDetectionItem[]> {
+export async function uploadScanImage(
+  imageUri: string,
+): Promise<ParsedDetectionItem[]> {
   const token = await getStoredToken();
   if (!token) {
-    throw new Error("Authentication required: No active user session token found.");
+    throw new Error(
+      "Authentication required: No active user session token found.",
+    );
   }
 
   const formData = new FormData();
@@ -25,6 +32,7 @@ export async function uploadScanImage(imageUri: string): Promise<ParsedDetection
 
   const response = await fetch(`${baseURL}/api/v1/user/scan`, {
     method: "POST",
+    credentials: "omit",
     headers: {
       Authorization: `Bearer ${token}`,
     },
@@ -42,7 +50,9 @@ export async function uploadScanImage(imageUri: string): Promise<ParsedDetection
     } catch {
       if (errText) displayMessage = errText;
     }
-    throw new Error(`Scanning Gateway Error (${response.status}): ${displayMessage}`);
+    throw new Error(
+      `Scanning Gateway Error (${response.status}): ${displayMessage}`,
+    );
   }
 
   const data = await response.json();
@@ -157,7 +167,6 @@ export const MATERIAL_META: Record<
   },
 };
 
-
 // TEMPORARY MOCK — fakes a classifier so the scan flow is fully
 // testable before a real backend exists. It randomly returns one of
 // your real categories, and occasionally simulates a "nothing
@@ -206,14 +215,16 @@ async function classifyRecyclableLive(photo: Photo): Promise<ScanResult> {
   // Pick highest confidence item from detections array
   const best = detections.reduce(
     (max, item) => (item.confidence > max.confidence ? item : max),
-    detections[0]
+    detections[0],
   );
 
   // Strip technical condition suffixes (_good / _bad)
   const normalized = best.className.replace(/_good$|_bad$/i, "").toLowerCase();
 
   return {
-    material: (normalized in MATERIAL_META ? normalized : "unknown") as MaterialLabel,
+    material: (normalized in MATERIAL_META
+      ? normalized
+      : "unknown") as MaterialLabel,
     confidence: best.confidence,
     boundingBox: best.boundingBox,
     imageWidth: photo.width,

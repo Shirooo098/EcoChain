@@ -7,6 +7,7 @@ export type LeaderboardUser = {
   rank: number;
   previousRank?: number;
   role?: "user" | "admin" | "moderator";
+  isSelf?: boolean;
 };
 
 export type TimeframeTab = "week" | "month" | "all";

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 
 import { REWARD_CATEGORY_SUGGESTIONS, type RewardInput } from "@/types/reward";
+import { rewardImageSchema } from "@/lib/rewards";
 
 interface AddRewardDialogProps {
   onAddReward: (reward: RewardInput, imageFile: File | null) => Promise<void>;
@@ -48,8 +49,8 @@ export function AddRewardDialog({ onAddReward }: AddRewardDialogProps) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      setError("Please choose an image file.");
+    if (!rewardImageSchema.safeParse(file).success) {
+      setError("Image must be JPEG, PNG, or WebP and no larger than 5MB.");
       return;
     }
 

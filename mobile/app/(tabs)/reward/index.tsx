@@ -179,10 +179,11 @@ export default function Reward() {
           paddingBottom: bottomPadding,
         }}
       >
-        <View style={styles.header}>
-          <Text style={styles.title}>Rewards</Text>
+        <View className="flex-row items-center justify-between" style={styles.header}>
+          <Text className="font-bold text-[#111111]" style={styles.title}>Rewards</Text>
 
           <TouchableOpacity
+            className="items-center justify-center bg-transparent"
             style={[
               styles.cartButton,
               {
@@ -203,12 +204,10 @@ export default function Reward() {
             />
 
             {cartCount > 0 && (
-              <View style={styles.cartBadge}>
+              <View className="absolute items-center justify-center rounded-full bg-white" style={styles.cartBadge}>
                 <Text
-                  style={[
-                    styles.cartBadgeText,
-                    { fontSize: moderateScale(10) },
-                  ]}
+                  className="font-bold text-[#3E89C9]"
+                  style={styles.cartBadgeText}
                 >
                   {cartCount}
                 </Text>
@@ -246,40 +245,24 @@ const styles = StyleSheet.create({
   header: {
     marginHorizontal: scale(16),
     marginBottom: verticalScale(8),
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
   },
   title: {
     fontSize: moderateScale(30),
     fontFamily: "Inter_700Bold",
-    color: "#111111",
-    fontWeight: "700",
   },
   cartButton: {
     marginRight: scale(6),
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "transparent",
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 0,
   },
   cartBadge: {
-    position: "absolute",
     top: moderateScale(1),
     right: moderateScale(1),
     minWidth: moderateScale(18),
     height: moderateScale(18),
     borderRadius: moderateScale(8),
-    backgroundColor: "#fff",
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: scale(3),  
+    paddingHorizontal: scale(3),
   },
   cartBadgeText: {
-    color: "#3E89C9",
+    fontSize: moderateScale(10),
     fontFamily: "Inter_700Bold",
   },
   highlight: {

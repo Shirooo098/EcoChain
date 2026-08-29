@@ -33,6 +33,7 @@ export default function ProfileLogout({
   return (
     <>
       <TouchableOpacity
+        className="flex-row items-center justify-center rounded-xl bg-[#F86F63]"
         style={styles.signOutButton}
         onPress={handleSignOut}
         activeOpacity={0.7}
@@ -43,7 +44,7 @@ export default function ProfileLogout({
           color="#ffffff"
           style={{ marginRight: scale(6) }}
         />
-        <Text style={styles.signOutText}>Sign Out</Text>
+        <Text className="font-semibold text-white" style={styles.signOutText}>Sign Out</Text>
       </TouchableOpacity>
 
       {/* Only ONE source of bottom spacing now — tabBarHeight plus a fixed
@@ -51,6 +52,7 @@ export default function ProfileLogout({
           overridden by this inline one. This is what actually clears the
           tab bar instead of running behind it. */}
       <Text
+        className="text-center text-[#B0B6BE]"
         style={[
           styles.footerText,
           { marginBottom: tabBarHeight + verticalScale(65) },
@@ -64,24 +66,15 @@ export default function ProfileLogout({
 
 const styles = StyleSheet.create({
   signOutButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#F86F63",
-    borderRadius: scale(12),
     paddingVertical: verticalScale(14),
     marginBottom: verticalScale(16),
   },
 
   signOutText: {
     fontSize: moderateScale(15),
-    fontWeight: "600",
-    color: "#ffffff",
   },
 
   footerText: {
-    textAlign: "center",
     fontSize: moderateScale(12),
-    color: "#B0B6BE",
   },
 });

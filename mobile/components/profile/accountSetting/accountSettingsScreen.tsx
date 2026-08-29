@@ -101,7 +101,7 @@ export default function AccountSettingsScreen({
 
   return (
     <ScrollView
-      style={styles.screen}
+      className="flex-1 bg-[#F5F6F5]"
       contentContainerStyle={[
         styles.content,
         {
@@ -112,32 +112,32 @@ export default function AccountSettingsScreen({
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View style={styles.header}>
+      <View className="flex-row items-center" style={styles.header}>
         <TouchableOpacity
-          style={styles.backButton}
+          className="items-center justify-center" style={styles.backButton}
           onPress={onBack}
           activeOpacity={0.7}
         >
           <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
         </TouchableOpacity>
         <View>
-          <Text style={styles.headerTitle}>Account Settings</Text>
-          <Text style={styles.headerSubtitle}>Manage your EcoChain identity</Text>
+          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Account Settings</Text>
+          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Manage your EcoChain identity</Text>
         </View>
       </View>
 
       {/* Profile Card */}
-      <View style={styles.profileCard}>
+      <View className="flex-row items-center rounded-2xl bg-white" style={styles.profileCard}>
         {avatarUrl ? (
           <Image source={{ uri: avatarUrl }} style={styles.avatar} />
         ) : (
-          <View style={[styles.avatar, styles.avatarPlaceholder]}>
+          <View className="items-center justify-center bg-[#F3F4F6]" style={styles.avatar}>
             <Ionicons name="person" size={moderateScale(24)} color="#9CA3AF" />
           </View>
         )}
-        <View style={styles.profileInfo}>
-          <Text style={styles.profileName}>{name}</Text>
-          {!!email && <Text style={styles.profileEmail}>{email}</Text>}
+        <View className="flex-1" style={styles.profileInfo}>
+          <Text className="font-bold text-[#1D1D1D]" style={styles.profileName}>{name}</Text>
+          {!!email && <Text className="text-[#9CA3AF]" style={styles.profileEmail}>{email}</Text>}
 
           {isVerified ? (
             <View style={styles.verifiedBadge}>
@@ -164,29 +164,26 @@ export default function AccountSettingsScreen({
       {/* Sections */}
       {sections.map((section) => (
         <View key={section.key} style={styles.sectionWrap}>
-          <Text style={styles.sectionTitle}>{section.title}</Text>
-          <View style={styles.card}>
+          <Text className="ml-1 text-xs font-semibold tracking-wide text-[#9CA3AF]" style={styles.sectionTitle}>{section.title}</Text>
+          <View className="rounded-2xl bg-white px-1" style={styles.card}>
             {section.items.map((item, i) => (
               <TouchableOpacity
                 key={item.key}
-                style={[
-                  styles.row,
-                  i !== section.items.length - 1 && styles.rowBorder,
-                ]}
+                className={`${i !== section.items.length - 1 ? "border-b border-[#F1F2F4] " : ""}flex-row items-center px-3`}
                 onPress={item.onPress}
                 activeOpacity={0.6}
               >
-                <View style={styles.iconWrap}>
+                <View className="items-center justify-center rounded-2xl bg-[#F3F4F6]" style={styles.iconWrap}>
                   <Ionicons
                     name={item.icon}
                     size={moderateScale(18)}
                     color="#374151"
                   />
                 </View>
-                <View style={styles.rowTextWrap}>
-                  <Text style={styles.rowLabel}>{item.label}</Text>
+                <View className="mr-2 flex-1" style={styles.rowTextWrap}>
+                  <Text className="font-medium text-[#1D1D1D]" style={styles.rowLabel}>{item.label}</Text>
                   {!!item.subtitle && (
-                    <Text style={styles.rowSubtitle} numberOfLines={2}>
+                    <Text className="text-[#9CA3AF]" style={styles.rowSubtitle} numberOfLines={2}>
                       {item.subtitle}
                     </Text>
                   )}
@@ -207,20 +204,20 @@ export default function AccountSettingsScreen({
 
       {/* Danger Zone */}
       <View style={styles.sectionWrap}>
-        <Text style={styles.sectionTitle}>DANGER ZONE</Text>
+        <Text className="ml-1 text-xs font-semibold tracking-wide text-[#9CA3AF]" style={styles.sectionTitle}>DANGER ZONE</Text>
         <TouchableOpacity
-          style={styles.dangerCard}
+          className="flex-row items-center rounded-2xl bg-white" style={styles.dangerCard}
           onPress={onDeactivateAccount}
           activeOpacity={0.6}
         >
-          <View style={[styles.iconWrap, styles.dangerIconWrap]}>
+          <View className="bg-[#FEECEC]" style={styles.iconWrap}>
             <FontAwesome5
               name="trash-alt"
               size={moderateScale(15)}
               color="#EF4444"
             />
           </View>
-          <Text style={styles.dangerLabel}>Deactivate Account</Text>
+          <Text className="flex-1 font-medium text-[#EF4444]" style={styles.dangerLabel}>Deactivate Account</Text>
           <Ionicons
             name="chevron-forward"
             size={moderateScale(18)}
@@ -237,10 +234,6 @@ export default function AccountSettingsScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F5F6F5",
-  },
 
   content: {
     paddingHorizontal: scale(20),
@@ -299,11 +292,6 @@ const styles = StyleSheet.create({
     marginRight: scale(14),
   },
 
-  avatarPlaceholder: {
-    backgroundColor: "#F3F4F6",
-    alignItems: "center",
-    justifyContent: "center",
-  },
 
   profileInfo: {
     flex: 1,
@@ -449,9 +437,6 @@ const styles = StyleSheet.create({
     }),
   },
 
-  dangerIconWrap: {
-    backgroundColor: "#FEECEC",
-  },
 
   dangerLabel: {
     flex: 1,

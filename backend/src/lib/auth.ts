@@ -3,14 +3,15 @@ import { bearer, admin, phoneNumber } from "better-auth/plugins";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "./db";
 import * as schema from "./schema";
-import { validateE164 } from "./phone";
+import { normalizePhoneNumber, validateE164 } from "./phone";
 import { logSecurityEvent } from "../modules/security/security.controller";
 import dotenv from "dotenv";
 import { requireEnv } from "./required-env";
 import { smsGateway } from "../modules/sms-verification";
 import { isPublicRegistrationAllowed } from "./public-registration";
 import { createHash } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { evaluateMobileAccess } from "./mobile-access";
 
 dotenv.config();
 
@@ -34,6 +35,12 @@ export const auth = betterAuth({
   ],
   emailAndPassword: {
     enabled: true,
+  },
+  session: {
+    additionalFields: {
+      registrationPhoneProofAt: { type: "date", required: false, input: false },
+      registrationPhoneProofNumber: { type: "string", required: false, input: false },
+    },
   },
   user: {
     additionalFields: {
@@ -97,7 +104,7 @@ export const auth = betterAuth({
       profileCompleted: {
         type: "boolean",
         required: false,
-        defaultValue: true,
+        defaultValue: false,
       },
       termsAcceptedAt: { type: "date", required: false },
       termsVersion: { type: "string", required: false },
@@ -159,6 +166,9 @@ export const auth = betterAuth({
             Headers | undefined;
           const client = headers?.get("x-ecochain-client")?.toLowerCase();
           const flow = headers?.get("x-ecochain-flow")?.toLowerCase();
+          const requestPath = (context as any).request?.url
+            ? new URL((context as any).request.url).pathname
+            : "";
           if (client !== "mobile" && client !== "web")
             throw new Error("AUTH_CLIENT_REQUIRED");
           if (client === "web" && flow === "registration")
@@ -171,8 +181,6 @@ export const auth = betterAuth({
               .limit(1)
           )[0];
           if (!current) return false;
-          if (flow === "registration" && current.profileCompleted)
-            throw new Error("ACCOUNT_ALREADY_COMPLETE");
           if (
             client === "web" &&
             !["admin", "moderator"].includes(current.role ?? "user")
@@ -180,6 +188,31 @@ export const auth = betterAuth({
             throw new Error("GOVERNANCE_ROLE_REQUIRED");
           if (client === "mobile" && current.role !== "user")
             throw new Error("MOBILE_USER_REQUIRED");
+          if (flow === "registration") {
+            const [credential] = await db
+              .select({ id: schema.account.id })
+              .from(schema.account)
+              .where(
+                and(
+                  eq(schema.account.userId, current.id),
+                  eq(schema.account.providerId, "credential"),
+                ),
+              )
+              .limit(1);
+            const access = evaluateMobileAccess(current, Boolean(credential));
+            if (access.state !== "REGISTRATION_REQUIRED")
+              throw new Error(access.state);
+            const verifiedPhone = normalizePhoneNumber(current.phoneNumber ?? "");
+            if (!requestPath.endsWith("/phone-number/verify") || !verifiedPhone)
+              throw new Error("RECENT_PHONE_PROOF_REQUIRED");
+            return {
+              data: {
+                ...newSession,
+                registrationPhoneProofAt: new Date(),
+                registrationPhoneProofNumber: verifiedPhone,
+              },
+            };
+          }
         },
         after: async (session) => {
           await logSecurityEvent(

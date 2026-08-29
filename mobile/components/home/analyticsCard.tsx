@@ -1,40 +1,18 @@
-import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Modal,
-  Pressable,
-  Dimensions, 
-} from "react-native";
-
-
-import { scale, verticalScale, moderateScale } from "react-native-size-matters";
+import React, { useCallback, useMemo, useRef, useState } from "react";
+import { Dimensions, Pressable, StyleSheet, Text, View } from "react-native";
+import { moderateScale, scale, verticalScale } from "react-native-size-matters";
 import Svg, { Circle } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
 import {
-  BottomSheetModal,
   BottomSheetBackdrop,
-  BottomSheetScrollView,
   BottomSheetBackdropProps,
+  BottomSheetModal,
+  BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-// ---------------------------------------------------------------------------
-// Palette — mirrors the naming convention used in reward/rewardStyles.ts so
-// the analytics card visually matches the rest of the app's blue theme.
-// ---------------------------------------------------------------------------
-const ACCENT = "#2F6FAE";
-const ACCENT_SOFT_BG = "#EAF2FC";
-const SUCCESS = "#2F7A4C";
-const SUCCESS_BG = "#EAF7EE";
 const INK = "#1D1D1D";
-const MUTED = "#8E9892";
-
-// Darkest → lightest blue, one segment per material — both on the main card's
-// ring and the modal's progress bars, so the two visually match up.
-const BAR_SHADES = [
+const SHADES = [
   "#1D4E89",
   "#2F6FAE",
   "#4A8FD1",
@@ -44,231 +22,218 @@ const BAR_SHADES = [
   "#D0E8F7",
 ];
 
-// TODO: Replace with real per-material stats from Firebase. Values below are
-// consistent with the "42 deposits / 30.6kg / 7 materials" summary.
-const DATA = [
-  { label: "PET Bottles", value: 22, count: 9, kg: 8.4, points: 180 },
-  { label: "HDPE Bottles", value: 18, count: 8, kg: 6.9, points: 148 },
-  { label: "Tin Cans", value: 15, count: 6, kg: 3.6, points: 96 },
-  { label: "Cardboards", value: 14, count: 6, kg: 7.2, points: 92 },
-  { label: "Aluminum Cans", value: 12, count: 5, kg: 2.4, points: 78 },
-  { label: "Paper Cups", value: 10, count: 4, kg: 1.2, points: 44 },
-  { label: "Plastic Cups", value: 9, count: 4, kg: 0.9, points: 38 },
-];
+type Period = "Today" | "Week" | "Month";
+type Material = { label: string; count: number; kg: number; points: number };
+type PeriodData = {
+  kg: number;
+  points: number;
+  outgoingPoints: number | null;
+  materials: Material[];
+};
 
-const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
+const PERIODS: Record<Period, PeriodData> = {
+  Today: {
+    kg: 2.1,
+    points: 45,
+    outgoingPoints: null,
+    materials: [
+      { label: "PET Bottles", count: 1, kg: 0.8, points: 18 },
+      { label: "Tin Cans", count: 1, kg: 0.5, points: 12 },
+      { label: "Cardboards", count: 1, kg: 0.8, points: 15 },
+    ],
+  },
+  Week: {
+    kg: 8.7,
+    points: 205,
+    outgoingPoints: null,
+    materials: [
+      { label: "PET Bottles", count: 4, kg: 2.8, points: 72 },
+      { label: "HDPE Bottles", count: 3, kg: 2.1, points: 51 },
+      { label: "Tin Cans", count: 2, kg: 1.1, points: 30 },
+      { label: "Cardboards", count: 2, kg: 1.8, points: 36 },
+      { label: "Paper Cups", count: 1, kg: 0.9, points: 16 },
+    ],
+  },
+  Month: {
+    kg: 30.6,
+    points: 676,
+    outgoingPoints: null,
+    materials: [
+      { label: "PET Bottles", count: 9, kg: 8.4, points: 180 },
+      { label: "HDPE Bottles", count: 8, kg: 6.9, points: 148 },
+      { label: "Tin Cans", count: 6, kg: 3.6, points: 96 },
+      { label: "Cardboards", count: 6, kg: 7.2, points: 92 },
+      { label: "Aluminum Cans", count: 5, kg: 2.4, points: 78 },
+      { label: "Paper Cups", count: 4, kg: 1.2, points: 44 },
+      { label: "Plastic Cups", count: 4, kg: 0.9, points: 38 },
+    ],
+  },
+};
 
-const { height: SCREEN_HEIGHT, width: SCREEN_WIDTH } = Dimensions.get("window");
+function assertPeriodTotals(period: Period, data: PeriodData) {
+  if (!__DEV__) return;
+  const totals = data.materials.reduce(
+    (summary, item) => ({
+      kg: summary.kg + item.kg,
+      points: summary.points + item.points,
+    }),
+    { kg: 0, points: 0 },
+  );
+  console.assert(
+    Math.abs(totals.kg - data.kg) < 0.0001 && totals.points === data.points,
+    `${period} analytics totals do not match its material breakdown`,
+  );
+}
 
-
+const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 export default function Analytics() {
-  const scrollRef = useRef<ScrollView>(null);
-  const duplicatedData = [...DATA, ...DATA];
-
-  const [monthModalVisible, setMonthModalVisible] = useState(false);
-
-  // TODO: Set the current month from Firebase or device date.
-  const [selectedMonth, setSelectedMonth] = useState("August");
-
-  const buttonRef = useRef<View>(null);
-  const [dropdownPosition, setDropdownPosition] = useState({ x: 0, y: 0 });
-
-  const size = moderateScale(200);
-  const strokeWidth = moderateScale(16);
-
-  const totalDeposits = useMemo(() => DATA.reduce((sum, d) => sum + d.count, 0), []);
-  const totalKg = useMemo(() => DATA.reduce((sum, d) => sum + d.kg, 0), []);
-  // TODO: Replace with real month-over-month comparison from Firebase.
-  const vsLastMonthPercent = 24;
-
-  // Multi-segment ring — one arc per material, sized by its share of 100%,
-  // colored darkest → lightest to match the modal's progress bars below.
-  const renderMaterialsRing = (chartSize: number, chartStroke: number) => {
-    const radius = (chartSize - chartStroke) / 2;
+  const [period, setPeriod] = useState<Period>("Week");
+  const data = PERIODS[period];
+  const sheetRef = useRef<BottomSheetModal>(null);
+  const total = useMemo(
+    () => data.materials.reduce((sum, item) => sum + item.count, 0),
+    [data],
+  );
+  assertPeriodTotals(period, data);
+  const backdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop
+        {...props}
+        appearsOnIndex={0}
+        disappearsOnIndex={-1}
+        opacity={0.45}
+      />
+    ),
+    [],
+  );
+  const ring = () => {
+    const size = moderateScale(112);
+    const stroke = moderateScale(12);
+    const radius = (size - stroke) / 2;
     const circumference = 2 * Math.PI * radius;
-    const gap = 10; // was 6 — wider gap makes segment boundaries actually readable
-
+    const origin = `${size / 2},${size / 2}`;
     let offset = 0;
-
     return (
-      <Svg width={chartSize} height={chartSize}>
-        {DATA.map((item, index) => {
-          const fullLength = (item.value / 100) * circumference;
-          const visibleLength = Math.max(fullLength - gap, 0);
-
-          const circle = (
+      <Svg width={size} height={size}>
+        {data.materials.map((item, index) => {
+          const length = total ? (item.count / total) * circumference : 0;
+          const visibleLength = Math.max(length - 3, 0);
+          const node = (
             <Circle
               key={item.label}
-              cx={chartSize / 2}
-              cy={chartSize / 2}
+              cx={size / 2}
+              cy={size / 2}
               r={radius}
               fill="none"
-              stroke={BAR_SHADES[index % BAR_SHADES.length]}
-              strokeWidth={chartStroke}
-              strokeLinecap="butt"
+              stroke={SHADES[index % SHADES.length]}
+              strokeWidth={stroke}
               strokeDasharray={`${visibleLength} ${circumference}`}
               strokeDashoffset={-offset}
               rotation="-90"
-              origin={`${chartSize / 2}, ${chartSize / 2}`}
+              origin={origin}
             />
           );
-
-          offset += fullLength;
-          return circle;
+          offset += length;
+          return node;
         })}
       </Svg>
     );
   };
 
-  // ---- Auto-scrolling legend carousel (unchanged mechanics) ----
-  const scrollX = useRef(0);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      scrollX.current += 1;
-
-      scrollRef.current?.scrollTo({ x: scrollX.current, animated: false });
-
-      if (scrollX.current >= scale(700)) {
-        scrollX.current = 0;
-        scrollRef.current?.scrollTo({ x: 0, animated: false });
-      }
-    }, 25);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  // ---- Breakdown bottom sheet ----
-  // Presenting/dismissing is driven directly through the ref (no
-  // visible-state indirection) so the very first tap always works.
-  const sheetRef = useRef<BottomSheetModal>(null);
-
-  const handleSeeAllPress = useCallback(() => {
-    sheetRef.current?.present();
-  }, []);
-
-  const handleSheetDismiss = useCallback(() => {
-    // no-op — nothing else needs to react to the sheet closing right now
-  }, []);
-
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.45} />
-    ),
-    [],
-  );
-
   return (
     <>
-      <View style={styles.container}>
-        {/* Header row — title/subtitle left, month pill right */}
-        <View style={styles.header}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.title}>Analytics</Text>
-            <Text style={styles.subtitle}>
-              {totalKg.toFixed(1)}kg recycled this month
-            </Text>
-          </View>
-
-          <Pressable
-            ref={buttonRef}
-            style={styles.monthPill}
-            onPress={() => {
-              buttonRef.current?.measureInWindow((x, y, width, height) => {
-                const popoverWidth = scale(220);
-                // Anchor to the button's right edge, then clamp within screen bounds.
-                let left = x + width - popoverWidth;
-                left = Math.max(scale(12), Math.min(left, SCREEN_WIDTH - popoverWidth - scale(12)));
-
-                setDropdownPosition({ x: left, y: y + height + verticalScale(8) });
-                setMonthModalVisible(true);
-              });
-            }}
-          >
-            <Text style={styles.monthPillText}>{selectedMonth}</Text>
-            <Ionicons name="chevron-down" size={moderateScale(14)} color={MUTED} />
-          </Pressable>
+      <View className="bg-white" style={styles.card}>
+          <View className="flex-row items-baseline justify-between">
+          <Text className="text-[#1D1D1D]" style={styles.title}>Analytics</Text>
         </View>
-
-        {/* Chart */}
-        <View style={styles.chartContainer}>
-          {renderMaterialsRing(size, strokeWidth)}
-
-          <View style={styles.center}>
-            <Text style={styles.count}>{totalDeposits}</Text>
-            <Text style={styles.countLabel}>deposits</Text>
-
-            <View style={styles.trendPill}>
-              <Ionicons name="trending-up" size={moderateScale(12)} color={SUCCESS} />
-              <Text style={styles.trendPillText}>
-                {" "}
-                +{vsLastMonthPercent}% vs {MONTHS[(MONTHS.indexOf(selectedMonth) + 11) % 12]}
+        <View className="flex-row justify-between w-full bg-[#F1F3F5]" style={styles.segmented} accessibilityRole="tablist">
+          {(["Today", "Week", "Month"] as Period[]).map((item) => (
+            <Pressable
+              key={item}
+              onPress={() => setPeriod(item)}
+              className={`flex-1 items-center justify-center  ${period === item ? "bg-[#2F6FAE]" : undefined}`}
+              style={styles.segment}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: period === item }}
+              accessibilityLabel={`${item} analytics`}
+            >
+              <Text
+                className={`flex justify-center align-middle  ${period === item ? "text-white" : "text-[#8E9892]"}`}
+                style={styles.segmentText}
+              >
+                {item}
               </Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.legendHeaderRow}>
-          <Text style={styles.swipeHint}>Swipe to explore materials</Text>
-          <Pressable onPress={handleSeeAllPress}>
-            <Text style={styles.seeAll}>See all</Text>
-          </Pressable>
-        </View>
-
-        <ScrollView
-          ref={scrollRef}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.legendScroll}
-          decelerationRate="fast"
-        >
-          {duplicatedData.map((item, index) => (
-            <View key={index} style={styles.legendItem}>
-              <View
-                style={[
-                  styles.legendDot,
-                  { backgroundColor: BAR_SHADES[index % DATA.length % BAR_SHADES.length] },
-                ]}
-              />
-              <Text style={styles.legendText}>
-                {item.label} {item.value}%
-              </Text>
-            </View>
+            </Pressable>
           ))}
-        </ScrollView>
+        </View>
+        <View className="flex-col items-center sm:flex-row" style={styles.body}>
+          <View className="w-full items-center justify-center sm:w-[55%]">
+            <View className="items-center justify-center" style={styles.ringWrap}>
+              {ring()}
+              <View className="absolute items-center">
+                <Text className="text-[#1D1D1D]" style={styles.total}>{total}</Text>
+                <Text className="text-[#8E9892]" style={styles.label}>materials</Text>
+                <Text className="text-[#8E9892]" style={styles.kgCaption}>{data.kg.toFixed(1)}kg</Text>
+              </View>
+            </View>
+            <Pressable
+              onPress={() => sheetRef.current?.present()}
+              className="justify-center"
+              style={styles.seeAll}
+              accessibilityRole="button"
+              accessibilityLabel="See all material details"
+            >
+              <Text className="text-[#2F6FAE] underline">See all</Text>
+            </Pressable>
+          </View>
+          <View className="w-full flex-row gap-2 sm:w-[45%]" accessibilityLabel={`${period} points summary`}>
+            <View
+              className="flex-1 rounded-xl bg-[#F5F9FC] p-2"
+              accessible
+              accessibilityRole="summary"
+              accessibilityLabel={`${data.points} incoming points earned for ${period}`}
+            >
+              <Text className="text-[#8E9892]" style={styles.incomingTitle}>Incoming</Text>
+              <Text className="text-[#1D1D1D]" style={styles.points}>{data.points}</Text>
+              <Text className="text-[#8E9892]" style={styles.pointsLabel}>points earned</Text>
+              <Text className="text-[#2F6FAE]" style={styles.period}>{period}</Text>
+            </View>
+            <View
+              className="flex-1 rounded-xl bg-[#F8F8F8] p-2"
+              accessible
+              accessibilityRole="summary"
+              accessibilityLabel={`${period} outgoing points are not available yet`}
+            >
+              <Text className="text-[#8E9892]" style={styles.incomingTitle}>Outgoing</Text>
+              <Text className="text-[#1D1D1D]" style={styles.points}>{data.outgoingPoints ?? "—"}</Text>
+              <Text className="text-[#8E9892]" style={styles.pointsLabel}>Not available yet</Text>
+            </View>
+          </View>
+        </View>
       </View>
-
-      {/* Breakdown Modal — bottom sheet, mirrors RedeemModal's chrome */}
       <BottomSheetModal
         ref={sheetRef}
         index={0}
         enableDynamicSizing
         maxDynamicContentSize={SCREEN_HEIGHT * 0.65}
         enablePanDownToClose
-        onDismiss={handleSheetDismiss}
-        backdropComponent={renderBackdrop}
-        handleIndicatorStyle={styles.handleIndicator}
-        backgroundStyle={styles.sheetBackground}
+        backdropComponent={backdrop}
+        handleIndicatorStyle={styles.handle}
+        backgroundStyle={styles.sheet}
       >
-        <BottomSheetScrollView
-          contentContainerStyle={styles.sheetContent}
-          showsVerticalScrollIndicator={false}
-        >
+        <BottomSheetScrollView contentContainerStyle={styles.sheetContent}>
           <SafeAreaView edges={["bottom"]}>
-           <View style={styles.sheetHeader}>
-              <View style={{ flex: 1, paddingRight: scale(12) }}>
-                <Text style={styles.sheetEyebrow}>ANALYTICS</Text>
-                <Text style={styles.sheetTitle} numberOfLines={1} ellipsizeMode="tail">
-                  Analytics Breakdown
+            <View className="flex-row justify-between" style={styles.sheetHeader}>
+              <View>
+                <Text className="text-[#2F6FAE]" style={styles.eyebrow}>
+                  ANALYTICS - {period.toUpperCase()}
                 </Text>
+                <Text className="text-[#1D1D1D]" style={styles.sheetTitle}>Analytics Breakdown</Text>
               </View>
-
               <Pressable
-                style={styles.sheetCloseBtn}
+                className="items-center justify-center bg-[#F5F9FC]"
+                style={styles.close}
                 onPress={() => sheetRef.current?.dismiss()}
                 accessibilityRole="button"
                 accessibilityLabel="Close"
@@ -276,452 +241,171 @@ export default function Analytics() {
                 <Ionicons name="close" size={moderateScale(22)} color={INK} />
               </Pressable>
             </View>
-
-            <View style={styles.statRow}>
-              <View style={styles.statBox}>
-                <Text style={styles.statValue}>{totalDeposits}</Text>
-                <Text style={styles.statLabel}>deposits</Text>
-              </View>
-              <View style={styles.statBox}>
-                <Text style={styles.statValue}>{totalKg.toFixed(1)}</Text>
-                <Text style={styles.statLabel}>kg total</Text>
-              </View>
-              <View style={styles.statBox}>
-                <Text style={styles.statValue}>{DATA.length}</Text>
-                <Text style={styles.statLabel}>materials</Text>
-              </View>
+            <View className="mb-5 flex-row gap-2.5">
+              <Stat value={String(total)} label="materials" />
+              <Stat value={`${data.kg.toFixed(1)}kg`} label="total" />
+              <Stat value={String(data.points)} label="points" />
             </View>
-
-            {DATA.map((item, index) => (
-              <View key={item.label} style={styles.materialRow}>
-                <View style={styles.materialTopRow}>
-                  <View style={styles.materialNameRow}>
+            {data.materials.map((item, index) => {
+              const percentage = total ? (item.count / total) * 100 : 0;
+              return (
+                <View key={item.label} style={styles.material}>
+                  <View className="flex-row justify-between">
+                    <View className="flex-row items-center">
+                      <View
+                        style={[
+                          styles.dot,
+                          { backgroundColor: SHADES[index % SHADES.length] },
+                        ]}
+                      />
+                      <Text>{item.label}</Text>
+                    </View>
+                    <Text>{Math.round(percentage)}%</Text>
+                  </View>
+                  <Text style={styles.subtext}>
+                    {item.count} - {item.kg.toFixed(1)}kg - +{item.points}{" "}
+                    points
+                  </Text>
+                  <View className="overflow-hidden rounded-[3px] bg-[#EEF1F4]" style={styles.track}>
                     <View
+                      className="h-full rounded-[3px]"
                       style={[
-                        styles.legendDot,
-                        { backgroundColor: BAR_SHADES[index % BAR_SHADES.length] },
+                        {
+                          width: `${percentage}%`,
+                          backgroundColor: SHADES[index % SHADES.length],
+                        },
                       ]}
                     />
-                    <Text style={styles.materialName}>{item.label}</Text>
                   </View>
-                  <Text style={styles.materialPercent}>{item.value}%</Text>
                 </View>
-
-                <Text style={styles.materialSubtext}>
-                  {item.count} · {item.kg.toFixed(1)}kg
-                </Text>
-
-                <View style={styles.progressTrack}>
-                  <View
-                    style={[
-                      styles.progressFill,
-                      {
-                        width: `${item.value}%`,
-                        backgroundColor: BAR_SHADES[index % BAR_SHADES.length],
-                      },
-                    ]}
-                  />
-                </View>
-
-                <Text style={styles.pointsEarned}>+{item.points} points earned</Text>
-              </View>
-            ))}
+              );
+            })}
           </SafeAreaView>
         </BottomSheetScrollView>
       </BottomSheetModal>
-
-      {/* Month Picker Modal — unchanged */}
-      {/* Month Picker Modal */}
-      {/* Month Picker Modal */}
-      <Modal visible={monthModalVisible} transparent animationType="fade">
-        <Pressable
-          style={styles.monthModalOverlay}
-          onPress={() => setMonthModalVisible(false)}
-        >
-          <View
-            style={[
-              styles.monthModal,
-              { position: "absolute", top: dropdownPosition.y, left: dropdownPosition.x },
-            ]}
-          >
-            <View style={styles.monthModalHeader}>
-              <Text style={styles.monthModalTitle}>Select Month</Text>
-              <Pressable
-                onPress={() => setMonthModalVisible(false)}
-                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-              >
-                <Ionicons name="close" size={moderateScale(16)} color={MUTED} />
-              </Pressable>
-            </View>
-
-            <View style={styles.monthGrid}>
-              {MONTHS.map((month) => {
-                const isSelected = month === selectedMonth;
-                return (
-                  <Pressable
-                    key={month}
-                    style={[styles.monthChip, isSelected && styles.monthChipSelected]}
-                    onPress={() => {
-                      setSelectedMonth(month);
-                      // TODO: Fetch analytics from Firebase.
-                      setMonthModalVisible(false);
-                    }}
-                  >
-                    <Text
-                      style={[styles.monthChipText, isSelected && styles.monthChipTextSelected]}
-                      numberOfLines={1}
-                    >
-                      {month.slice(0, 3)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        </Pressable>
-      </Modal>
     </>
   );
 }
 
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <View className="flex-1 items-center bg-[#EAF2FC]" style={styles.stat}>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: {
+  card: {
     marginHorizontal: scale(16),
     marginVertical: verticalScale(10),
-    backgroundColor: "#FFFFFF",
+    padding: moderateScale(16),
     borderRadius: moderateScale(12),
-    padding: moderateScale(18),
-
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: moderateScale(10),
     elevation: 3,
   },
-
-  header: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    marginBottom: verticalScale(16),
-  },
-
   title: {
     fontSize: moderateScale(20),
     fontFamily: "Inter_700Bold",
-    color: INK,
   },
-
-  subtitle: {
-    fontSize: moderateScale(13),
-    fontFamily: "Inter_400Regular",
-    color: MUTED,
-    marginTop: verticalScale(2),
+  segmented: {
+    borderRadius: moderateScale(9),
+    marginTop: verticalScale(12),
+    padding: scale(3),
   },
-
-  monthPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#F1F3F5",
-    borderRadius: moderateScale(12),
-    paddingHorizontal: scale(12),
-    paddingVertical: verticalScale(7),
-    gap: scale(4),
+  segment: {
+    minHeight: moderateScale(35),
+    borderRadius: moderateScale(7),
   },
-
-  monthPillText: {
-    fontSize: moderateScale(13),
-    fontFamily: "Inter_600SemiBold",
-    color: INK,
+  segmentText: {
+    fontSize: moderateScale(12),
   },
-
-  chartContainer: {
-    alignItems: "center",
-    justifyContent: "center",
-    marginVertical: verticalScale(8),
+  body: {
+    marginTop: verticalScale(16),
   },
-
-  center: {
-    position: "absolute",
-    alignItems: "center",
+  ringWrap: {
+    width: moderateScale(112),
+    height: moderateScale(112),
   },
-
-  count: {
-    fontSize: moderateScale(36),
+  total: {
+    fontSize: moderateScale(25),
     fontFamily: "Inter_700Bold",
-    color: INK,
   },
-
-  countLabel: {
-    fontSize: moderateScale(13),
-    fontFamily: "Inter_500Medium",
-    color: MUTED,
-    marginBottom: verticalScale(8),
+  label: {
+    fontSize: moderateScale(10),
   },
-
-  trendPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: SUCCESS_BG,
-    borderRadius: moderateScale(20),
-    paddingHorizontal: scale(10),
-    paddingVertical: verticalScale(4),
+  kgCaption: {
+    fontSize: moderateScale(11),
   },
-
-  trendPillText: {
-    fontSize: moderateScale(11.5),
-    fontFamily: "Inter_700Bold",
-    color: SUCCESS,
-  },
-
-  legendHeaderRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: verticalScale(20),
-    marginBottom: verticalScale(10),
-  },
-
-  swipeHint: {
-    fontSize: moderateScale(12.5),
-    fontFamily: "Inter_400Regular",
-    color: MUTED,
-  },
-
   seeAll: {
-    fontSize: moderateScale(12.5),
+    minHeight: moderateScale(44),
+  },
+  incomingTitle: {
+    fontSize: moderateScale(13),
+  },
+  points: {
+    fontSize: moderateScale(30),
     fontFamily: "Inter_700Bold",
-    color: ACCENT,
-    textDecorationLine: "underline",
   },
-
-  legendScroll: {
-    alignItems: "center",
-    gap: scale(10),
-    paddingRight: scale(4),
+  pointsLabel: {
+    fontSize: moderateScale(11),
   },
-
-  legendItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: ACCENT_SOFT_BG,
-    paddingHorizontal: scale(14),
-    paddingVertical: verticalScale(7),
-    borderRadius: moderateScale(50),
+  period: {
+    marginTop: verticalScale(14),
   },
-
-  legendDot: {
+  sheet: {
+    backgroundColor: "#FFF",
+    borderTopLeftRadius: moderateScale(24),
+    borderTopRightRadius: moderateScale(24),
+  },
+  handle: {
+    backgroundColor: "#E2E4E1",
+    width: scale(40),
+  },
+  sheetContent: {
+    padding: scale(20),
+    paddingBottom: verticalScale(24),
+  },
+  sheetHeader: {
+    marginBottom: verticalScale(18),
+  },
+  eyebrow: {
+    fontSize: moderateScale(11),
+  },
+  sheetTitle: {
+    fontSize: moderateScale(20),
+    fontFamily: "Inter_700Bold",
+  },
+  close: {
+    width: moderateScale(44),
+    height: moderateScale(44),
+    borderRadius: moderateScale(18),
+  },
+  stat: {
+    paddingVertical: verticalScale(12),
+    borderRadius: moderateScale(12),
+  },
+  statValue: {
+    fontFamily: "Inter_700Bold",
+    fontSize: moderateScale(18),
+  },
+  statLabel: {
+    fontSize: moderateScale(11),
+  },
+  material: {
+    marginBottom: verticalScale(15),
+  },
+  dot: {
     width: moderateScale(8),
     height: moderateScale(8),
     borderRadius: moderateScale(4),
     marginRight: scale(6),
   },
-
-  legendText: {
-    fontSize: moderateScale(13),
-    fontFamily: "Inter_600SemiBold",
-    color: INK,
-  },
-
-  // ---- Bottom sheet ----
-
-  sheetBackground: {
-    backgroundColor: "#FFF",
-    borderTopLeftRadius: moderateScale(24),
-    borderTopRightRadius: moderateScale(24),
-    overflow: "hidden",
-  },
-
-  handleIndicator: {
-    backgroundColor: "#E2E4E1",
-    width: scale(40),
-    height: verticalScale(4),
-  },
-
-  sheetContent: {
-    paddingHorizontal: scale(20),
-    paddingBottom: verticalScale(24),
-  },
-
-sheetHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: verticalScale(18),
-  },
-
-  sheetEyebrow: {
+  subtext: {
     fontSize: moderateScale(12),
-    fontFamily: "Inter_700Bold",
-    color: ACCENT,
-    letterSpacing: 0.5,
-    marginBottom: verticalScale(4),
+    marginVertical: verticalScale(4),
   },
-
-  sheetTitle: {
-    fontSize: moderateScale(21),
-    fontFamily: "Inter_700Bold",
-    color: INK,
-  },
-
-  sheetCloseBtn: {
-    width: moderateScale(44),
-    height: moderateScale(44),
-    borderRadius: moderateScale(18),
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#F5F9FC",
-    marginTop: verticalScale(14),
-    marginLeft: scale(12),
-  },
-
-
-  statRow: {
-    flexDirection: "row",
-    gap: scale(10),
-    marginBottom: verticalScale(20),
-  },
-
-  statBox: {
-    flex: 1,
-    backgroundColor: ACCENT_SOFT_BG,
-    borderRadius: moderateScale(14),
-    paddingVertical: verticalScale(14),
-    alignItems: "center",
-  },
-
-  statValue: {
-    fontSize: moderateScale(20),
-    fontFamily: "Inter_700Bold",
-    color: INK,
-  },
-
-  statLabel: {
-    fontSize: moderateScale(11.5),
-    fontFamily: "Inter_500Medium",
-    color: MUTED,
-    marginTop: verticalScale(2),
-  },
-
-  materialRow: {
-    marginBottom: verticalScale(16),
-  },
-
-  materialTopRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: verticalScale(2),
-  },
-
-  materialNameRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  materialName: {
-    fontSize: moderateScale(14.5),
-    fontFamily: "Inter_700Bold",
-    color: INK,
-  },
-
-  materialPercent: {
-    fontSize: moderateScale(14),
-    fontFamily: "Inter_700Bold",
-    color: INK,
-  },
-
-  materialSubtext: {
-    fontSize: moderateScale(12),
-    fontFamily: "Inter_400Regular",
-    color: MUTED,
-    marginBottom: verticalScale(6),
-  },
-
-  progressTrack: {
+  track: {
     height: verticalScale(6),
-    borderRadius: moderateScale(3),
-    backgroundColor: "#EEF1F4",
-    overflow: "hidden",
-    marginBottom: verticalScale(4),
-  },
-
-  progressFill: {
-    height: "100%",
-    borderRadius: moderateScale(3),
-  },
-
-  
-
-  pointsEarned: {
-    fontSize: moderateScale(12),
-    fontFamily: "Inter_600SemiBold",
-    color: ACCENT,
-  },
-
-  // ---- Month picker (unchanged) ----
-// ---- Month picker ----
-
-  monthModalOverlay: {
-    flex: 1,
-    backgroundColor: "transparent",
-  },
-
-  monthModal: {
-    width: scale(220),
-    backgroundColor: "#FFF",
-    borderRadius: moderateScale(18),
-    padding: moderateScale(14),
-
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: verticalScale(8) },
-    shadowOpacity: 0.16,
-    shadowRadius: moderateScale(20),
-    elevation: 12,
-
-    borderWidth: 1,
-    borderColor: "#EEF1F4",
-  },
-
-  monthModalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: verticalScale(12),
-    paddingHorizontal: scale(2),
-  },
-
-  monthModalTitle: {
-    fontSize: moderateScale(13),
-    fontFamily: "Inter_700Bold",
-    color: INK,
-  },
-
-  monthGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: scale(8),
-  },
-
-  monthChip: {
-    width: scale(58),
-    paddingVertical: verticalScale(9),
-    borderRadius: moderateScale(10),
-    backgroundColor: "#F5F7F9",
-    alignItems: "center",
-  },
-
-  monthChipSelected: {
-    backgroundColor: ACCENT,
-  },
-
-  monthChipText: {
-    fontSize: moderateScale(12.5),
-    fontFamily: "Inter_600SemiBold",
-    color: INK,
-  },
-
-  monthChipTextSelected: {
-    color: "#FFF",
-    fontFamily: "Inter_700Bold",
   },
 });

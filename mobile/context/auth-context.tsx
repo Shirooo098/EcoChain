@@ -6,12 +6,17 @@ import {
   removeStoredToken,
   setStoredToken,
 } from "@/lib/token-store";
-import type { User, Session, AuthState } from "@/types/auth";
+import type { User, Session, AuthState, MobileAccess } from "@/types/auth";
 import { clearUserOffline } from "@/lib/offline-cache";
+import { apiRequest } from "@/lib/client";
 
 interface AuthContextType extends AuthState {
   error: string | null;
+  access: MobileAccess | null;
+  accessLoading: boolean;
+  accessError: string | null;
   refetchSession: () => Promise<void>;
+  refetchAccess: () => Promise<void>;
   signOut: () => Promise<void>;
   signIn: typeof authClient.signIn;
   signUp: typeof authClient.signUp;
@@ -98,6 +103,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const session = data?.session ?? null;
   const isAuthenticated = !!user;
   const error = queryError instanceof Error ? queryError.message : null;
+  const accessQuery = useQuery({
+    queryKey: ["mobile-access", user?.id, session?.token],
+    enabled: isAuthenticated,
+    retry: false,
+    queryFn: () => apiRequest<MobileAccess>("/api/auth/status/me"),
+  });
+  const refetchAccess = async () => {
+    await accessQuery.refetch();
+  };
+  const refetchSessionAndAccess = async () => {
+    await refetch();
+    await accessQuery.refetch();
+  };
 
   return (
     <AuthContext.Provider
@@ -107,7 +125,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         isLoading,
         isAuthenticated,
         error,
-        refetchSession,
+        access: accessQuery.data ?? null,
+        accessLoading: isAuthenticated && accessQuery.isLoading,
+        accessError: accessQuery.error instanceof Error ? accessQuery.error.message : null,
+        refetchSession: refetchSessionAndAccess,
+        refetchAccess,
         signOut,
         signIn: authClient.signIn,
         signUp: authClient.signUp,

@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, Alert } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { authClient } from "@/lib/auth-client";
 import {
   normalizePhoneNumber,
@@ -8,11 +8,14 @@ import {
   otpSchema,
 } from "@/utils/validation";
 import { setStoredToken } from "@/lib/token-store";
+import { useAuth } from "@/hooks/use-auth";
+import RegistrationProgress from "@/components/registration-progress";
 
 export default function SignUp() {
   const router = useRouter();
-  const [phone, setPhone] = useState("");
-  const [accepted, setAccepted] = useState(false);
+  const { continueRegistration, phoneNumber: expectedPhone } = useLocalSearchParams<{ continueRegistration?: string; phoneNumber?: string }>();
+  const { refetchSession } = useAuth();
+  const [phone, setPhone] = useState(expectedPhone ?? "");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [verifiedPhone, setVerifiedPhone] = useState("");
@@ -21,26 +24,24 @@ export default function SignUp() {
   const inputs = useRef<(TextInput | null)[]>([]);
   const submit = async () => {
     const phoneNumber = normalizePhoneNumber(phone);
-    const input = registrationStartSchema.safeParse({
-      phoneNumber,
-      termsAccepted: accepted,
-    });
+    const input = registrationStartSchema.safeParse({ phoneNumber });
     if (!input.success) {
-      if (!accepted)
-        return Alert.alert(
-          "Terms required",
-          "Accept the Terms and Privacy Policy to continue.",
-        );
       return Alert.alert(
         "Invalid phone",
         "Enter a valid Philippine mobile number.",
       );
     }
+    if (continueRegistration === "1" && expectedPhone && phoneNumber !== normalizePhoneNumber(expectedPhone)) {
+      return Alert.alert("Use the same phone", "Continue registration with the phone number you verified before.");
+    }
     setBusy(true);
     try {
       const result = await authClient.phoneNumber.sendOtp({
         phoneNumber,
-        fetchOptions: { headers: { "X-EcoChain-Flow": "registration" } },
+        fetchOptions: { headers: {
+          "X-EcoChain-Flow": "registration",
+          ...(continueRegistration === "1" ? { "X-EcoChain-Continue-Registration": "1" } : {}),
+        } },
       });
       if (result?.error) throw new Error(result.error.message);
       setVerifiedPhone(phoneNumber);
@@ -60,14 +61,15 @@ export default function SignUp() {
         phoneNumber: verifiedPhone,
         code,
         disableSession: false,
-        fetchOptions: { headers: { "X-EcoChain-Flow": "registration" } },
+        fetchOptions: { headers: {
+          "X-EcoChain-Flow": "registration",
+          ...(continueRegistration === "1" ? { "X-EcoChain-Continue-Registration": "1" } : {}),
+        } },
       });
       if (result.error) throw new Error(result.error.message);
       if (result.data?.token) await setStoredToken(result.data.token);
-      router.replace({
-        pathname: "/(auth)/complete-profile" as any,
-        params: { phoneNumber: verifiedPhone, termsVersion: "2026-01" },
-      });
+      await refetchSession();
+      router.replace("/(auth)/register" as any);
     } catch (error: unknown) {
       Alert.alert(
         "Verification failed",
@@ -79,8 +81,9 @@ export default function SignUp() {
   };
   return (
     <View className="flex-1 justify-center px-6 bg-gray-50">
+      <RegistrationProgress step={1} />
       <Text className="text-3xl font-bold text-primary mb-2">
-        Create account
+        {continueRegistration === "1" ? "Continue registration" : "Create account"}
       </Text>
       <Text className="text-gray-600 mb-6">
         Verify your phone first. You will finish your profile next.
@@ -91,16 +94,8 @@ export default function SignUp() {
         keyboardType="phone-pad"
         value={phone}
         onChangeText={setPhone}
-        editable={!sent}
+        editable={!sent && !(continueRegistration === "1" && !!expectedPhone)}
       />
-      <TouchableOpacity
-        className="mb-5"
-        onPress={() => setAccepted((value) => !value)}
-      >
-        <Text className="text-gray-700">
-          {accepted ? "☑" : "☐"} I accept the Terms and Privacy Policy
-        </Text>
-      </TouchableOpacity>
       {sent ? (
         <>
           <Text className="text-gray-600 mb-4">Enter the six-digit code sent to {verifiedPhone}.</Text>

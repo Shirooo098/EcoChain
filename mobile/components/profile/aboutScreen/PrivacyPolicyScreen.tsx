@@ -68,7 +68,7 @@ export default function PrivacyPolicyScreen({
 
   return (
     <ScrollView
-      style={styles.screen}
+      className="flex-1 bg-[#F5F6F5]"
       contentContainerStyle={[
         styles.content,
         {
@@ -79,32 +79,32 @@ export default function PrivacyPolicyScreen({
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View style={styles.header}>
+      <View className="flex-row items-center" style={styles.header}>
         <TouchableOpacity
-          style={styles.backButton}
+          className="items-center justify-center" style={styles.backButton}
           onPress={onBack}
           activeOpacity={0.7}
         >
           <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
         </TouchableOpacity>
         <View>
-          <Text style={styles.headerTitle}>Privacy Policy</Text>
-          <Text style={styles.headerSubtitle}>Last updated: {lastUpdated}</Text>
+          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Privacy Policy</Text>
+          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Last updated: {lastUpdated}</Text>
         </View>
       </View>
 
       {/* Highlighted intro banner */}
-      <View style={styles.banner}>
-        <View style={styles.bannerIconWrap}>
+      <View className="flex-row bg-[#DCEEFF]" style={styles.banner}>
+        <View className="items-center justify-center bg-[#C7E3FF]" style={styles.bannerIconWrap}>
           <Ionicons
             name="shield-checkmark-outline"
             size={moderateScale(18)}
             color="#16A34A"
           />
         </View>
-        <View style={styles.bannerTextWrap}>
-          <Text style={styles.bannerTitle}>Your privacy matters</Text>
-          <Text style={styles.bannerBody}>
+        <View className="flex-1">
+          <Text className="font-bold text-[#2563EB]" style={styles.bannerTitle}>Your privacy matters</Text>
+          <Text className="text-[#4B78A8]" style={styles.bannerBody}>
             We collect only what is needed to operate the recycling program
             and never sell personal data.
           </Text>
@@ -112,17 +112,15 @@ export default function PrivacyPolicyScreen({
       </View>
 
       {/* Sections — static, all shown at once (not collapsible) */}
-      <View style={styles.card}>
+      <View className="bg-white" style={styles.card}>
         {sections.map((section, i) => (
           <View
             key={section.key}
-            style={[
-              styles.section,
-              i !== sections.length - 1 && styles.sectionBorder,
-            ]}
+            className={i !== sections.length - 1 ? "border-b border-[#F1F2F4]" : ""}
+            style={styles.section}
           >
-            <Text style={styles.sectionTitle}>{section.title}</Text>
-            <Text style={styles.sectionBody}>{section.body}</Text>
+            <Text className="font-bold text-[#1D1D1D]" style={styles.sectionTitle}>{section.title}</Text>
+            <Text className="text-[#6B7280]" style={styles.sectionBody}>{section.body}</Text>
           </View>
         ))}
       </View>
@@ -131,18 +129,12 @@ export default function PrivacyPolicyScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F5F6F5",
-  },
 
   content: {
     paddingHorizontal: scale(20),
   },
 
   header: {
-    flexDirection: "row",
-    alignItems: "center",
     paddingVertical: verticalScale(14),
   },
 
@@ -150,26 +142,20 @@ const styles = StyleSheet.create({
     width: scale(36),
     height: scale(36),
     borderRadius: scale(12),
-    alignItems: "center",
-    justifyContent: "center",
     marginRight: scale(12),
   },
 
   headerTitle: {
     fontSize: moderateScale(18),
-    fontWeight: "700",
-    color: "#1D1D1D",
   },
 
   headerSubtitle: {
     fontSize: moderateScale(13),
-    color: "#9CA3AF",
     marginTop: verticalScale(2),
   },
 
 banner: {
-  flexDirection: "row",
-  backgroundColor: "#DCEEFF",
+  
   borderRadius: scale(12),
   padding: scale(16),
   marginTop: verticalScale(8),
@@ -180,31 +166,20 @@ bannerIconWrap: {
   width: scale(32),
   height: scale(32),
   borderRadius: scale(12),
-  backgroundColor: "#C7E3FF",
-  alignItems: "center",
-  justifyContent: "center",
   marginRight: scale(12),
 },
 
-  bannerTextWrap: {
-    flex: 1,
-  },
-
 bannerTitle: {
   fontSize: moderateScale(14.5),
-  fontWeight: "700",
-  color: "#2563EB",
   marginBottom: verticalScale(4),
 },
 
 bannerBody: {
   fontSize: moderateScale(13),
-  color: "#4B78A8",
   lineHeight: moderateScale(19),
 },
 
   card: {
-    backgroundColor: "#fff",
     borderRadius: scale(12),
     paddingHorizontal: scale(16),
     paddingBottom: verticalScale(8),
@@ -224,21 +199,14 @@ bannerBody: {
     paddingVertical: verticalScale(16),
   },
 
-  sectionBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#F1F2F4",
-  },
 
   sectionTitle: {
     fontSize: moderateScale(15),
-    fontWeight: "700",
-    color: "#1D1D1D",
     marginBottom: verticalScale(8),
   },
 
   sectionBody: {
     fontSize: moderateScale(13.5),
-    color: "#6B7280",
     lineHeight: moderateScale(20),
   },
 });

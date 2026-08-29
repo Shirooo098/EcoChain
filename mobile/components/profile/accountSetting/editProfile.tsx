@@ -111,11 +111,6 @@ export default function EditProfileScreen({
     setZipCode(zipCodeProp);
   }, [zipCodeProp]);
 
-  // Whether the phone field has actually been edited from its saved value —
-  // this is what triggers the "you'll need to re-verify" hint below, since
-  // typing a different number should always require a fresh OTP check.
-  const phoneChanged = phoneNumber.trim() !== phoneNumberProp.trim();
-
   const previewUri = localAvatarUri ?? avatarUrl;
 
   const handlePickImage = async () => {
@@ -169,10 +164,6 @@ export default function EditProfileScreen({
         zipCode: zipCode.trim(),
         avatarUri: localAvatarUri,
       });
-      // Navigation after a successful save is entirely up to onSave now —
-      // it might go back, or (e.g. when the phone number changed) push an
-      // OTP verification screen instead. Calling onBack() here unconditionally
-      // would fight with that.
     } catch (err) {
       console.error("Failed to save profile:", err);
       Alert.alert(
@@ -186,11 +177,11 @@ export default function EditProfileScreen({
 
   return (
     <KeyboardAvoidingView
-      style={styles.screen}
+      className="flex-1 bg-[#F5F6F5]"
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
-        style={styles.screen}
+        className="flex-1 bg-[#F5F6F5]"
         contentContainerStyle={[
           styles.content,
           {
@@ -202,16 +193,16 @@ export default function EditProfileScreen({
         keyboardShouldPersistTaps="handled"
       >
         {/* Header */}
-        <View style={styles.header}>
+        <View className="flex-row items-center" style={styles.header}>
           <TouchableOpacity
-            style={styles.backButton}
+            className="items-center justify-center" style={styles.backButton}
             onPress={onBack}
             activeOpacity={0.7}
           >
             <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
           </TouchableOpacity>
           <View>
-            <Text style={styles.headerTitle}>Edit Profile</Text>
+            <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Edit Profile</Text>
             <Text style={styles.headerSubtitle}>
               Visible to the EcoChain community
             </Text>
@@ -219,16 +210,17 @@ export default function EditProfileScreen({
         </View>
 
         {/* Avatar Card */}
-        <View style={styles.avatarCard}>
+          <View className="items-center rounded-xl bg-white" style={styles.avatarCard}>
           <View style={styles.avatarWrap}>
             {previewUri ? (
               <Image source={{ uri: previewUri }} style={styles.avatar} />
             ) : (
-              <View style={[styles.avatar, styles.avatarPlaceholder]}>
+              <View className="items-center justify-center bg-[#F3F4F6]" style={styles.avatar}>
                 <Ionicons name="person" size={moderateScale(28)} color="#9CA3AF" />
               </View>
             )}
             <TouchableOpacity
+              className="items-center justify-center rounded-full bg-[#6FA8DC]"
               style={styles.cameraButton}
               onPress={handlePickImage}
               activeOpacity={0.8}
@@ -236,12 +228,12 @@ export default function EditProfileScreen({
               <Ionicons name="camera" size={moderateScale(16)} color="#fff" />
             </TouchableOpacity>
           </View>
-          <Text style={styles.avatarHelperText}>JPG or PNG, up to 5MB</Text>
+          <Text className="text-[#9CA3AF]" style={styles.avatarHelperText}>JPG or PNG, up to 5MB</Text>
         </View>
 
         {/* Form Card */}
-        <View style={styles.formCard}>
-          <Text style={styles.fieldLabel}>DISPLAY NAME</Text>
+        <View className="rounded-xl bg-white" style={styles.formCard}>
+          <Text className="font-semibold tracking-wide text-[#9CA3AF]" style={styles.fieldLabel}>DISPLAY NAME</Text>
           <TextInput
             style={styles.input}
             value={displayName}
@@ -264,16 +256,16 @@ export default function EditProfileScreen({
           {!!email && (
             <>
               <Text style={[styles.fieldLabel, styles.fieldSpacing]}>EMAIL</Text>
-              <View style={[styles.input, styles.inputDisabled]}>
+              <View className="justify-center bg-[#F1F2F4]" style={styles.input}>
                 <Text style={styles.disabledText}>{email}</Text>
               </View>
-              <Text style={styles.fieldHint}>Email cant be changed.</Text>
+              <Text className="text-[#9CA3AF]" style={styles.fieldHint}>Email cant be changed.</Text>
             </>
           )}
 
-          <View style={[styles.fieldLabelRow, styles.fieldSpacing]}>
-            <Text style={styles.fieldLabel}>PHONE NUMBER</Text>
-            {!phoneChanged && phoneNumberVerified && !!phoneNumberProp && (
+          <View className="flex-row items-center justify-between" style={styles.fieldSpacing}>
+            <Text className="font-semibold tracking-wide text-[#9CA3AF]" style={styles.fieldLabel}>PHONE NUMBER</Text>
+            {phoneNumberVerified && !!phoneNumberProp && (
               <View style={styles.verifiedPill}>
                 <Ionicons
                   name="checkmark-circle"
@@ -285,25 +277,13 @@ export default function EditProfileScreen({
             )}
           </View>
           <TextInput
-            style={styles.input}
+            style={[styles.input, { color: "#9CA3AF" }]}
             value={phoneNumber}
-            onChangeText={setPhoneNumber}
-            placeholder="e.g. 09171234567"
-            placeholderTextColor="#B0B6BE"
-            keyboardType="phone-pad"
+            editable={false}
           />
-          {phoneChanged ? (
-            <Text style={styles.fieldHintWarning}>
-              You ll need to verify this number with a one-time code before
-              it can be used for SMS sign-in.
-            </Text>
-          ) : (
-            <Text style={styles.fieldHint}>
-              Used for SMS verification and account recovery.
-            </Text>
-          )}
+          <Text style={styles.fieldHint}>Phone number cant be changed here.</Text>
 
-          <Text style={[styles.fieldLabel, styles.fieldSpacing]}>HOUSE NO.</Text>
+          <Text className="font-semibold tracking-wide text-[#9CA3AF]" style={[styles.fieldLabel, styles.fieldSpacing]}>HOUSE NO.</Text>
           <TextInput
             style={styles.input}
             value={houseNo}
@@ -312,7 +292,7 @@ export default function EditProfileScreen({
             placeholderTextColor="#B0B6BE"
           />
 
-          <Text style={[styles.fieldLabel, styles.fieldSpacing]}>STREET</Text>
+          <Text className="font-semibold tracking-wide text-[#9CA3AF]" style={[styles.fieldLabel, styles.fieldSpacing]}>STREET</Text>
           <TextInput
             style={styles.input}
             value={street}
@@ -321,7 +301,7 @@ export default function EditProfileScreen({
             placeholderTextColor="#B0B6BE"
           />
 
-          <Text style={[styles.fieldLabel, styles.fieldSpacing]}>BARANGAY</Text>
+          <Text className="font-semibold tracking-wide text-[#9CA3AF]" style={[styles.fieldLabel, styles.fieldSpacing]}>BARANGAY</Text>
           <TextInput
             style={styles.input}
             value={brgy}
@@ -330,7 +310,7 @@ export default function EditProfileScreen({
             placeholderTextColor="#B0B6BE"
           />
 
-          <Text style={[styles.fieldLabel, styles.fieldSpacing]}>
+          <Text className="font-semibold tracking-wide text-[#9CA3AF]" style={[styles.fieldLabel, styles.fieldSpacing]}>
             CITY / MUNICIPALITY
           </Text>
           <TextInput
@@ -341,7 +321,7 @@ export default function EditProfileScreen({
             placeholderTextColor="#B0B6BE"
           />
 
-          <Text style={[styles.fieldLabel, styles.fieldSpacing]}>PROVINCE</Text>
+          <Text className="font-semibold tracking-wide text-[#9CA3AF]" style={[styles.fieldLabel, styles.fieldSpacing]}>PROVINCE</Text>
           <TextInput
             style={styles.input}
             value={province}
@@ -350,7 +330,7 @@ export default function EditProfileScreen({
             placeholderTextColor="#B0B6BE"
           />
 
-          <Text style={[styles.fieldLabel, styles.fieldSpacing]}>ZIP CODE</Text>
+          <Text className="font-semibold tracking-wide text-[#9CA3AF]" style={[styles.fieldLabel, styles.fieldSpacing]}>ZIP CODE</Text>
           <TextInput
             style={styles.input}
             value={zipCode}
@@ -363,6 +343,7 @@ export default function EditProfileScreen({
 
         {/* Save Button */}
         <TouchableOpacity
+          className="items-center justify-center rounded-xl"
           style={[styles.saveButton, saving && styles.saveButtonDisabled]}
           onPress={handleSave}
           activeOpacity={0.85}
@@ -371,7 +352,7 @@ export default function EditProfileScreen({
           {saving ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.saveButtonText}>Save Changes</Text>
+            <Text className="font-bold text-white" style={styles.saveButtonText}>Save Changes</Text>
           )}
         </TouchableOpacity>
       </ScrollView>
@@ -380,10 +361,6 @@ export default function EditProfileScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F5F6F5",
-  },
 
   content: {
     paddingHorizontal: scale(20),
@@ -444,11 +421,6 @@ const styles = StyleSheet.create({
     borderRadius: scale(42),
   },
 
-  avatarPlaceholder: {
-    backgroundColor: "#F3F4F6",
-    alignItems: "center",
-    justifyContent: "center",
-  },
 
   cameraButton: {
     position: "absolute",
@@ -457,7 +429,6 @@ const styles = StyleSheet.create({
     width: scale(28),
     height: scale(28),
     borderRadius: scale(14),
-    backgroundColor: "#6FA8DC",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
@@ -494,11 +465,6 @@ const styles = StyleSheet.create({
     marginBottom: verticalScale(8),
   },
 
-  fieldLabelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
 
   verifiedPill: {
     flexDirection: "row",
@@ -543,10 +509,6 @@ const styles = StyleSheet.create({
     color: "#1D1D1D",
   },
 
-  inputDisabled: {
-    backgroundColor: "#F1F2F4",
-    justifyContent: "center",
-  },
 
   disabledText: {
     fontSize: moderateScale(14),

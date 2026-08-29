@@ -190,7 +190,7 @@ export default function DataPermissionsScreen({
 
   return (
     <ScrollView
-      style={styles.screen}
+      className="flex-1 bg-[#F5F6F5]"
       contentContainerStyle={[
         styles.content,
         {
@@ -201,38 +201,35 @@ export default function DataPermissionsScreen({
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View style={styles.header}>
+      <View className="flex-row items-center" style={styles.header}>
         <TouchableOpacity
-          style={styles.backButton}
+          className="items-center justify-center" style={styles.backButton}
           onPress={onBack}
           activeOpacity={0.7}
         >
           <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
         </TouchableOpacity>
         <View>
-          <Text style={styles.headerTitle}>Data & Permissions</Text>
-          <Text style={styles.headerSubtitle}>What EcoChain can access</Text>
+          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Data & Permissions</Text>
+          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>What EcoChain can access</Text>
         </View>
       </View>
 
       {/* App permissions */}
-      <Text style={styles.sectionTitle}>APP PERMISSIONS</Text>
-      <View style={styles.card}>
+      <Text className="ml-1 text-xs font-semibold tracking-wide text-[#9CA3AF]" style={styles.sectionTitle}>APP PERMISSIONS</Text>
+      <View className="rounded-xl bg-white px-1" style={styles.card}>
         {permissionRows.map((row, i) => (
           <View
             key={row.key}
-            style={[
-              styles.row,
-              i !== permissionRows.length - 1 && styles.rowBorder,
-            ]}
+            className={`${i !== permissionRows.length - 1 ? "border-b border-[#F1F2F4] " : ""}flex-row items-center px-3`}
           >
-            <View style={styles.iconWrap}>
+            <View className="items-center justify-center rounded-xl bg-[#F3F4F6]" style={styles.iconWrap}>
               <Ionicons name={row.icon} size={moderateScale(18)} color="#374151" />
             </View>
 
-            <View style={styles.rowTextWrap}>
-              <Text style={styles.rowLabel}>{row.label}</Text>
-              <Text style={styles.rowSubtitle} numberOfLines={2}>
+            <View className="mr-2 flex-1" style={styles.rowTextWrap}>
+              <Text className="font-medium text-[#1D1D1D]" style={styles.rowLabel}>{row.label}</Text>
+              <Text className="text-[#9CA3AF]" style={styles.rowSubtitle} numberOfLines={2}>
                 {row.subtitle}
               </Text>
             </View>
@@ -248,27 +245,24 @@ export default function DataPermissionsScreen({
       </View>
 
       {/* Your data */}
-      <Text style={styles.sectionTitle}>YOUR DATA</Text>
-      <View style={styles.card}>
+      <Text className="ml-1 text-xs font-semibold tracking-wide text-[#9CA3AF]" style={styles.sectionTitle}>YOUR DATA</Text>
+      <View className="rounded-xl bg-white px-1" style={styles.card}>
         {dataRows.map((row, i) => (
           <TouchableOpacity
             key={row.key}
-            style={[
-              styles.row,
-              i !== dataRows.length - 1 && styles.rowBorder,
-            ]}
+            className={`${i !== dataRows.length - 1 ? "border-b border-[#F1F2F4] " : ""}flex-row items-center px-3`}
             onPress={row.onPress}
             activeOpacity={row.onPress ? 0.6 : 1}
             disabled={!row.onPress}
           >
-            <View style={styles.iconWrap}>
+            <View className="items-center justify-center rounded-xl bg-[#F3F4F6]" style={styles.iconWrap}>
               <Ionicons name={row.icon} size={moderateScale(18)} color="#374151" />
             </View>
 
-            <View style={styles.rowTextWrap}>
-              <Text style={styles.rowLabel}>{row.label}</Text>
+            <View className="mr-2 flex-1" style={styles.rowTextWrap}>
+              <Text className="font-medium text-[#1D1D1D]" style={styles.rowLabel}>{row.label}</Text>
               {!!row.subtitle && (
-                <Text style={styles.rowSubtitle} numberOfLines={2}>
+                <Text className="text-[#9CA3AF]" style={styles.rowSubtitle} numberOfLines={2}>
                   {row.subtitle}
                 </Text>
               )}
@@ -289,17 +283,17 @@ export default function DataPermissionsScreen({
       </View>
 
       {/* Info banner */}
-      <View style={styles.infoBanner}>
-        <View style={styles.infoIconWrap}>
+      <View className="flex-row rounded-xl" style={styles.infoBanner}>
+        <View className="items-center justify-center rounded-xl bg-[#C7E3FF]" style={styles.infoIconWrap}>
           <Ionicons
             name="shield-checkmark-outline"
             size={moderateScale(18)}
             color={INFO_ACCENT}
           />
         </View>
-        <View style={styles.infoTextWrap}>
-          <Text style={styles.infoTitle}>How your data is used</Text>
-          <Text style={styles.infoBody}>
+        <View className="flex-1" style={styles.infoTextWrap}>
+          <Text className="font-bold" style={styles.infoTitle}>How your data is used</Text>
+          <Text className="text-[#4B78A8]" style={styles.infoBody}>
             Deposit records are shared with the City Environmental
             Management Office for environmental reporting. Personal details
             are never sold to third parties.
@@ -380,10 +374,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(12),
   },
 
-  rowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#F1F2F4",
-  },
 
   iconWrap: {
     width: scale(36),

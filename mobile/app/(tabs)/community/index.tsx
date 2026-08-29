@@ -72,16 +72,16 @@ export default function Community() {
     <LinearGradient
       colors={["#4B84C4", "#6EA4D7", "#9CC6EA", "#C8E0EE", "#E7EEF3"]}
       locations={[0, 0.18, 0.35, 0.55, 1]}
-      style={styles.gradient}
+      className="flex-1"
     >
-      <View pointerEvents="none" style={styles.decorLayer}>
+      <View pointerEvents="none" className="absolute inset-0 z-0">
         <View style={styles.highlight} />
         <View style={styles.circle1} />
         <View style={styles.circle2} />
         <View style={styles.circle3} />
       </View>
 
-      <View style={[styles.content, { paddingTop: verticalScale(35), paddingBottom: verticalScale(10) }]}>
+      <View className="flex-1" style={{ paddingTop: verticalScale(35), paddingBottom: verticalScale(10), zIndex: 10 }}>
         <Leaderboard
           data={users}
           currentUserId={currentUserId}
@@ -101,9 +101,6 @@ export default function Community() {
 }
 
 const styles = StyleSheet.create({
-  gradient: { flex: 1 },
-  decorLayer: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 0 },
-  content: { flex: 1, zIndex: 10 },
   highlight: {
     position: "absolute", width: scale(420), height: verticalScale(120),
     top: -70, left: -70, borderRadius: scale(220),

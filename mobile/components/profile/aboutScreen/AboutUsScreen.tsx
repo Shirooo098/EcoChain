@@ -15,11 +15,7 @@ import FontAwesome5 from "@expo/vector-icons/FontAwesome5";
 // Same tokens used across PrivacySecurityScreen / HelpSupportScreen's
 // banners, so this hero card reads as part of the same visual family
 // instead of the old standalone dark-green treatment.
-const ACCENT = "#6FA8DC";
 const ACCENT_TEXT = "#4F82B3";
-const ACCENT_LIGHT = "#DCEEFF";
-const ACCENT_ICON_BG = "#C7E3FF";
-const ACCENT_BODY_TEXT = "#4F78A0";
 
 interface StatItem {
   key: string;
@@ -95,7 +91,7 @@ export default function AboutUsScreen({
 
   return (
     <ScrollView
-      style={styles.screen}
+      className="flex-1 bg-[#F5F6F5]"
       contentContainerStyle={[
         styles.content,
         {
@@ -106,9 +102,9 @@ export default function AboutUsScreen({
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View style={styles.header}>
+      <View className="flex-row items-center" style={styles.header}>
         <TouchableOpacity
-          style={styles.backButton}
+          className="items-center justify-center" style={styles.backButton}
           onPress={onBack}
           activeOpacity={0.7}
         >
@@ -120,8 +116,8 @@ export default function AboutUsScreen({
         </TouchableOpacity>
 
         <View>
-          <Text style={styles.headerTitle}>About Us</Text>
-          <Text style={styles.headerSubtitle}>
+          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>About Us</Text>
+          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>
             Building a cleaner city together
           </Text>
         </View>
@@ -129,8 +125,8 @@ export default function AboutUsScreen({
 
       {/* Hero card — now the same light-blue banner treatment as
           PrivacySecurityScreen / HelpSupportScreen instead of a dark card. */}
-      <View style={styles.heroCard}>
-        <View style={styles.heroIconBadge}>
+      <View className="bg-[#DCEEFF] justify-between" style={styles.heroCard}>
+        <View className="items-center justify-center bg-[#C7E3FF]" style={styles.heroIconBadge}>
           <FontAwesome5
             name="leaf"
             size={moderateScale(24)}
@@ -138,24 +134,24 @@ export default function AboutUsScreen({
           />
         </View>
 
-        <Text style={styles.heroDescription}>{description}</Text>
+        <Text className="text-[#4F78A0]" style={styles.heroDescription}>{description}</Text>
       </View>
 
       {/* Stats row */}
-      <View style={styles.statsRow}>
+      <View className="flex-row" style={styles.statsRow}>
         {stats.map((stat) => (
-          <View key={stat.key} style={styles.statCard}>
-            <Text style={styles.statValue}>{stat.value}</Text>
-            <Text style={styles.statLabel}>{stat.label}</Text>
+          <View key={stat.key} className="flex-1 items-center bg-white" style={styles.statCard}>
+            <Text className="font-bold text-[#4F82B3]" style={styles.statValue}>{stat.value}</Text>
+            <Text className="text-[#9CA3AF]" style={styles.statLabel}>{stat.label}</Text>
           </View>
         ))}
       </View>
 
       {/* Operated by */}
-      <Text style={styles.sectionTitle}>OPERATED BY</Text>
+      <Text className="font-semibold text-[#4F82B3]" style={styles.sectionTitle}>OPERATED BY</Text>
 
-      <View style={styles.operatedByCard}>
-        <View style={styles.operatedByIconWrap}>
+      <View className="flex-row items-center bg-white" style={styles.operatedByCard}>
+        <View className="items-center justify-center bg-[#C7E3FF]" style={styles.operatedByIconWrap}>
           <Ionicons
             name="business-outline"
             size={moderateScale(20)}
@@ -163,21 +159,21 @@ export default function AboutUsScreen({
           />
         </View>
 
-        <View style={styles.operatedByTextWrap}>
-          <Text style={styles.operatedByName}>{operatedByName}</Text>
-          <Text style={styles.operatedByLocation}>
+        <View className="flex-1">
+          <Text className="font-bold text-[#1D1D1D]" style={styles.operatedByName}>{operatedByName}</Text>
+          <Text className="text-[#9CA3AF]" style={styles.operatedByLocation}>
             {operatedByLocation}
           </Text>
         </View>
       </View>
 
       {/* Partner */}
-      <Text style={styles.sectionTitle}>OUR PARTNER</Text>
+      <Text className="font-semibold text-[#4F82B3]" style={styles.sectionTitle}>OUR PARTNER</Text>
 
-      <View style={styles.card}>
+      <View className="bg-white" style={styles.card}>
         {partners.map((partner) => (
-          <View key={partner.key} style={styles.partnerRow}>
-            <View style={styles.partnerIconWrap}>
+          <View key={partner.key} className="flex-row items-center" style={styles.partnerRow}>
+            <View className="items-center justify-center bg-[#C7E3FF]" style={styles.partnerIconWrap}>
               <Ionicons
                 name="leaf-outline"
                 size={moderateScale(20)}
@@ -185,9 +181,9 @@ export default function AboutUsScreen({
               />
             </View>
 
-            <View style={styles.partnerTextWrap}>
-              <Text style={styles.partnerName}>{partner.name}</Text>
-              <Text style={styles.partnerLocation}>
+            <View className="flex-1">
+              <Text className="font-bold text-[#1D1D1D]" style={styles.partnerName}>{partner.name}</Text>
+              <Text className="text-[#9CA3AF]" style={styles.partnerLocation}>
                 City Government of Marikina
               </Text>
             </View>
@@ -199,18 +195,12 @@ export default function AboutUsScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F5F6F5",
-  },
 
   content: {
     paddingHorizontal: scale(20),
   },
 
   header: {
-    flexDirection: "row",
-    alignItems: "center",
     paddingVertical: verticalScale(14),
   },
 
@@ -218,61 +208,46 @@ const styles = StyleSheet.create({
     width: scale(36),
     height: scale(36),
     borderRadius: scale(18),
-    alignItems: "center",
-    justifyContent: "center",
     marginRight: scale(12),
   },
 
   headerTitle: {
     fontSize: moderateScale(18),
-    fontWeight: "700",
-    color: "#1D1D1D",
   },
 
   headerSubtitle: {
     fontSize: moderateScale(13),
-    color: "#9CA3AF",
     marginTop: verticalScale(2),
   },
 
   heroCard: {
-    backgroundColor: ACCENT_LIGHT,
     borderRadius: scale(18),
     padding: scale(20),
     marginTop: verticalScale(8),
     marginBottom: verticalScale(16),
     minHeight: verticalScale(160),
-    justifyContent: "space-between",
   },
 
   heroIconBadge: {
     width: scale(48),
     height: scale(48),
     borderRadius: scale(14),
-    backgroundColor: ACCENT_ICON_BG,
-    alignItems: "center",
-    justifyContent: "center",
     marginBottom: verticalScale(12),
   },
 
   heroDescription: {
     fontSize: moderateScale(13.5),
     lineHeight: moderateScale(20),
-    color: ACCENT_BODY_TEXT,
   },
 
   statsRow: {
-    flexDirection: "row",
     marginBottom: verticalScale(24),
     gap: scale(10),
   },
 
   statCard: {
-    flex: 1,
-    backgroundColor: "#fff",
     borderRadius: scale(16),
     paddingVertical: verticalScale(16),
-    alignItems: "center",
 
     ...Platform.select({
       ios: {
@@ -292,29 +267,21 @@ const styles = StyleSheet.create({
 
   statValue: {
     fontSize: moderateScale(18),
-    fontWeight: "700",
-    color: ACCENT_TEXT,
   },
 
   statLabel: {
     fontSize: moderateScale(11.5),
-    color: "#9CA3AF",
     marginTop: verticalScale(3),
   },
 
   sectionTitle: {
     fontSize: moderateScale(12),
-    fontWeight: "600",
-    color: ACCENT_TEXT,
     letterSpacing: 0.5,
     marginBottom: verticalScale(8),
     marginLeft: scale(4),
   },
 
   operatedByCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#fff",
     borderRadius: scale(18),
     padding: scale(16),
     marginBottom: verticalScale(24),
@@ -339,31 +306,20 @@ const styles = StyleSheet.create({
     width: scale(40),
     height: scale(40),
     borderRadius: scale(20),
-    backgroundColor: ACCENT_ICON_BG,
-    alignItems: "center",
-    justifyContent: "center",
     marginRight: scale(14),
-  },
-
-  operatedByTextWrap: {
-    flex: 1,
   },
 
   operatedByName: {
     fontSize: moderateScale(15),
-    fontWeight: "700",
-    color: "#1D1D1D",
     lineHeight: moderateScale(20),
   },
 
   operatedByLocation: {
     fontSize: moderateScale(12.5),
-    color: "#9CA3AF",
     marginTop: verticalScale(3),
   },
 
   card: {
-    backgroundColor: "#fff",
     borderRadius: scale(18),
     paddingHorizontal: scale(16),
     marginBottom: verticalScale(24),
@@ -385,8 +341,6 @@ const styles = StyleSheet.create({
   },
 
   partnerRow: {
-    flexDirection: "row",
-    alignItems: "center",
     paddingVertical: verticalScale(16),
   },
 
@@ -394,31 +348,17 @@ const styles = StyleSheet.create({
     width: scale(42),
     height: scale(42),
     borderRadius: scale(14),
-    backgroundColor: ACCENT_ICON_BG,
-    alignItems: "center",
-    justifyContent: "center",
     marginRight: scale(14),
-  },
-
-  partnerTextWrap: {
-    flex: 1,
   },
 
   partnerName: {
     fontSize: moderateScale(14.5),
-    fontWeight: "700",
-    color: "#1D1D1D",
     lineHeight: moderateScale(20),
   },
 
   partnerLocation: {
     fontSize: moderateScale(12.5),
-    color: "#9CA3AF",
     marginTop: verticalScale(3),
   },
 
-  rowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#F1F2F4",
-  },
 });

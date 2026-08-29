@@ -1,4 +1,5 @@
 import { apiRequest } from "./client";
+import { fetchWithOfflineFallback, OfflineResult } from "./offline-cache";
 import type { RedeemReward } from "../types/rewards";
 
 interface BackendReward {
@@ -37,7 +38,11 @@ function toRedeemReward(r: BackendReward): RedeemReward {
 }
 
 /** Live catalog, customer-visible rewards only (status === "Active"). */
-export async function fetchAvailableRewards(): Promise<RedeemReward[]> {
-  const rows = await apiRequest<BackendReward[]>("/api/v1/rewards");
-  return rows.filter((r) => r.status === "Active").map(toRedeemReward);
+export function fetchAvailableRewards(): Promise<
+  OfflineResult<RedeemReward[]>
+> {
+  return fetchWithOfflineFallback("reward-catalog", async () => {
+    const rows = await apiRequest<BackendReward[]>("/api/v1/user/rewards");
+    return rows.map(toRedeemReward);
+  });
 }

@@ -64,27 +64,24 @@ export default function ProfileBody({
   ];
 
   return (
-    <View style={styles.sectionWrap}>
-      <Text style={styles.sectionTitle}>SETTINGS</Text>
+    <View className="mb-5">
+      <Text className="ml-1 mb-2 text-xs font-semibold tracking-wide text-[#9CA3AF]">SETTINGS</Text>
 
-      <View style={styles.menuCard}>
+      <View className="rounded-xl bg-white px-1" style={styles.menuCard}>
         {items.map((item, i) => (
           <TouchableOpacity
             key={item.key}
-            style={[
-              styles.menuRow,
-              i !== items.length - 1 && styles.menuRowBorder,
-            ]}
+            className={`${i !== items.length - 1 ? "border-b border-[#F1F2F4] " : ""}flex-row items-center px-3`}
             onPress={item.onPress}
             activeOpacity={0.6}
           >
-            <View style={styles.menuIconWrap}>
+            <View className="items-center justify-center rounded-xl bg-[#F3F4F6]" style={styles.menuIconWrap}>
               <Ionicons name={item.icon} size={moderateScale(18)} color="#374151" />
             </View>
 
-            <View style={styles.menuTextWrap}>
-              <Text style={styles.menuLabel}>{item.label}</Text>
-              <Text style={styles.menuSubtitle} numberOfLines={2}>
+            <View className="mr-2 flex-1">
+              <Text className="font-medium text-[#1D1D1D]" style={styles.menuLabel}>{item.label}</Text>
+              <Text className="text-[#9CA3AF]" numberOfLines={2}>
                 {item.subtitle}
               </Text>
             </View>
@@ -98,21 +95,7 @@ export default function ProfileBody({
 }
 
 const styles = StyleSheet.create({
-  sectionWrap: {
-    marginBottom: verticalScale(20),
-  },
-  sectionTitle: {
-    fontSize: moderateScale(12),
-    fontWeight: "600",
-    color: "#9CA3AF",
-    letterSpacing: 0.5,
-    marginBottom: verticalScale(8),
-    marginLeft: scale(4),
-  },
   menuCard: {
-    backgroundColor: "#fff",
-    borderRadius: scale(12),
-    paddingHorizontal: scale(4),
     ...Platform.select({
       ios: {
         shadowColor: "#000",
@@ -123,37 +106,13 @@ const styles = StyleSheet.create({
       android: { elevation: 1 },
     }),
   },
-  menuRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: verticalScale(14),
-    paddingHorizontal: scale(12),
-  },
-  menuRowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#F1F2F4",
-  },
   menuIconWrap: {
     width: scale(36),
     height: scale(36),
     borderRadius: scale(12),
-    backgroundColor: "#F3F4F6",
-    alignItems: "center",
-    justifyContent: "center",
     marginRight: scale(12),
   },
-  menuTextWrap: {
-    flex: 1,
-    marginRight: scale(8),
-  },
   menuLabel: {
-    fontSize: moderateScale(15),
-    fontWeight: "500",
-    color: "#1D1D1D",
     marginBottom: verticalScale(2),
-  },
-  menuSubtitle: {
-    fontSize: moderateScale(12.5),
-    color: "#9CA3AF",
   },
 });

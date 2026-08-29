@@ -3,9 +3,19 @@ import { desc } from "drizzle-orm";
 import { db } from "../../lib/db";
 import { auditLog, user as userTable } from "../../lib/schema";
 import { auth } from "../../lib/auth";
+import { z } from "zod";
+
+const roleInput = z.object({ newRole: z.enum(["user", "moderator", "admin"]) });
+const identifier = z.string().trim().min(1).max(128);
+const banInput = z.object({ banned: z.boolean(), banReason: z.string().trim().optional(), banExpiresIn: z.union([z.literal(86400), z.literal(604800), z.literal(2592000)]).optional() }).superRefine((value, ctx) => {
+  if (value.banned && (!value.banReason || value.banReason.length < 3 || value.banReason.length > 500)) ctx.addIssue({ code: "custom", path: ["banReason"], message: "banReason is required and must be 3-500 characters." });
+});
+const auditInput = z.object({ actionType: z.string().trim().min(1).max(100), action: z.string().trim().min(1).max(500), target: z.string().trim().min(1).max(200) });
 
 export const logAudit = async (req: Request, res: Response) => {
-  const { actionType, action, target } = req.body;
+  const parsed = auditInput.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "actionType, action, and target are required." });
+  const { actionType, action, target } = parsed.data;
 
   try {
     await db.insert(auditLog).values({
@@ -72,13 +82,17 @@ export const getAuditLog = async (req: Request, res: Response) => {
 };
 
 export const executeGovernanceAction = async (req: Request, res: Response) => {
-  const userId = String(req.params.userId);
-  const { newRole } = req.body;
+  const userIdResult = identifier.safeParse(req.params.userId);
+  if (!userIdResult.success) return res.status(400).json({ error: "Invalid user identifier." });
+  const userId = userIdResult.data;
+  const parsed = roleInput.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "newRole must be user, moderator, or admin." });
+  const { newRole } = parsed.data;
 
   try {
     if (newRole) {
       await auth.api.setRole({
-        body: { userId, role: newRole },
+        body: { userId, role: newRole as any },
         headers: req.headers as any,
       });
     }
@@ -97,7 +111,7 @@ export const executeGovernanceAction = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error("Error executing governance action:", error);
-    res.status(500).json({ error: "Governance execution failed", details: error.message });
+    res.status(500).json({ error: "Governance execution failed" });
   }
 };
 
@@ -122,13 +136,17 @@ export const getUsers = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error("Error fetching users:", error);
-    res.status(500).json({ error: "Failed to fetch users", details: error.message });
+    res.status(500).json({ error: "Failed to fetch users" });
   }
 };
 
 export const updateBanStatus = async (req: Request, res: Response) => {
-  const userId = String(req.params.userId);
-  const { banned, banReason, banExpiresIn } = req.body;
+  const userIdResult = identifier.safeParse(req.params.userId);
+  if (!userIdResult.success) return res.status(400).json({ error: "Invalid user identifier." });
+  const userId = userIdResult.data;
+  const parsed = banInput.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "banned must be a boolean and banExpiresIn must be a positive integer." });
+  const { banned, banReason, banExpiresIn } = parsed.data;
 
   try {
     if (banned) {
@@ -157,12 +175,14 @@ export const updateBanStatus = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error("Error updating ban status:", error);
-    res.status(500).json({ error: "Failed to update ban status", details: error.message });
+    res.status(500).json({ error: "Failed to update ban status" });
   }
 };
 
 export const removeUser = async (req: Request, res: Response) => {
-  const userId = String(req.params.userId);
+  const userIdResult = identifier.safeParse(req.params.userId);
+  if (!userIdResult.success) return res.status(400).json({ error: "Invalid user identifier." });
+  const userId = userIdResult.data;
 
   try {
     await auth.api.removeUser({
@@ -177,6 +197,6 @@ export const removeUser = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error("Error removing user:", error);
-    res.status(500).json({ error: "Failed to remove user", details: error.message });
+    res.status(500).json({ error: "Failed to remove user" });
   }
 };

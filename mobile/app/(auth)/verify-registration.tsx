@@ -4,13 +4,16 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { authClient } from "@/lib/auth-client";
 import { setStoredToken } from "@/lib/token-store";
 import { otpSchema } from "@/utils/validation";
+import { useAuth } from "@/hooks/use-auth";
+import RegistrationProgress from "@/components/registration-progress";
 
 export default function VerifyRegistration() {
   const router = useRouter();
-  const { phoneNumber, termsVersion } = useLocalSearchParams<{
+  const { phoneNumber, continueRegistration } = useLocalSearchParams<{
     phoneNumber: string;
-    termsVersion: string;
+    continueRegistration?: string;
   }>();
+  const { refetchSession } = useAuth();
   const [digits, setDigits] = useState<string[]>(Array(6).fill(""));
   const [focusedIndex, setFocusedIndex] = useState(0);
   const inputs = useRef<(TextInput | null)[]>([]);
@@ -28,7 +31,10 @@ export default function VerifyRegistration() {
         phoneNumber,
         code,
         disableSession: false,
-        fetchOptions: { headers: { "X-EcoChain-Flow": "registration" } },
+        fetchOptions: { headers: {
+          "X-EcoChain-Flow": "registration",
+          ...(continueRegistration === "1" ? { "X-EcoChain-Continue-Registration": "1" } : {}),
+        } },
       });
       if (result?.error) {
         if (
@@ -48,10 +54,8 @@ export default function VerifyRegistration() {
       }
       const token = result.data?.token;
       if (token) await setStoredToken(token);
-      router.replace({
-        pathname: "/(auth)/complete-profile" as any,
-        params: { phoneNumber, termsVersion },
-      });
+      await refetchSession();
+      router.replace("/(auth)/register" as any);
     } catch (error: any) {
       Alert.alert(
         "Verification failed",
@@ -63,6 +67,7 @@ export default function VerifyRegistration() {
   };
   return (
     <View className="flex-1 justify-center px-6 bg-gray-50">
+      <RegistrationProgress step={1} />
       <Text className="text-3xl font-bold text-primary mb-2">
         Verify your phone
       </Text>

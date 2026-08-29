@@ -17,8 +17,6 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 const ACCENT = "#3DBD79";
 const ACCENT_TEXT = "#15803D";
 const ACCENT_LIGHT = "#EAFBF0";
-const DISABLED_BG = "#E5E7EB";
-const DISABLED_TEXT = "#9CA3AF";
 
 // Generalized to what actually happens inside the phone app — the app
 // doesn't have its own kiosk-hardware or pickup-scheduling functions, so
@@ -121,7 +119,7 @@ export default function ContactSupportScreen({
 
   return (
     <ScrollView
-      style={styles.screen}
+      className="flex-1 bg-[#F5F6F5]"
       contentContainerStyle={[
         styles.content,
         {
@@ -133,17 +131,17 @@ export default function ContactSupportScreen({
       keyboardShouldPersistTaps="handled"
     >
       {/* Header */}
-      <View style={styles.header}>
+      <View className="flex-row items-center" style={styles.header}>
         <TouchableOpacity
-          style={styles.backButton}
+          className="items-center justify-center" style={styles.backButton}
           onPress={onBack}
           activeOpacity={0.7}
         >
           <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
         </TouchableOpacity>
         <View>
-          <Text style={styles.headerTitle}>Contact Support</Text>
-          <Text style={styles.headerSubtitle}>
+          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Contact Support</Text>
+          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>
             Reach us directly, or tell us whats wrong
           </Text>
         </View>
@@ -225,7 +223,7 @@ export default function ContactSupportScreen({
 
       {/* Submit */}
       <TouchableOpacity
-        style={[styles.submitButton, !canSubmit && styles.submitButtonDisabled]}
+        style={[styles.submitButton, !canSubmit && { backgroundColor: "#E5E7EB" }]}
         onPress={handleSubmit}
         disabled={!canSubmit}
         activeOpacity={0.85}
@@ -234,10 +232,7 @@ export default function ContactSupportScreen({
           <ActivityIndicator color="#fff" />
         ) : (
           <Text
-            style={[
-              styles.submitButtonText,
-              !canSubmit && styles.submitButtonTextDisabled,
-            ]}
+            style={[styles.submitButtonText, !canSubmit && { color: "#9CA3AF" }]}
           >
             Send Message
           </Text>
@@ -248,18 +243,12 @@ export default function ContactSupportScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F5F6F5",
-  },
 
   content: {
     paddingHorizontal: scale(20),
   },
 
   header: {
-    flexDirection: "row",
-    alignItems: "center",
     paddingVertical: verticalScale(14),
   },
 
@@ -267,20 +256,15 @@ const styles = StyleSheet.create({
     width: scale(36),
     height: scale(36),
     borderRadius: scale(12),
-    alignItems: "center",
-    justifyContent: "center",
     marginRight: scale(12),
   },
 
   headerTitle: {
     fontSize: moderateScale(18),
-    fontWeight: "700",
-    color: "#1D1D1D",
   },
 
   headerSubtitle: {
     fontSize: moderateScale(13),
-    color: "#9CA3AF",
     marginTop: verticalScale(2),
   },
 
@@ -431,9 +415,6 @@ const styles = StyleSheet.create({
     marginBottom: verticalScale(34),
   },
 
-  submitButtonDisabled: {
-    backgroundColor: DISABLED_BG,
-  },
 
   submitButtonText: {
     fontSize: moderateScale(15.5),
@@ -441,7 +422,4 @@ const styles = StyleSheet.create({
     color: "#fff",
   },
 
-  submitButtonTextDisabled: {
-    color: DISABLED_TEXT,
-  },
 });

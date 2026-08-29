@@ -1,4 +1,5 @@
 import { apiRequest } from "./client";
+import { fetchWithOfflineFallback, OfflineResult } from "./offline-cache";
 
 export interface Kiosk {
   id: string;
@@ -10,6 +11,8 @@ export interface Kiosk {
   closeTime: string;
 }
 
-export async function fetchKiosks(): Promise<Kiosk[]> {
-  return apiRequest<Kiosk[]>("/api/v1/kiosks");
+export function fetchKiosks(): Promise<OfflineResult<Kiosk[]>> {
+  return fetchWithOfflineFallback("kiosk-locations", () =>
+    apiRequest<Kiosk[]>("/api/v1/kiosks"),
+  );
 }

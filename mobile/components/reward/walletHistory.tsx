@@ -246,7 +246,7 @@ function RedemptionReceiptModal({
       backgroundStyle={styles.sheetBackground}
     >
       <BottomSheetScrollView
-        style={{ flex: 1 }}
+        className="flex-1"
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
@@ -287,7 +287,7 @@ function RedemptionReceiptModal({
                       <Text style={styles.rewardIcon}>{line.icon}</Text>
                     )}
                   </View>
-                  <View style={{ flex: 1 }}>
+                  <View className="flex-1">
                     <Text style={styles.rewardTitle} numberOfLines={2}>
                       {line.title.replace(/\n/g, " ")}
                     </Text>
@@ -310,7 +310,7 @@ function RedemptionReceiptModal({
                   <Text style={styles.rewardIcon}>{result.reward.icon}</Text>
                 )}
               </View>
-              <View style={{ flex: 1 }}>
+              <View className="flex-1">
                 <Text style={styles.rewardTitle} numberOfLines={2}>
                   {result.reward.title.replace(/\n/g, " ")}
                 </Text>

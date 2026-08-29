@@ -40,15 +40,26 @@ export const BanUserDialog: React.FC<BanUserDialogProps> = ({
 }) => {
   const [reason, setReason] = useState("")
   const [duration, setDuration] = useState("Permanent")
+  const [error, setError] = useState<string | null>(null)
 
   if (!user) return null
 
   const handleConfirm = () => {
     const selected = durationOptions.find((d) => d.label === duration)
-    onConfirm(user.id, reason || "No reason provided", selected?.seconds)
+    const trimmedReason = reason.trim()
+    if (trimmedReason.length < 3 || trimmedReason.length > 500) {
+      setError("Reason must be between 3 and 500 characters.")
+      return
+    }
+    if (!selected) {
+      setError("Choose a valid ban duration.")
+      return
+    }
+    onConfirm(user.id, trimmedReason, selected.seconds)
     onOpenChange(false)
     setReason("")
     setDuration("Permanent")
+    setError(null)
   }
 
   return (
@@ -72,6 +83,7 @@ export const BanUserDialog: React.FC<BanUserDialogProps> = ({
               onChange={(e) => setReason(e.target.value)}
             />
           </div>
+          {error && <p className="text-sm text-destructive">{error}</p>}
 
           <div>
             <label className="text-xs font-medium text-muted-foreground ui-label">

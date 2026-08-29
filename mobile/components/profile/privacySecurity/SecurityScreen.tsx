@@ -85,7 +85,7 @@ export default function SecurityScreen({
 
   return (
     <ScrollView
-      style={styles.screen}
+      className="flex-1 bg-[#F5F6F5]"
       contentContainerStyle={[
         styles.content,
         {
@@ -96,35 +96,35 @@ export default function SecurityScreen({
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View style={styles.header}>
+      <View className="flex-row items-center" style={styles.header}>
         <TouchableOpacity
-          style={styles.backButton}
+          className="items-center justify-center" style={styles.backButton}
           onPress={onBack}
           activeOpacity={0.7}
         >
           <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
         </TouchableOpacity>
         <View>
-          <Text style={styles.headerTitle}>Security</Text>
-          <Text style={styles.headerSubtitle}>Protect access to your wallet</Text>
+          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Security</Text>
+          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Protect access to your wallet</Text>
         </View>
       </View>
 
       {/* Sign-in protection */}
-      <Text style={styles.sectionTitle}>SIGN-IN PROTECTION</Text>
-      <View style={styles.card}>
+      <Text className="ml-1 text-xs font-semibold tracking-wide text-[#9CA3AF]" style={styles.sectionTitle}>SIGN-IN PROTECTION</Text>
+      <View className="rounded-xl bg-white px-1" style={styles.card}>
         {toggleRows.map((row, i) => (
           <View
             key={row.key}
-            style={[styles.row, i !== toggleRows.length - 1 && styles.rowBorder]}
+            className={`${i !== toggleRows.length - 1 ? "border-b border-[#F1F2F4] " : ""}flex-row items-center px-3`}
           >
-            <View style={styles.iconWrap}>
+            <View className="items-center justify-center rounded-xl bg-[#F3F4F6]" style={styles.iconWrap}>
               <Ionicons name={row.icon} size={moderateScale(18)} color="#374151" />
             </View>
 
-            <View style={styles.rowTextWrap}>
-              <Text style={styles.rowLabel}>{row.label}</Text>
-              <Text style={styles.rowSubtitle} numberOfLines={2}>
+            <View className="mr-2 flex-1" style={styles.rowTextWrap}>
+              <Text className="font-medium text-[#1D1D1D]" style={styles.rowLabel}>{row.label}</Text>
+              <Text className="text-[#9CA3AF]" style={styles.rowSubtitle} numberOfLines={2}>
                 {row.subtitle}
               </Text>
             </View>
@@ -146,18 +146,16 @@ export default function SecurityScreen({
         <>
           <Text style={styles.sectionTitle}>RECENT SECURITY ACTIVITY</Text>
           {recentActivity.length === 0 ? (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyText}>No recent activity to show.</Text>
+            <View className="items-center rounded-xl bg-white" style={styles.emptyCard}>
+              <Text className="text-[#9CA3AF]" style={styles.emptyText}>No recent activity to show.</Text>
             </View>
           ) : (
             <View style={styles.card}>
               {recentActivity.map((activity, i) => (
                 <View
                   key={activity.key}
-                  style={[
-                    styles.activityRow,
-                    i !== recentActivity.length - 1 && styles.rowBorder,
-                  ]}
+                  className={i !== recentActivity.length - 1 ? "border-b border-[#F1F2F4]" : ""}
+                  style={styles.activityRow}
                 >
                   <Text style={styles.activityLabel}>{activity.label}</Text>
                   <Text style={styles.activityTimestamp}>{activity.timestamp}</Text>
@@ -241,10 +239,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(12),
   },
 
-  rowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#F1F2F4",
-  },
 
   iconWrap: {
     width: scale(36),
