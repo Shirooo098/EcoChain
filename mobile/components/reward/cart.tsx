@@ -517,7 +517,7 @@ function CartListStage({
   return (
     <View style={styles.cartRoot}>
       <View style={rewardStyles.headerRow}>
-        <View style={{ flex: 1 }}>
+        <View className="flex-1">
           <Text style={rewardStyles.eyebrow} maxFontSizeMultiplier={1.3}>
             REWARD CART
           </Text>
@@ -600,7 +600,7 @@ function ConfirmOrderStage({
   return (
     <View style={styles.cartRoot}>
       <View style={styles.confirmHeader}>
-        <View style={{ flex: 1 }}>
+        <View className="flex-1">
           <Text style={rewardStyles.eyebrow} maxFontSizeMultiplier={1.3}>
             CONFIRM REDEMPTION
           </Text>
@@ -766,7 +766,7 @@ function SuccessStage({
 
   return (
     <BottomSheetScrollView
-      style={{ flex: 1 }}
+      className="flex-1"
       contentContainerStyle={{
         paddingBottom: footerHeight + verticalScale(24),
       }}
@@ -793,7 +793,7 @@ function SuccessStage({
                 <Text style={rewardStyles.rewardIcon}>{item.icon}</Text>
               )}
             </View>
-            <View style={{ flex: 1 }}>
+            <View className="flex-1">
               <Text
                 style={rewardStyles.rewardTitle}
                 maxFontSizeMultiplier={1.4}
@@ -888,7 +888,7 @@ function OrderLineItemRow({ item }: { item: CartItem }) {
           <Text style={rewardStyles.rewardIcon}>{item.icon}</Text>
         )}
       </View>
-      <View style={{ flex: 1 }}>
+      <View className="flex-1">
         <Text
           style={rewardStyles.rewardTitle}
           maxFontSizeMultiplier={1.4}
@@ -945,7 +945,7 @@ function CartItemCard({
         />
       </TouchableOpacity>
 
-      <View style={{ flex: 1 }}>
+      <View className="flex-1">
         <View style={styles.itemTopRow}>
           <View style={rewardStyles.rewardIconBox}>
             {item.image ? (
@@ -954,7 +954,7 @@ function CartItemCard({
               <Text style={rewardStyles.rewardIcon}>{item.icon}</Text>
             )}
           </View>
-          <View style={{ flex: 1 }}>
+          <View className="flex-1">
             <Text
               style={rewardStyles.rewardTitle}
               maxFontSizeMultiplier={1.4}

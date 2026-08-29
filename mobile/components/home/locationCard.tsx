@@ -16,14 +16,12 @@ const SUCCESS = "#64C27B";
 const DANGER = "#EF4444";
 
 export default function LocationCard() {
-  const { kiosks, loading, error } = useNearbyKiosks();
+  const { kiosks, loading, error, stale, updatedAt } = useNearbyKiosks();
   const [selectedKioskId, setSelectedKioskId] = useState<string | null>(null);
   const modalRef = useRef<KioskSelectModalRef>(null);
 
   const displayedKiosk: KioskWithDistance | null =
     kiosks.find((k) => k.id === selectedKioskId) ?? kiosks[0] ?? null;
-
-    
 
   const openDirections = useCallback(async () => {
     if (!displayedKiosk) return;
@@ -47,12 +45,12 @@ export default function LocationCard() {
   return (
     <>
       <Pressable style={styles.card} onPress={() => modalRef.current?.open()}>
-        <View style={styles.header}>
+        <View className="flex-row items-center justify-between" style={styles.header}>
           <Text style={styles.title}>Nearest Drop-off</Text>
 
-          <View style={styles.headerRight}>
+          <View className="flex-row items-center">
             {displayedKiosk && (
-              <View style={styles.statusContainer}>
+              <View className="flex-row items-center">
                 <View
                   style={[
                     styles.statusDot,
@@ -81,7 +79,7 @@ export default function LocationCard() {
         </View>
 
         <View style={styles.content}>
-          <View style={styles.topContent}>
+          <View className="flex-row items-start">
             <View style={styles.iconContainer}>
               <Ionicons
                 name="location-outline"
@@ -98,8 +96,8 @@ export default function LocationCard() {
               </Text>
 
               {displayedKiosk && (
-                <View style={styles.details}>
-                  <View style={styles.detailItem}>
+                <View className="flex-row items-center justify-between" style={styles.details}>
+                  <View className="flex-row items-center" style={styles.detailItem}>
                     <Ionicons
                       name="navigate-outline"
                       size={moderateScale(14)}
@@ -112,7 +110,7 @@ export default function LocationCard() {
 
                   <Text style={styles.separator}>•</Text>
 
-                  <View style={styles.detailItem}>
+                  <View className="flex-row items-center" style={styles.detailItem}>
                     <Ionicons
                       name="time-outline"
                       size={moderateScale(14)}
@@ -131,6 +129,12 @@ export default function LocationCard() {
               <Text style={styles.tapHint}>
                 Tap to view or change drop-off location
               </Text>
+              {stale && (
+                <Text style={styles.tapHint}>
+                  Offline data · updated{" "}
+                  {new Date(updatedAt ?? "").toLocaleDateString()}
+                </Text>
+              )}
             </View>
           </View>
 
@@ -138,13 +142,14 @@ export default function LocationCard() {
 
           <Pressable
             onPress={openDirections}
+            className="flex-row items-center justify-between"
             style={({ pressed }) => [
               styles.button,
               pressed && styles.buttonPressed,
             ]}
           >
             {({ pressed }) => (
-              <View style={styles.buttonContent}>
+              <View className="flex-row items-center justify-between">
                 <Text
                   style={[
                     styles.buttonText,
@@ -193,23 +198,12 @@ const styles = StyleSheet.create({
   },
   header: {
     marginBottom: verticalScale(8),
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  headerRight: {
-    flexDirection: "row",
-    alignItems: "center",
   },
   title: {
     marginLeft: scale(8),
     fontSize: moderateScale(18),
     color: "#222",
     fontFamily: "Inter_700Bold",
-  },
-  statusContainer: {
-    flexDirection: "row",
-    alignItems: "center",
   },
   statusDot: {
     width: moderateScale(8),
@@ -223,10 +217,6 @@ const styles = StyleSheet.create({
   },
   content: {
     flexDirection: "column",
-  },
-  topContent: {
-    flexDirection: "row",
-    alignItems: "flex-start",
   },
   iconContainer: {
     width: moderateScale(52),
@@ -249,14 +239,9 @@ const styles = StyleSheet.create({
     marginBottom: verticalScale(6),
   },
   details: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
     marginTop: verticalScale(4),
   },
   detailItem: {
-    flexDirection: "row",
-    alignItems: "center",
     flexShrink: 1,
   },
   separator: {
@@ -280,20 +265,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#F8FAFC",
     borderWidth: 1,
     borderColor: "#E5E7EB",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
   },
   divider: {
     height: 1,
     backgroundColor: "#EDEFF2",
     marginTop: moderateScale(10),
     marginBottom: moderateScale(10),
-  },
-  buttonContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
   },
   buttonText: {
     color: PRIMARY,

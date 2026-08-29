@@ -63,18 +63,19 @@ function StatCard({
       accessibilityHint="Opens more information about this stat"
     >
       <Animated.View
+        className="items-center justify-between border border-[#F1F1F1] bg-white"
         style={[styles.card, { transform: [{ scale: scaleAnim }] }]}
       >
         <View style={[styles.iconCircle, { backgroundColor: iconBg }]}>
           {icon}
         </View>
 
-        <Text style={styles.value}>
+        <Text className="text-[#222] text-center" style={styles.value}>
           {value}
-          {unit ? <Text style={styles.unit}> {unit}</Text> : null}
+          {unit ? <Text className="text-[#8C8C8C]" style={styles.unit}> {unit}</Text> : null}
         </Text>
 
-        <Text style={styles.label}>{label}</Text>
+        <Text className="text-center text-[#8C8C8C]" style={styles.label}>{label}</Text>
       </Animated.View>
     </Pressable>
   );
@@ -95,9 +96,9 @@ export default function ImpactCard({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Your Impact</Text>
+      <Text className="text-[#222]" style={styles.title}>Your Impact</Text>
 
-      <View style={styles.cards}>
+      <View className="flex-row items-center justify-center">
         <StatCard
           iconBg="#EDF3FB"
           icon={
@@ -169,9 +170,10 @@ export default function ImpactCard({
         onRequestClose={closeModal}
       >
         {/* Tapping the dimmed backdrop dismisses the modal */}
-        <Pressable style={styles.modalOverlay} onPress={closeModal}>
+          <Pressable className="flex-1 items-center justify-center" style={styles.modalOverlay} onPress={closeModal}>
           {/* Stop propagation so tapping the card itself doesn't close it */}
           <Pressable
+            className="w-full bg-white"
             style={styles.modalCard}
             onPress={(e) => e.stopPropagation()}
           >
@@ -185,12 +187,12 @@ export default function ImpactCard({
               <Ionicons name="close" size={moderateScale(22)} color="#999" />
             </TouchableOpacity>
 
-            <Text style={styles.modalTitle}>{modalContent?.title}</Text>
+            <Text className="text-center text-[#222]" style={styles.modalTitle}>{modalContent?.title}</Text>
 
-            <Text style={styles.modalText}>{modalContent?.description}</Text>
+            <Text className="text-[#666]" style={styles.modalText}>{modalContent?.description}</Text>
 
             <TouchableOpacity style={styles.closeButton} onPress={closeModal}>
-              <Text style={styles.closeText}>Got it</Text>
+              <Text className="text-white" style={styles.closeText}>Got it</Text>
             </TouchableOpacity>
           </Pressable>
         </Pressable>
@@ -209,12 +211,6 @@ const styles = StyleSheet.create({
     color: "#222",
     marginBottom: verticalScale(14),
     fontFamily: "Inter_700Bold",
-  },
-
-  cards: {
-    flexDirection: "row",
-    justifyContent: "center", // Center the group of cards
-    alignItems: "center",
   },
 
   card: {
@@ -283,8 +279,6 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.45)",
-    justifyContent: "center",
-    alignItems: "center",
     paddingHorizontal: scale(20),
   },
 

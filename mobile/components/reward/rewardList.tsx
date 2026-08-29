@@ -14,27 +14,32 @@ import { usePointsBalance } from "../../hooks/usePointsBalance";
 import { fetchAvailableRewards } from "../../lib/rewards";
 import { redeemItems } from "../../lib/redemptions";
 
-
-
 export interface RewardListProps {
   onAddHistoryItem: (item: RedemptionResult) => void;
   onAddToCart: (reward: RedeemReward) => void;
 }
 
-export default function RewardList({ onAddHistoryItem, onAddToCart }: RewardListProps) {
+export default function RewardList({
+  onAddHistoryItem,
+  onAddToCart,
+}: RewardListProps) {
   const { balance, refresh: refreshBalance } = usePointsBalance();
-  const [selectedReward, setSelectedReward] = useState<RedeemReward | null>(null);
+  const [selectedReward, setSelectedReward] = useState<RedeemReward | null>(
+    null,
+  );
 
   const [rewards, setRewards] = useState<RedeemReward[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [stale, setStale] = useState(false);
 
   const loadRewards = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchAvailableRewards();
-      setRewards(data);
+      const result = await fetchAvailableRewards();
+      setRewards(result.data);
+      setStale(result.stale);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load rewards.");
     } finally {
@@ -51,7 +56,9 @@ export default function RewardList({ onAddHistoryItem, onAddToCart }: RewardList
     setSelectedReward(reward);
   };
 
-  const handleConfirm = async (reward: RedeemReward): Promise<RedemptionResult> => {
+  const handleConfirm = async (
+    reward: RedeemReward,
+  ): Promise<RedemptionResult> => {
     const response = await redeemItems([{ rewardId: reward.id, quantity: 1 }]);
     await refreshBalance();
     onAddHistoryItem(response);
@@ -64,44 +71,47 @@ export default function RewardList({ onAddHistoryItem, onAddToCart }: RewardList
 
   return (
     <>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>REDEEM REWARDS</Text>
+      <View className="flex-row items-center" style={styles.header}>
+        <Text className="text-[#8E9892]" style={styles.headerTitle}>REDEEM REWARDS</Text>
 
         <Text
+          className="text-right text-[#45A16C]"
           style={styles.headerSubtitle}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.8}
         >
-          Available Items (CEMO) 
+          Available Items (CEMO)
         </Text>
+        {stale && <Text className="text-right text-[#45A16C]" style={styles.headerSubtitle}>Offline data</Text>}
       </View>
 
       {loading ? (
-        <View style={styles.stateWrap}>
+        <View className="items-center justify-center" style={styles.stateWrap}>
           <ActivityIndicator size="large" color="#6EA4D7" />
-          <Text style={styles.stateText}>Loading rewards...</Text>
+          <Text className="text-center text-[#8E9892]" style={styles.stateText}>Loading rewards...</Text>
         </View>
       ) : error ? (
-        <View style={styles.stateWrap}>
-          <Text style={styles.stateText}>{error}</Text>
-          <TouchableOpacity style={styles.retryBtn} onPress={loadRewards}>
-            <Text style={styles.retryText}>Retry</Text>
+        <View className="items-center justify-center" style={styles.stateWrap}>
+          <Text className="text-center text-[#8E9892]" style={styles.stateText}>{error}</Text>
+          <TouchableOpacity className="bg-[#6EA4D7]" style={styles.retryBtn} onPress={loadRewards}>
+            <Text className="text-white" style={styles.retryText}>Retry</Text>
           </TouchableOpacity>
         </View>
       ) : rewards.length === 0 ? (
-        <View style={styles.stateWrap}>
-          <Text style={styles.stateText}>No rewards available right now.</Text>
+        <View className="items-center justify-center" style={styles.stateWrap}>
+          <Text className="text-center text-[#8E9892]" style={styles.stateText}>No rewards available right now.</Text>
         </View>
       ) : (
-        <View style={styles.grid}>
+        <View className="flex-row flex-wrap justify-between">
           {rewards.map((item) => {
             const outOfStock = item.stockStatus === "Out of Stock";
 
             return (
               <TouchableOpacity
                 key={item.id}
-                style={[styles.card, outOfStock && styles.cardDisabled]}
+                className={`${outOfStock ? "opacity-50 " : ""}bg-white border border-[#EEF1F4]`}
+                style={styles.card}
                 activeOpacity={outOfStock ? 1 : 0.85}
                 onPress={() => handleRedeemPress(item)}
                 disabled={outOfStock}
@@ -112,24 +122,27 @@ export default function RewardList({ onAddHistoryItem, onAddToCart }: RewardList
                     : `Redeem ${item.title.replace(/\n/g, " ")} for ${item.points} points`
                 }
               >
-                <View style={styles.iconBox}>
+                <View className="items-center justify-center self-center overflow-hidden bg-[#F5F5F3]" style={styles.iconBox}>
                   {item.image ? (
-                    <Image source={{ uri: item.image }} style={styles.iconImage} />
+                    <Image
+                      source={{ uri: item.image }}
+                      className="h-full w-full"
+                    />
                   ) : (
                     <Text style={styles.icon}>{item.icon}</Text>
                   )}
                 </View>
 
-                <Text style={styles.title} numberOfLines={2}>
+                <Text className="text-[#202124]" style={styles.title} numberOfLines={2}>
                   {item.title}
                 </Text>
 
-                <View style={styles.footer}>
+                <View className="flex-row items-center justify-between">
                   {outOfStock ? (
-                    <Text style={styles.outOfStockText}>Out of stock</Text>
+                    <Text className="text-[#C0392B]" style={styles.outOfStockText}>Out of stock</Text>
                   ) : (
                     <>
-                      <Text style={styles.points}>{item.points} pts</Text>
+                      <Text className="text-[#4B9462]" style={styles.points}>{item.points} pts</Text>
                       <Text style={styles.arrow}>›</Text>
                     </>
                   )}
@@ -204,12 +217,6 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(13.5),
   },
 
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-  },
-
   card: {
     width: "48%",
     height: verticalScale(170),
@@ -227,10 +234,6 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
 
-  cardDisabled: {
-    opacity: 0.5,
-  },
-
   iconBox: {
     width: moderateScale(82),
     height: moderateScale(82),
@@ -240,11 +243,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     alignSelf: "center",
     overflow: "hidden",
-  },
-
-  iconImage: {
-    width: "100%",
-    height: "100%",
   },
 
   icon: {
@@ -270,12 +268,6 @@ const styles = StyleSheet.create({
     color: "#C0392B",
     fontFamily: "Inter_700Bold",
     fontSize: moderateScale(13),
-  },
-
-  footer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
   },
 
   arrow: {

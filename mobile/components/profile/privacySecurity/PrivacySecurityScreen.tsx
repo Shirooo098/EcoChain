@@ -114,7 +114,7 @@ export default function PrivacySecurityScreen({
 
   return (
     <ScrollView
-      style={styles.screen}
+      className="flex-1 bg-[#F5F6F5]"
       contentContainerStyle={[
         styles.content,
         {
@@ -125,58 +125,55 @@ export default function PrivacySecurityScreen({
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View style={styles.header}>
+      <View className="flex-row items-center" style={styles.header}>
         <TouchableOpacity
-          style={styles.backButton}
+          className="items-center justify-center" style={styles.backButton}
           onPress={onBack}
           activeOpacity={0.7}
         >
           <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
         </TouchableOpacity>
         <View>
-          <Text style={styles.headerTitle}>Privacy & Security</Text>
-          <Text style={styles.headerSubtitle}>Control your data and access</Text>
+          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Privacy & Security</Text>
+          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Control your data and access</Text>
         </View>
       </View>
 
       {/* Status banner */}
-      <View style={styles.banner}>
-        <View style={styles.bannerIconWrap}>
+      <View className="flex-row rounded-xl" style={styles.banner}>
+        <View className="items-center justify-center rounded-xl bg-[#C7E3FF]" style={styles.bannerIconWrap}>
           <Ionicons
             name="shield-checkmark-outline"
             size={moderateScale(18)}
             color={ACCENT_TEXT}
           />
         </View>
-        <View style={styles.bannerTextWrap}>
-          <Text style={styles.bannerTitle}>Your account is protected</Text>
-          <Text style={styles.bannerBody}>{bannerBody}</Text>
+        <View className="flex-1" style={styles.bannerTextWrap}>
+          <Text className="font-bold" style={styles.bannerTitle}>Your account is protected</Text>
+          <Text className="text-[#4F78A0]" style={styles.bannerBody}>{bannerBody}</Text>
         </View>
       </View>
 
       {/* Sections */}
       {sections.map((section) => (
         <View key={section.key} style={styles.sectionWrap}>
-          <Text style={styles.sectionTitle}>{section.title}</Text>
-          <View style={styles.card}>
+          <Text className="ml-1 text-xs font-semibold tracking-wide text-[#9CA3AF]" style={styles.sectionTitle}>{section.title}</Text>
+          <View className="rounded-xl bg-white px-1" style={styles.card}>
             {section.rows.map((row, i) => (
               <TouchableOpacity
                 key={row.key}
-                style={[
-                  styles.row,
-                  i !== section.rows.length - 1 && styles.rowBorder,
-                ]}
+                className={`${i !== section.rows.length - 1 ? "border-b border-[#F1F2F4] " : ""}flex-row items-center px-3`}
                 onPress={row.onPress}
                 activeOpacity={0.6}
               >
-                <View style={styles.iconWrap}>
+                <View className="items-center justify-center rounded-xl bg-[#F3F4F6]" style={styles.iconWrap}>
                   <Ionicons name={row.icon} size={moderateScale(18)} color="#374151" />
                 </View>
 
-                <View style={styles.rowTextWrap}>
-                  <Text style={styles.rowLabel}>{row.label}</Text>
+                <View className="mr-2 flex-1" style={styles.rowTextWrap}>
+                  <Text className="font-medium text-[#1D1D1D]" style={styles.rowLabel}>{row.label}</Text>
                   {!!row.subtitle && (
-                    <Text style={styles.rowSubtitle} numberOfLines={2}>
+                    <Text className="text-[#9CA3AF]" style={styles.rowSubtitle} numberOfLines={2}>
                       {row.subtitle}
                     </Text>
                   )}
@@ -306,10 +303,6 @@ bannerBody: {
     paddingHorizontal: scale(12),
   },
 
-  rowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#F1F2F4",
-  },
 
   iconWrap: {
     width: scale(36),

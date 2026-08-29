@@ -24,7 +24,11 @@ function getDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number) {
   return R * c;
 }
 
-function isKioskOpenNow(openTime: string, closeTime: string, now: Date): boolean {
+function isKioskOpenNow(
+  openTime: string,
+  closeTime: string,
+  now: Date,
+): boolean {
   const [openH, openM] = openTime.split(":").map(Number);
   const [closeH, closeM] = closeTime.split(":").map(Number);
   const openMinutes = openH * 60 + (openM || 0);
@@ -35,7 +39,9 @@ function isKioskOpenNow(openTime: string, closeTime: string, now: Date): boolean
 
 export function formatDistance(distanceKm: number | null): string {
   if (distanceKm == null) return "--";
-  return distanceKm < 1 ? `${Math.round(distanceKm * 1000)} m` : `${distanceKm.toFixed(1)} km`;
+  return distanceKm < 1
+    ? `${Math.round(distanceKm * 1000)} m`
+    : `${distanceKm.toFixed(1)} km`;
 }
 
 function formatTime12h(time: string): string {
@@ -61,8 +67,12 @@ export function useNearbyKiosks() {
   const [kiosks, setKiosks] = useState<KioskWithDistance[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [stale, setStale] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
 
-  const geocodeCache = useRef<Map<string, { latitude: number; longitude: number }>>(new Map());
+  const geocodeCache = useRef<
+    Map<string, { latitude: number; longitude: number }>
+  >(new Map());
   const isMounted = useRef(true);
 
   useEffect(() => {
@@ -76,26 +86,39 @@ export function useNearbyKiosks() {
     setLoading(true);
     setError(null);
     try {
-      const raw = await fetchKiosks();
+      const result = await fetchKiosks();
+      const raw = result.data;
+      setStale(result.stale);
+      setUpdatedAt(result.updatedAt);
 
       const { status } = await Location.requestForegroundPermissionsAsync();
       let userCoords: { latitude: number; longitude: number } | null = null;
 
       if (status === "granted") {
         try {
-          const position = await new Promise<Location.LocationObject>((resolve, reject) => {
-            const timer = setTimeout(() => reject(new Error("Location request timed out")), LOCATION_TIMEOUT_MS);
-            Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
-              .then((res) => {
-                clearTimeout(timer);
-                resolve(res);
+          const position = await new Promise<Location.LocationObject>(
+            (resolve, reject) => {
+              const timer = setTimeout(
+                () => reject(new Error("Location request timed out")),
+                LOCATION_TIMEOUT_MS,
+              );
+              Location.getCurrentPositionAsync({
+                accuracy: Location.Accuracy.Balanced,
               })
-              .catch((err) => {
-                clearTimeout(timer);
-                reject(err);
-              });
-          });
-          userCoords = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+                .then((res) => {
+                  clearTimeout(timer);
+                  resolve(res);
+                })
+                .catch((err) => {
+                  clearTimeout(timer);
+                  reject(err);
+                });
+            },
+          );
+          userCoords = {
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+          };
         } catch (err) {
           console.log("Unable to fetch device location", err);
         }
@@ -114,7 +137,10 @@ export function useNearbyKiosks() {
               try {
                 const geocoded = await Location.geocodeAsync(k.address);
                 if (geocoded.length > 0) {
-                  cached = { latitude: geocoded[0].latitude, longitude: geocoded[0].longitude };
+                  cached = {
+                    latitude: geocoded[0].latitude,
+                    longitude: geocoded[0].longitude,
+                  };
                   geocodeCache.current.set(k.id, cached);
                 }
               } catch (err) {
@@ -129,10 +155,19 @@ export function useNearbyKiosks() {
 
           const distanceKm =
             userCoords && lat != null && lng != null
-              ? getDistanceKm(userCoords.latitude, userCoords.longitude, lat, lng)
+              ? getDistanceKm(
+                  userCoords.latitude,
+                  userCoords.longitude,
+                  lat,
+                  lng,
+                )
               : null;
 
-          return { ...k, distanceKm, isOpen: isKioskOpenNow(k.openTime, k.closeTime, now) };
+          return {
+            ...k,
+            distanceKm,
+            isOpen: isKioskOpenNow(k.openTime, k.closeTime, now),
+          };
         }),
       );
 
@@ -146,7 +181,8 @@ export function useNearbyKiosks() {
       if (isMounted.current) setKiosks(withDistance);
     } catch (err) {
       console.log("Failed to load kiosks", err);
-      if (isMounted.current) setError(err instanceof Error ? err.message : "Failed to load kiosks.");
+      if (isMounted.current)
+        setError(err instanceof Error ? err.message : "Failed to load kiosks.");
     } finally {
       if (isMounted.current) setLoading(false);
     }
@@ -156,5 +192,5 @@ export function useNearbyKiosks() {
     refresh();
   }, [refresh]);
 
-  return { kiosks, loading, error, refresh };
+  return { kiosks, loading, error, stale, updatedAt, refresh };
 }

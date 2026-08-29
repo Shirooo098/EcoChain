@@ -180,7 +180,7 @@ export default function ChangePasswordScreen({
 
   return (
     <ScrollView
-      style={styles.screen}
+      className="flex-1 bg-[#F5F6F5]"
       contentContainerStyle={[
         styles.content,
         {
@@ -192,20 +192,20 @@ export default function ChangePasswordScreen({
       keyboardShouldPersistTaps="handled"
     >
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={onBack} activeOpacity={0.7}>
+      <View className="flex-row items-center" style={styles.header}>
+        <TouchableOpacity className="items-center justify-center" style={styles.backButton} onPress={onBack} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
         </TouchableOpacity>
         <View>
-          <Text style={styles.headerTitle}>Change Password</Text>
-          <Text style={styles.headerSubtitle}>Keep your account secure</Text>
+          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Change Password</Text>
+          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Keep your account secure</Text>
         </View>
       </View>
 
       {/* Form Card */}
-      <View style={styles.card}>
+      <View className="rounded-xl bg-white" style={styles.card}>
         {/* Current Password */}
-        <Text style={styles.label}>CURRENT PASSWORD</Text>
+        <Text className="font-bold tracking-wide text-[#9CA3AF]" style={styles.label}>CURRENT PASSWORD</Text>
         <TextInput
           value={currentPassword}
           onChangeText={setCurrentPassword}
@@ -222,7 +222,7 @@ export default function ChangePasswordScreen({
         )}
 
         {/* New Password */}
-        <Text style={[styles.label, { marginTop: verticalScale(20) }]}>NEW PASSWORD</Text>
+        <Text className="font-bold tracking-wide text-[#9CA3AF]" style={[styles.label, { marginTop: verticalScale(20) }]}>NEW PASSWORD</Text>
         <TextInput
           value={newPassword}
           onChangeText={setNewPassword}
@@ -286,7 +286,10 @@ export default function ChangePasswordScreen({
         )}
 
         {/* Confirm Password */}
-        <Text style={[styles.label, { marginTop: verticalScale(20) }]}>
+        <Text
+          className="font-bold tracking-wide text-[#9CA3AF]"
+          style={[styles.label, { marginTop: verticalScale(20) }]}
+        >
           CONFIRM NEW PASSWORD
         </Text>
         <TextInput
@@ -312,16 +315,16 @@ export default function ChangePasswordScreen({
       </View>
 
       {/* Requirements box */}
-      <View style={styles.requirementsBox}>
+      <View className="flex-row rounded-xl" style={styles.requirementsBox}>
         <Ionicons
           name="lock-closed-outline"
           size={moderateScale(16)}
           color={INFO_ACCENT}
           style={styles.requirementsIcon}
         />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.requirementsTitle}>Password requirements</Text>
-          <Text style={styles.requirementsText}>
+        <View className="flex-1">
+          <Text className="font-bold" style={styles.requirementsTitle}>Password requirements</Text>
+          <Text className="text-[#4F82A0]" style={styles.requirementsText}>
             Use at least 8 characters with one uppercase letter, one number, and one
             symbol. Avoid reusing old passwords.
           </Text>
@@ -333,18 +336,16 @@ export default function ChangePasswordScreen({
 
       {/* Submit */}
       <TouchableOpacity
-        style={[styles.submitButton, !canSubmit && styles.submitButtonDisabled]}
+        className="items-center justify-center rounded-2xl"
+        style={[styles.submitButton, !canSubmit && { backgroundColor: "#E5E7EB" }]}
         onPress={handleSubmit}
         activeOpacity={0.8}
       >
         {submitting ? (
           <ActivityIndicator color="#fff" />
         ) : (
-          <Text
-            style={[
-              styles.submitButtonText,
-              !canSubmit && styles.submitButtonTextDisabled,
-            ]}
+          <Text className="font-bold text-white"
+            style={[styles.submitButtonText, !canSubmit && { color: "#9CA3AF" }]}
           >
             Update Password
           </Text>
@@ -355,10 +356,6 @@ export default function ChangePasswordScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F5F6F5",
-  },
 
   content: {
     paddingHorizontal: scale(20),
@@ -534,9 +531,6 @@ const styles = StyleSheet.create({
     marginBottom: verticalScale(54),
   },
 
-  submitButtonDisabled: {
-    backgroundColor: "#E5E7EB",
-  },
 
   submitButtonText: {
     fontSize: moderateScale(15),
@@ -544,7 +538,4 @@ const styles = StyleSheet.create({
     color: "#fff",
   },
 
-  submitButtonTextDisabled: {
-    color: "#9CA3AF",
-  },
 });

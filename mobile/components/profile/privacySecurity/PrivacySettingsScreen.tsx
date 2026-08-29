@@ -12,8 +12,6 @@ import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
 const ACCENT = "#6FA8DC";
-const DISABLED_BG = "#E5E7EB";
-const DISABLED_TEXT = "#9CA3AF";
 
 type Visibility = "public" | "community" | "private";
 
@@ -72,7 +70,7 @@ export default function PrivacySettingsScreen({
 
   return (
     <ScrollView
-      style={styles.screen}
+      className="flex-1 bg-[#F5F6F5]"
       contentContainerStyle={[
         styles.content,
         {
@@ -83,40 +81,37 @@ export default function PrivacySettingsScreen({
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View style={styles.header}>
+      <View className="flex-row items-center" style={styles.header}>
         <TouchableOpacity
-          style={styles.backButton}
+          className="items-center justify-center" style={styles.backButton}
           onPress={onBack}
           activeOpacity={0.7}
         >
           <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
         </TouchableOpacity>
         <View>
-          <Text style={styles.headerTitle}>Privacy Settings</Text>
-          <Text style={styles.headerSubtitle}>Control what the community sees</Text>
+          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Privacy Settings</Text>
+          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Control what the community sees</Text>
         </View>
       </View>
 
       {/* Profile visibility */}
-      <Text style={styles.sectionTitle}>PROFILE VISIBILITY</Text>
-      <View style={styles.card}>
+      <Text className="ml-1 text-xs font-semibold tracking-wide text-[#9CA3AF]" style={styles.sectionTitle}>PROFILE VISIBILITY</Text>
+      <View className="rounded-xl bg-white px-3" style={styles.card}>
         {VISIBILITY_OPTIONS.map((option, i) => {
           const isSelected = visibility === option.key;
           return (
             <TouchableOpacity
               key={option.key}
-              style={[
-                styles.row,
-                i !== VISIBILITY_OPTIONS.length - 1 && styles.rowBorder,
-              ]}
+              className={`${i !== VISIBILITY_OPTIONS.length - 1 ? "border-b border-[#F1F2F4] " : ""}flex-row items-center`}
               activeOpacity={0.6}
               onPress={() => setVisibility(option.key)}
               accessibilityRole="button"
               accessibilityState={{ selected: isSelected }}
             >
-              <View style={styles.rowTextWrap}>
-                <Text style={styles.rowLabel}>{option.label}</Text>
-                <Text style={styles.rowSubtitle}>{option.subtitle}</Text>
+              <View className="mr-3 flex-1" style={styles.rowTextWrap}>
+                <Text className="font-bold text-[#1D1D1D]" style={styles.rowLabel}>{option.label}</Text>
+                <Text className="text-[#9CA3AF]" style={styles.rowSubtitle}>{option.subtitle}</Text>
               </View>
 
               <View
@@ -134,7 +129,8 @@ export default function PrivacySettingsScreen({
       {/* Save button — grayed out and non-interactive until the selection
           actually differs from what's currently saved. */}
       <TouchableOpacity
-        style={[styles.saveBtn, !hasChanges && styles.saveBtnDisabled]}
+        className="items-center justify-center rounded-xl"
+        style={[styles.saveBtn, !hasChanges && { backgroundColor: "#E5E7EB" }]}
         activeOpacity={hasChanges ? 0.85 : 1}
         onPress={handleSave}
         disabled={!hasChanges}
@@ -143,7 +139,8 @@ export default function PrivacySettingsScreen({
         accessibilityState={{ disabled: !hasChanges }}
       >
         <Text
-          style={[styles.saveBtnText, !hasChanges && styles.saveBtnTextDisabled]}
+          className="font-bold text-white"
+          style={[styles.saveBtnText, !hasChanges && { color: "#9CA3AF" }]}
         >
           Save Privacy Settings
         </Text>
@@ -221,10 +218,6 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(15),
   },
 
-  rowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#F1F2F4",
-  },
 
   rowTextWrap: {
     flex: 1,
@@ -268,9 +261,6 @@ const styles = StyleSheet.create({
     marginBottom: verticalScale(24),
   },
 
-  saveBtnDisabled: {
-    backgroundColor: DISABLED_BG,
-  },
 
   saveBtnText: {
     fontSize: moderateScale(15.5),
@@ -278,7 +268,4 @@ const styles = StyleSheet.create({
     color: "#fff",
   },
 
-  saveBtnTextDisabled: {
-    color: DISABLED_TEXT,
-  },
 });

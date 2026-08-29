@@ -25,18 +25,18 @@ export default function ProfileBanner({
 }: ProfileBannerProps) {
   return (
     <View>
-      <View style={styles.headerRow}>
-        <Text style={styles.headerTitle} maxFontSizeMultiplier={1.2}>
+      <View className="mb-4 flex-row items-center justify-between">
+        <Text className="text-[#111]" style={styles.headerTitle} maxFontSizeMultiplier={1.2}>
           Profile
         </Text>
       </View>
 
-      <View style={styles.avatarSection}>
+      <View className="items-center" style={styles.avatarSection}>
         <View style={styles.avatarWrapper}>
           {avatarUri ? (
             <Image source={{ uri: avatarUri }} style={styles.avatar} />
           ) : (
-            <View style={[styles.avatar, styles.avatarPlaceholder]}>
+            <View className="items-center justify-center rounded-full bg-[#F3F4F6]" style={styles.avatar}>
               <Ionicons
                 name="person"
                 size={moderateScale(40)}
@@ -64,14 +64,14 @@ export default function ProfileBanner({
           )}
         </View>
 
-        <Text style={styles.name}>{name || "Guest"}</Text>
-        <Text style={styles.barangay}>
+        <Text className="font-bold text-[#1D1D1D]" style={styles.name}>{name || "Guest"}</Text>
+        <Text className="text-[#6B7280]" style={styles.barangay}>
           {[barangay, city].filter(Boolean).join(", ") || "Unknown"}
         </Text>
 
         {!isVerified && (
-          <View style={styles.unverifiedPill}>
-            <Text style={styles.unverifiedPillText}>Unverified resident</Text>
+          <View className="rounded-lg bg-[#FEF3E2]" style={styles.unverifiedPill}>
+            <Text className="font-semibold text-[#D97706]" style={styles.unverifiedPillText}>Unverified resident</Text>
           </View>
         )}
       </View>
@@ -80,14 +80,9 @@ export default function ProfileBanner({
 }
 
 const styles = StyleSheet.create({
-  headerTitle: {
-    fontSize: moderateScale(30),
-    fontWeight: "700",
-    color: "#111",
-  },
+  headerTitle: { fontSize: moderateScale(30) },
 
   avatarSection: {
-    alignItems: "center",
     marginTop: verticalScale(8),
     marginBottom: verticalScale(20),
   },
@@ -108,11 +103,6 @@ avatarWrapper: {
     borderRadius: scale(44),
   },
 
-  avatarPlaceholder: {
-    backgroundColor: "#F3F4F6",
-    alignItems: "center",
-    justifyContent: "center",
-  },
 
   verifiedBadge: {
     position: "absolute",
@@ -158,10 +148,4 @@ avatarWrapper: {
     marginTop: verticalScale(2),
   },
 
-  headerRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: verticalScale(18),
-  },
 });

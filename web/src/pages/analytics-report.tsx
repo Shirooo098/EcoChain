@@ -3,7 +3,6 @@ import { Bell } from "lucide-react";
 
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 
-
 import { AnalyticsToolbar } from "@/components/analytics-reports/analytics-toolbar";
 import { MaterialRecoveryChart } from "@/components/analytics-reports/material-recovery-chart";
 import { EfficiencyMetrics } from "@/components/analytics-reports/efficiency-metrics";
@@ -35,10 +34,7 @@ export function AnalyticsReportPage() {
   const [period, setPeriod] = useState("last-6-months");
   const [barangay, setBarangay] = useState("all");
 
-  const filteredData = useMemo(
-    () => RECOVERY_DATA,
-    [period, barangay]
-  );
+  const filteredData = useMemo(() => RECOVERY_DATA, [period, barangay]);
 
   function handleExport() {
     console.log("Export CSV", { period, barangay });
@@ -48,36 +44,36 @@ export function AnalyticsReportPage() {
     <div className="min-h-screen bg-background">
       <DashboardHeader />
 
-<header className="flex items-center justify-between border-b px-6 py-4">
-  <h1 className="text-lg font-semibold text-foreground">
-    Analytics and Reports
-  </h1>
+      <header className="flex items-center justify-between border-b px-6 py-4">
+        <h1 className="text-lg font-semibold text-foreground">
+          Analytics and Reports
+        </h1>
 
-  <button
-    type="button"
-    className="relative rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-    aria-label="Notifications"
-  >
-    <Bell className="size-5" />
-    <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-destructive" />
-  </button>
-</header>
+        <button
+          type="button"
+          className="relative rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+          aria-label="Notifications"
+        >
+          <Bell className="size-5" />
+          <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-destructive" />
+        </button>
+      </header>
 
-<main className="flex flex-col gap-6 px-6 py-6">
-  <AnalyticsToolbar
-    period={period}
-    onPeriodChange={setPeriod}
-    barangay={barangay}
-    onBarangayChange={setBarangay}
-    barangayOptions={BARANGAY_OPTIONS}
-    onExport={handleExport}
-  />
+      <main className="flex flex-col gap-6 px-6 py-6">
+        <AnalyticsToolbar
+          period={period}
+          onPeriodChange={setPeriod}
+          barangay={barangay}
+          onBarangayChange={setBarangay}
+          barangayOptions={BARANGAY_OPTIONS}
+          onExport={handleExport}
+        />
 
-  <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-    <MaterialRecoveryChart data={filteredData} />
-    <EfficiencyMetrics metrics={EFFICIENCY_METRICS} />
-  </div>
-</main>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <MaterialRecoveryChart data={filteredData} />
+          <EfficiencyMetrics metrics={EFFICIENCY_METRICS} />
+        </div>
+      </main>
     </div>
   );
 }

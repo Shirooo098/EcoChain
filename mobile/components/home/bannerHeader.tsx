@@ -24,9 +24,10 @@ export default function Header({ userName, avatarUri }: HeaderProps = {}) {
   const [hasUnread, setHasUnread] = useState(true);
 
   return (
-    <View style={styles.container}>
+    <View className="flex-row items-center justify-between" style={styles.container}>
       {/* Left Side */}
       <TouchableOpacity
+        className="flex-1 flex-row items-center"
         style={styles.leftContainer}
         activeOpacity={0.7}
         onPress={() => router.push("/profile")}
@@ -34,7 +35,7 @@ export default function Header({ userName, avatarUri }: HeaderProps = {}) {
         {avatarUri ? (
           <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
         ) : (
-          <View style={styles.avatar}>
+          <View className="items-center justify-center bg-[#E5E7EB]" style={styles.avatar}>
             <Ionicons
               name="person"
               size={moderateScale(24)}
@@ -45,6 +46,7 @@ export default function Header({ userName, avatarUri }: HeaderProps = {}) {
 
         <View style={styles.textContainer}>
           <Text
+            className="text-[#eee7e7]"
             style={styles.welcome}
             numberOfLines={1}
             ellipsizeMode="tail"
@@ -53,6 +55,7 @@ export default function Header({ userName, avatarUri }: HeaderProps = {}) {
           </Text>
 
           <Text
+            className="text-white"
             style={styles.name}
             numberOfLines={1}
             ellipsizeMode="tail"
@@ -63,8 +66,9 @@ export default function Header({ userName, avatarUri }: HeaderProps = {}) {
       </TouchableOpacity>
 
       {/* Right Side */}
-      <View style={styles.rightContainer}>
+      <View className="flex-row items-center" style={styles.rightContainer}>
         <TouchableOpacity
+          className="items-center justify-center bg-white"
           style={styles.notificationButton}
           onPress={() => {
           setHasUnread(false);
@@ -78,7 +82,7 @@ export default function Header({ userName, avatarUri }: HeaderProps = {}) {
             color="#333"
           />
 
-          {hasUnread && <View style={styles.redDot} />}
+          {hasUnread && <View className="absolute border border-white bg-[#EF4444]" style={styles.redDot} />}
         </TouchableOpacity>
       </View>
     </View>
@@ -91,17 +95,12 @@ const styles = StyleSheet.create({
     paddingTop: verticalScale(40),
     paddingBottom: verticalScale(10),
 
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
 
     borderBottomLeftRadius: moderateScale(18),
     borderBottomRightRadius: moderateScale(18),
   },
 
   leftContainer: {
-    flexDirection: "row",
-    alignItems: "center",
     flex: 1,
     minWidth: 0,
   },
@@ -145,8 +144,6 @@ const styles = StyleSheet.create({
   },
 
   rightContainer: {
-    flexDirection: "row",
-    alignItems: "center",
     flexShrink: 0,
   },
 

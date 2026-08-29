@@ -23,14 +23,10 @@ dist-ssr
 *.sln
 *.sw?
 
-*.md
 *.txt
-__tests__/
-test/
-
 .env
 .env.*
 !.env.example
 !.env.template
-*.md 
+/src/__tests__
 

@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { apiRequest } from "./client";
+import { fetchWithOfflineFallback, OfflineResult } from "./offline-cache";
 
 export interface RawAnnouncement {
   id: string;
@@ -9,25 +10,30 @@ export interface RawAnnouncement {
   sentAt: string;
 }
 
-const READ_IDS_KEY = "ecochain_read_announcement_ids";
+const readIdsKey = (userId?: string) =>
+  `ecochain_read_announcement_ids:${userId || "anonymous"}`;
 
-export async function fetchMyAnnouncements(): Promise<RawAnnouncement[]> {
-  return apiRequest<RawAnnouncement[]>("/api/v1/announcements/mine");
+export function fetchMyAnnouncements(): Promise<
+  OfflineResult<RawAnnouncement[]>
+> {
+  return fetchWithOfflineFallback("announcements", () =>
+    apiRequest<RawAnnouncement[]>("/api/v1/announcements/mine"),
+  );
 }
 
-export async function getReadIds(): Promise<Set<string>> {
+export async function getReadIds(userId?: string): Promise<Set<string>> {
   try {
-    const raw = await AsyncStorage.getItem(READ_IDS_KEY);
+    const raw = await AsyncStorage.getItem(readIdsKey(userId));
     return new Set(raw ? JSON.parse(raw) : []);
   } catch {
     return new Set();
   }
 }
 
-export async function markAsRead(id: string): Promise<void> {
-  const current = await getReadIds();
+export async function markAsRead(id: string, userId?: string): Promise<void> {
+  const current = await getReadIds(userId);
   current.add(id);
-  await AsyncStorage.setItem(READ_IDS_KEY, JSON.stringify([...current]));
+  await AsyncStorage.setItem(readIdsKey(userId), JSON.stringify([...current]));
 }
 
 export function timeAgo(iso: string): string {

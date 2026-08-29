@@ -1,7 +1,8 @@
 import { useCallback } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import EditProfileScreen from "../../../components/profile/accountSetting/editProfile";
-import { authClient, getStoredToken } from "@/lib/auth-client";
+import { authClient } from "@/lib/auth-client";
+import { getStoredToken } from "@/lib/token-store";
 
 export default function EditProfileRoute() {
   const router = useRouter();
@@ -11,7 +12,7 @@ export default function EditProfileRoute() {
   useFocusEffect(
     useCallback(() => {
       refetch();
-    }, [refetch])
+    }, [refetch]),
   );
 
   const uploadAvatar = async (localUri: string): Promise<string> => {
@@ -27,6 +28,7 @@ export default function EditProfileRoute() {
 
     const res = await fetch(`${baseURL}/api/upload-avatar`, {
       method: "POST",
+      credentials: "omit",
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -65,11 +67,6 @@ export default function EditProfileRoute() {
           imageUrl = await uploadAvatar(data.avatarUri);
         }
 
-        // Everything except phoneNumber goes through the normal profile
-        // update — phoneNumber is deliberately excluded here because
-        // updateUser() would just overwrite the column directly, leaving
-        // phoneNumberVerified stuck on "true" for a number that was never
-        // actually verified.
         const { error } = await authClient.updateUser({
           name: data.name,
           username: data.username,
@@ -86,37 +83,7 @@ export default function EditProfileRoute() {
           throw new Error(error.message || "Failed to update profile");
         }
 
-        const previousPhone = (user?.phoneNumber ?? "").trim();
-        const newPhone = data.phoneNumber.trim();
-        const phoneChanged = newPhone.length > 0 && newPhone !== previousPhone;
-
         await refetch();
-
-        if (phoneChanged) {
-          // NOTE: verify the exact method name/shape against your installed
-          // better-auth version — this matches the commonly documented
-          // phoneNumber plugin client API, but plugin client APIs have
-          // changed across versions.
-          const { error: otpError } = await authClient.phoneNumber.sendOtp({
-            phoneNumber: newPhone,
-          });
-
-          if (otpError) {
-            throw new Error(
-              otpError.message || "Failed to send verification code.",
-            );
-          }
-
-          // Hand off to a dedicated OTP-entry screen rather than trying to
-          // collect the code inline here — router.back() below would
-          // otherwise dismiss this screen before the code is entered.
-          router.push({
-            pathname: "/profile/verify-phone",
-            params: { phoneNumber: newPhone },
-          });
-          return;
-        }
-
         router.back();
       }}
     />

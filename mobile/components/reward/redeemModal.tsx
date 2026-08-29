@@ -38,7 +38,6 @@ import {
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
-
 export type {
   RedeemReward,
   RedemptionStatus,
@@ -140,12 +139,16 @@ export default function RedeemModal({
     setError(null);
     setStage("processing");
 
-   try {
+    try {
       const response = await onConfirm(reward);
       setResult(response);
       setStage("success");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again.",
+      );
       setStage("confirm");
     }
   }, [reward, onConfirm]);
@@ -164,7 +167,7 @@ export default function RedeemModal({
 
   const successSnapPoints = useMemo(() => ["80%"], []);
 
-if (!reward) return null;
+  if (!reward) return null;
 
   const balanceAfter = currentBalance - reward.points;
   const canAfford = balanceAfter >= 0;
@@ -250,7 +253,12 @@ function ConfirmStage({
   currentBalance: number;
   balanceAfter: number;
   canAfford: boolean;
-  stockMeta: { label: string; color: string; bg: string; isOutOfStock: boolean };
+  stockMeta: {
+    label: string;
+    color: string;
+    bg: string;
+    isOutOfStock: boolean;
+  };
   canProceed: boolean;
   error: string | null;
   showAddToCart: boolean;
@@ -265,7 +273,7 @@ function ConfirmStage({
     >
       <SafeAreaView edges={["bottom"]}>
         <View style={styles.confirmHeader}>
-          <View style={{ flex: 1, paddingRight: scale(12) }}>
+          <View className="flex-1" style={{ paddingRight: scale(12) }}>
             <Text style={rewardStyles.eyebrow}>CONFIRM REDEMPTION</Text>
 
             <Text
@@ -286,7 +294,7 @@ function ConfirmStage({
           <View style={rewardStyles.rewardIconBox}>
             <Text style={rewardStyles.rewardIcon}>{reward.icon}</Text>
           </View>
-          <View style={{ flex: 1 }}>
+          <View className="flex-1">
             <View style={styles.titleRow}>
               <Text
                 style={[rewardStyles.rewardTitle, { flexShrink: 1 }]}
@@ -296,7 +304,9 @@ function ConfirmStage({
                 {cleanTitle}
               </Text>
 
-              <View style={[styles.stockRow, { backgroundColor: stockMeta.bg }]}>
+              <View
+                style={[styles.stockRow, { backgroundColor: stockMeta.bg }]}
+              >
                 <Text style={[styles.stockText, { color: stockMeta.color }]}>
                   {stockMeta.label}
                 </Text>
@@ -309,8 +319,6 @@ function ConfirmStage({
             </Text>
           </View>
         </View>
-
-        
 
         <View style={rewardStyles.summaryBox}>
           <View style={rewardStyles.summaryRow}>
@@ -363,7 +371,7 @@ function ConfirmStage({
           </View>
         </View>
 
-<View
+        <View
           style={[
             rewardStyles.infoBanner,
             !canProceed && rewardStyles.infoBannerDanger,
@@ -382,8 +390,8 @@ function ConfirmStage({
             {stockMeta.isOutOfStock
               ? "This reward just went out of stock."
               : canAfford
-              ? "You'll get a QR code to show at the redemption counter. It'll also be saved to Wallet History."
-              : "You don't have enough points for this reward yet. Keep earning to unlock it!"}
+                ? "You'll get a QR code to show at the redemption counter. It'll also be saved to Wallet History."
+                : "You don't have enough points for this reward yet. Keep earning to unlock it!"}
           </Text>
         </View>
 
@@ -482,7 +490,7 @@ function SuccessStage({
 }) {
   return (
     <BottomSheetScrollView
-      style={{ flex: 1 }}
+      className="flex-1"
       contentContainerStyle={{
         paddingBottom: 50,
       }}
@@ -508,7 +516,7 @@ function SuccessStage({
             <Text style={rewardStyles.rewardIcon}>{reward.icon}</Text>
           </View>
 
-          <View style={{ flex: 1 }}>
+          <View className="flex-1">
             <Text style={styles.successRewardTitle} numberOfLines={2}>
               {cleanTitle}
             </Text>
@@ -804,24 +812,24 @@ const styles = StyleSheet.create({
     color: "#FFF",
   },
 
-confirmHeader: {
-  flexDirection: "row",
-  justifyContent: "space-between",
-  alignItems: "flex-start", // was "center"
-  marginBottom: verticalScale(18),
-},
+  confirmHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start", // was "center"
+    marginBottom: verticalScale(18),
+  },
 
-closeButton: {
-  width: moderateScale(44),
-  height: moderateScale(44),
-  borderRadius: moderateScale(12),
-  justifyContent: "center",
-  alignItems: "center",
- backgroundColor: "#F5F9FC",
+  closeButton: {
+    width: moderateScale(44),
+    height: moderateScale(44),
+    borderRadius: moderateScale(12),
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#F5F9FC",
 
-  marginTop: verticalScale(14), // adjust between 12-16 if needed
-  marginLeft: scale(12),
-},
+    marginTop: verticalScale(14), // adjust between 12-16 if needed
+    marginLeft: scale(12),
+  },
 
   titleRow: {
     flexDirection: "row",
@@ -830,13 +838,12 @@ closeButton: {
     marginBottom: verticalScale(2),
   },
 
-
   stockRow: {
     alignSelf: "flex-start",
     borderRadius: moderateScale(10),
     paddingHorizontal: scale(10),
     paddingVertical: verticalScale(4),
-    marginLeft: scale(8),   // was marginTop — now sits beside the title, not below the description
+    marginLeft: scale(8), // was marginTop — now sits beside the title, not below the description
   },
 
   stockText: {

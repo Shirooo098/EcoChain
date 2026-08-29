@@ -30,10 +30,6 @@ type AppVersionScreenProps = {
   isLatestVersion?: boolean;
 };
 
-const ACCENT = "#6FA8DC";
-const ACCENT_TEXT = "#4F82B3";
-
-
 export default function AppVersionScreen({
   onBack,
   tabBarHeight = 0,
@@ -62,7 +58,7 @@ export default function AppVersionScreen({
 
   return (
     <ScrollView
-      style={styles.screen}
+      className="flex-1 bg-[#F5F6F5]"
       contentContainerStyle={[
         styles.content,
         {
@@ -73,9 +69,9 @@ export default function AppVersionScreen({
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View style={styles.header}>
+      <View className="flex-row items-center" style={styles.header}>
         <TouchableOpacity
-          style={styles.backButton}
+          className="items-center justify-center" style={styles.backButton}
           onPress={onBack}
           activeOpacity={0.7}
         >
@@ -86,37 +82,39 @@ export default function AppVersionScreen({
           />
         </TouchableOpacity>
         <View>
-          <Text style={styles.headerTitle}>App Version</Text>
-          <Text style={styles.headerSubtitle}>Build and release details</Text>
+          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>App Version</Text>
+          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Build and release details</Text>
         </View>
       </View>
 
       {/* Hero card */}
-      <View style={styles.heroCard}>
-        <View style={styles.heroIconWrap}>
+      <View className="items-center bg-white" style={styles.heroCard}>
+        <View className="items-center justify-center bg-[#6FA8DC]" style={styles.heroIconWrap}>
           <FontAwesome5 name="leaf" size={moderateScale(26)} color="#fff" />
         </View>
-        <Text style={styles.heroVersion}>{version}</Text>
+        <Text className="font-bold text-[#1D1D1D]" style={styles.heroVersion}>{version}</Text>
         {isLatestVersion ? (
-          <Text style={styles.heroSubtitle}>You re on the latest version</Text>
+          <Text className="text-[#9CA3AF]" style={styles.heroSubtitle}>You re on the latest version</Text>
         ) : (
-          <Text style={styles.heroSubtitleOutdated}>
+          <Text className="font-semibold text-[#D97706]" style={styles.heroSubtitleOutdated}>
             A newer version is available
           </Text>
         )}
       </View>
 
       {/* Build information */}
-      <Text style={styles.sectionTitle}>BUILD INFORMATION</Text>
-      <View style={styles.card}>
+      <Text className="font-semibold text-[#9CA3AF]" style={styles.sectionTitle}>BUILD INFORMATION</Text>
+      <View className="bg-white" style={styles.card}>
         {rows.map((row, i) => (
           <View
             key={row.key}
-            style={[styles.row, i !== rows.length - 1 && styles.rowBorder]}
+            className={`flex-row items-center justify-between ${i !== rows.length - 1 ? "border-b border-[#F1F2F4]" : ""}`}
+            style={styles.row}
           >
-            <Text style={styles.rowLabel}>{row.label}</Text>
+            <Text className="font-medium text-[#1D1D1D]" style={styles.rowLabel}>{row.label}</Text>
             <Text
-              style={[styles.rowValue, row.highlight && styles.rowValueAccent]}
+              className={row.highlight ? "font-semibold text-[#4F82B3]" : "text-[#9CA3AF]"}
+              style={styles.rowValue}
               numberOfLines={1}
             >
               {row.value}
@@ -129,18 +127,12 @@ export default function AppVersionScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F5F6F5",
-  },
 
   content: {
     paddingHorizontal: scale(20),
   },
 
   header: {
-    flexDirection: "row",
-    alignItems: "center",
     paddingVertical: verticalScale(14),
   },
 
@@ -148,26 +140,19 @@ const styles = StyleSheet.create({
     width: scale(36),
     height: scale(36),
     borderRadius: scale(12),
-    alignItems: "center",
-    justifyContent: "center",
     marginRight: scale(12),
   },
 
   headerTitle: {
     fontSize: moderateScale(18),
-    fontWeight: "700",
-    color: "#1D1D1D",
   },
 
   headerSubtitle: {
     fontSize: moderateScale(13),
-    color: "#9CA3AF",
     marginTop: verticalScale(2),
   },
 
   heroCard: {
-    alignItems: "center",
-    backgroundColor: "#fff",
     borderRadius: scale(12),
     paddingVertical: verticalScale(28),
     paddingHorizontal: scale(16),
@@ -188,43 +173,32 @@ const styles = StyleSheet.create({
     width: scale(64),
     height: scale(64),
     borderRadius: scale(12),
-  backgroundColor: ACCENT,
-    alignItems: "center",
-    justifyContent: "center",
     marginBottom: verticalScale(16),
   },
 
   heroVersion: {
     fontSize: moderateScale(24),
-    fontWeight: "700",
-    color: "#1D1D1D",
     letterSpacing: 1,
   },
 
   heroSubtitle: {
     fontSize: moderateScale(13),
-    color: "#9CA3AF",
     marginTop: verticalScale(6),
   },
 
   heroSubtitleOutdated: {
     fontSize: moderateScale(13),
-    color: "#D97706",
     marginTop: verticalScale(6),
-    fontWeight: "600",
   },
 
   sectionTitle: {
     fontSize: moderateScale(12),
-    fontWeight: "600",
-    color: "#9CA3AF",
     letterSpacing: 0.5,
     marginBottom: verticalScale(8),
     marginLeft: scale(4),
   },
 
   card: {
-    backgroundColor: "#fff",
     borderRadius: scale(12),
     paddingHorizontal: scale(16),
     marginBottom: verticalScale(24),
@@ -240,31 +214,17 @@ const styles = StyleSheet.create({
   },
 
   row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
     paddingVertical: verticalScale(15),
   },
 
-  rowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#F1F2F4",
-  },
 
   rowLabel: {
     fontSize: moderateScale(14.5),
-    fontWeight: "500",
-    color: "#1D1D1D",
   },
 
   rowValue: {
     fontSize: moderateScale(14),
-    color: "#9CA3AF",
     marginLeft: scale(12),
   },
 
-  rowValueAccent: {
-  color: ACCENT_TEXT,
-    fontWeight: "600",
-  },
 });

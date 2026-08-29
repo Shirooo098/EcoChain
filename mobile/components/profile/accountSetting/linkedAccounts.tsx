@@ -38,7 +38,7 @@ export default function LinkedAccountsScreen({
 
   return (
     <ScrollView
-      style={styles.screen}
+      className="flex-1 bg-[#F5F6F5]"
       contentContainerStyle={[
         styles.content,
         { paddingTop: insets.top, paddingBottom: insets.bottom + verticalScale(24) },
@@ -46,20 +46,20 @@ export default function LinkedAccountsScreen({
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={onBack} activeOpacity={0.7}>
+      <View className="flex-row items-center" style={styles.header}>
+        <TouchableOpacity className="items-center justify-center" style={styles.backButton} onPress={onBack} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
         </TouchableOpacity>
         <View>
-          <Text style={styles.headerTitle}>Linked Accounts</Text>
-          <Text style={styles.headerSubtitle}>Faster sign-in options</Text>
+          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Linked Accounts</Text>
+          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Faster sign-in options</Text>
         </View>
       </View>
 
       {/* Info banner */}
-      <View style={styles.infoBanner}>
+      <View className="flex-row items-start rounded-xl" style={styles.infoBanner}>
         <Ionicons name="link" size={moderateScale(16)} color="#3B82F6" style={styles.infoIcon} />
-        <Text style={styles.infoText}>
+        <Text className="flex-1 text-[#2F6FAE]" style={styles.infoText}>
           Linking an account lets you sign in without a password. Your EcoChain points and
           history stay the same.
         </Text>
@@ -73,29 +73,27 @@ export default function LinkedAccountsScreen({
 
       {/* Google */}
       <View style={styles.providerList}>
-        <View style={styles.providerRow}>
-          <View style={[styles.providerIconWrap, { backgroundColor: "#F3F4F6" }]}>
+        <View className="flex-row items-center rounded-2xl bg-white" style={styles.providerRow}>
+          <View className="items-center justify-center rounded-full" style={[styles.providerIconWrap, { backgroundColor: "#F3F4F6" }]}>
             <Ionicons name="logo-google" size={moderateScale(20)} color="#4285F4" />
           </View>
 
-          <View style={styles.providerTextWrap}>
-            <Text style={styles.providerLabel}>Google</Text>
-            <Text style={styles.providerDetail}>
+          <View className="flex-1" style={styles.providerTextWrap}>
+            <Text className="font-bold text-[#1D1D1D]" style={styles.providerLabel}>Google</Text>
+            <Text className="text-[#9CA3AF]" style={styles.providerDetail}>
               {loading ? "Checking..." : googleConnected ? googleEmail : "Not connected"}
             </Text>
           </View>
 
           <TouchableOpacity
-            style={[styles.actionBtn, googleConnected ? styles.actionBtnOutline : styles.actionBtnFilled]}
+            className={`rounded-lg ${googleConnected ? "bg-[#F3F4F6]" : "bg-[#1D1D1D]"}`}
+            style={styles.actionBtn}
             onPress={googleConnected ? onDisconnectGoogle : onConnectGoogle}
             disabled={connecting || loading}
             activeOpacity={0.7}
           >
             <Text
-              style={[
-                styles.actionBtnText,
-                googleConnected ? styles.actionBtnTextOutline : styles.actionBtnTextFilled,
-              ]}
+              className={`text-[13px] font-bold ${googleConnected ? "text-[#374151]" : "text-white"}`}
             >
               {connecting ? "..." : googleConnected ? "Disconnect" : "Connect"}
             </Text>
@@ -104,8 +102,8 @@ export default function LinkedAccountsScreen({
       </View>
 
       {/* Primary sign-in */}
-      <Text style={styles.sectionTitle}>PRIMARY SIGN-IN</Text>
-      <View style={styles.primaryRow}>
+      <Text className="ml-1 text-xs font-semibold tracking-wide text-[#9CA3AF]" style={styles.sectionTitle}>PRIMARY SIGN-IN</Text>
+      <View className="flex-row items-center rounded-2xl bg-white" style={styles.primaryRow}>
         <View style={styles.primaryIconWrap}>
           <Ionicons name="at" size={moderateScale(18)} color="#6B7280" />
         </View>
@@ -125,7 +123,6 @@ export default function LinkedAccountsScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#F5F6F5" },
   content: { paddingHorizontal: scale(20) },
   header: { flexDirection: "row", alignItems: "center", paddingVertical: verticalScale(14) },
   backButton: {
@@ -161,11 +158,6 @@ const styles = StyleSheet.create({
   providerLabel: { fontSize: moderateScale(15), fontWeight: "700", color: "#1D1D1D", marginBottom: verticalScale(2) },
   providerDetail: { fontSize: moderateScale(12.5), color: "#9CA3AF" },
   actionBtn: { paddingHorizontal: scale(16), paddingVertical: verticalScale(8), borderRadius: scale(10) },
-  actionBtnFilled: { backgroundColor: "#1D1D1D" },
-  actionBtnOutline: { backgroundColor: "#F3F4F6" },
-  actionBtnText: { fontSize: moderateScale(13), fontWeight: "700" },
-  actionBtnTextFilled: { color: "#FFFFFF" },
-  actionBtnTextOutline: { color: "#374151" },
   sectionTitle: {
     fontSize: moderateScale(12), fontWeight: "600", color: "#9CA3AF",
     letterSpacing: 0.5, marginBottom: verticalScale(8), marginLeft: scale(4),

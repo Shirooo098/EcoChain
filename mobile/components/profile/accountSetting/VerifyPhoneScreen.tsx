@@ -62,21 +62,21 @@ export default function VerifyPhoneScreen({
   };
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={onBack} activeOpacity={0.7}>
+    <View className="flex-1 bg-[#F5F6F5]" style={{ paddingTop: insets.top }}>
+      <View className="flex-row items-center" style={styles.header}>
+        <TouchableOpacity className="items-center justify-center" style={styles.backButton} onPress={onBack} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
         </TouchableOpacity>
         <View>
-          <Text style={styles.headerTitle}>Verify Phone Number</Text>
-          <Text style={styles.headerSubtitle}>Confirm its really you</Text>
+          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Verify Phone Number</Text>
+          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Confirm its really you</Text>
         </View>
       </View>
 
-      <View style={styles.content}>
-        <Text style={styles.bodyText}>
+      <View className="px-5" style={styles.content}>
+        <Text className="text-[#4B5563]" style={styles.bodyText}>
           We sent a verification code to{" "}
-          <Text style={styles.phoneText}>{phoneNumber}</Text>.
+          <Text className="font-bold text-[#1D1D1D]">{phoneNumber}</Text>.
         </Text>
 
         <TextInput
@@ -92,6 +92,7 @@ export default function VerifyPhoneScreen({
         {error && <Text style={styles.errorText}>{error}</Text>}
 
         <TouchableOpacity
+          className="items-center justify-center rounded-xl"
           style={[styles.verifyButton, verifying && styles.buttonDisabled]}
           onPress={handleVerify}
           disabled={verifying}
@@ -100,17 +101,17 @@ export default function VerifyPhoneScreen({
           {verifying ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.verifyButtonText}>Verify</Text>
+            <Text className="font-bold text-white" style={styles.verifyButtonText}>Verify</Text>
           )}
         </TouchableOpacity>
 
         <TouchableOpacity
           onPress={handleResend}
           disabled={resending}
-          style={styles.resendButton}
+          className="items-center" style={styles.resendButton}
           activeOpacity={0.7}
         >
-          <Text style={styles.resendText}>
+          <Text className="font-semibold" style={styles.resendText}>
             {resending ? "Resending…" : "Didn't get a code? Resend"}
           </Text>
         </TouchableOpacity>
@@ -120,10 +121,6 @@ export default function VerifyPhoneScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F5F6F5",
-  },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -157,10 +154,6 @@ const styles = StyleSheet.create({
     color: "#4B5563",
     lineHeight: moderateScale(20),
     marginBottom: verticalScale(20),
-  },
-  phoneText: {
-    fontWeight: "700",
-    color: "#1D1D1D",
   },
   codeInput: {
     backgroundColor: "#fff",

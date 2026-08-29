@@ -12,7 +12,6 @@ import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
 const ACCENT_TEXT = "#4F82B3";
-const ACCENT_LIGHT = "#DCEEFF";
 
 interface HelpRow {
   key: string;
@@ -90,7 +89,7 @@ export default function HelpSupportScreen({
 
   return (
     <ScrollView
-      style={styles.screen}
+      className="flex-1 bg-[#F5F6F5]"
       contentContainerStyle={[
         styles.content,
         {
@@ -101,57 +100,55 @@ export default function HelpSupportScreen({
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View style={styles.header}>
+      <View className="flex-row items-center" style={styles.header}>
         <TouchableOpacity
-          style={styles.backButton}
+          className="items-center justify-center" style={styles.backButton}
           onPress={onBack}
           activeOpacity={0.7}
         >
           <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
         </TouchableOpacity>
         <View>
-          <Text style={styles.headerTitle}>Help & Support</Text>
-          <Text style={styles.headerSubtitle}>Were here to help</Text>
+          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Help & Support</Text>
+          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Were here to help</Text>
         </View>
       </View>
 
       {/* Status banner */}
-      <View style={styles.banner}>
-        <View style={styles.bannerIconWrap}>
+      <View className="flex-row bg-[#DCEEFF]" style={styles.banner}>
+        <View className="items-center justify-center bg-[#C7E3FF]" style={styles.bannerIconWrap}>
           <Ionicons
             name="headset-outline"
             size={moderateScale(18)}
             color={ACCENT_TEXT}
           />
         </View>
-        <View style={styles.bannerTextWrap}>
-          <Text style={styles.bannerTitle}>Were here for you</Text>
-          <Text style={styles.bannerBody}>{supportHours}</Text>
+        <View className="flex-1">
+          <Text className="font-bold text-[#4F82B3]" style={styles.bannerTitle}>Were here for you</Text>
+          <Text className="text-[#4F78A0]" style={styles.bannerBody}>{supportHours}</Text>
         </View>
       </View>
 
       {/* Sections */}
       {sections.map((section) => (
         <View key={section.key} style={styles.sectionWrap}>
-          <Text style={styles.sectionTitle}>{section.title}</Text>
-          <View style={styles.card}>
+          <Text className="font-semibold text-[#9CA3AF]" style={styles.sectionTitle}>{section.title}</Text>
+          <View className="bg-white" style={styles.card}>
             {section.rows.map((row, i) => (
               <TouchableOpacity
                 key={row.key}
-                style={[
-                  styles.row,
-                  i !== section.rows.length - 1 && styles.rowBorder,
-                ]}
+                className={`flex-row items-center ${i !== section.rows.length - 1 ? "border-b border-[#F1F2F4]" : ""}`}
+                style={styles.row}
                 onPress={row.onPress}
                 activeOpacity={0.6}
               >
-                <View style={styles.iconWrap}>
+                <View className="items-center justify-center bg-[#F3F4F6]" style={styles.iconWrap}>
                   <Ionicons name={row.icon} size={moderateScale(18)} color="#374151" />
                 </View>
 
-                <View style={styles.rowTextWrap}>
-                  <Text style={styles.rowLabel}>{row.label}</Text>
-                  <Text style={styles.rowSubtitle} numberOfLines={2}>
+                <View className="flex-1" style={styles.rowTextWrap}>
+                  <Text className="font-semibold text-[#1D1D1D]" style={styles.rowLabel}>{row.label}</Text>
+                  <Text className="text-[#9CA3AF]" style={styles.rowSubtitle} numberOfLines={2}>
                     {row.subtitle}
                   </Text>
                 </View>
@@ -181,8 +178,6 @@ const styles = StyleSheet.create({
   },
 
   header: {
-    flexDirection: "row",
-    alignItems: "center",
     paddingVertical: verticalScale(14),
   },
 
@@ -190,26 +185,19 @@ const styles = StyleSheet.create({
     width: scale(36),
     height: scale(36),
     borderRadius: scale(12),
-    alignItems: "center",
-    justifyContent: "center",
     marginRight: scale(12),
   },
 
   headerTitle: {
     fontSize: moderateScale(18),
-    fontWeight: "700",
-    color: "#1D1D1D",
   },
 
   headerSubtitle: {
     fontSize: moderateScale(13),
-    color: "#9CA3AF",
     marginTop: verticalScale(2),
   },
 
   banner: {
-    flexDirection: "row",
-    backgroundColor: ACCENT_LIGHT,
     borderRadius: scale(12),
     padding: scale(16),
     marginTop: verticalScale(8),
@@ -220,26 +208,16 @@ const styles = StyleSheet.create({
     width: scale(32),
     height: scale(32),
     borderRadius: scale(12),
-    backgroundColor: "#C7E3FF",
-    alignItems: "center",
-    justifyContent: "center",
     marginRight: scale(12),
-  },
-
-  bannerTextWrap: {
-    flex: 1,
   },
 
   bannerTitle: {
     fontSize: moderateScale(14.5),
-    fontWeight: "700",
-    color: ACCENT_TEXT,
     marginBottom: verticalScale(4),
   },
 
   bannerBody: {
     fontSize: moderateScale(13),
-    color: "#4F78A0",
     lineHeight: moderateScale(19),
   },
 
@@ -257,7 +235,6 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    backgroundColor: "#fff",
     borderRadius: scale(12),
     paddingHorizontal: scale(4),
     ...Platform.select({
@@ -272,41 +249,28 @@ const styles = StyleSheet.create({
   },
 
   row: {
-    flexDirection: "row",
-    alignItems: "center",
     paddingVertical: verticalScale(14),
     paddingHorizontal: scale(12),
   },
 
-  rowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#F1F2F4",
-  },
 
   iconWrap: {
     width: scale(36),
     height: scale(36),
     borderRadius: scale(12),
-    backgroundColor: "#F3F4F6",
-    alignItems: "center",
-    justifyContent: "center",
     marginRight: scale(12),
   },
 
   rowTextWrap: {
-    flex: 1,
     marginRight: scale(8),
   },
 
   rowLabel: {
     fontSize: moderateScale(15),
-    fontWeight: "600",
-    color: "#1D1D1D",
     marginBottom: verticalScale(2),
   },
 
   rowSubtitle: {
     fontSize: moderateScale(12.5),
-    color: "#9CA3AF",
   },
 });
