@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { LeaderboardResponse } from "@/types/leaderboard";
+import type { AuditActionType, AuditActorRole, AuditLogEntry } from "@/types/audit";
 
 const API_BASE = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/v1`;
 
@@ -98,15 +99,24 @@ export const api = {
   deleteUser: (userId: string) =>
     apiFetch(`/admin/users/${encodeURIComponent(userIdSchema.parse(userId))}`, { method: "DELETE" }),
 
-  logAuditEvent: (event: {
-    actionType: string;
-    action: string;
-    target: string;
-  }) => apiFetch("/audit-log", { method: "POST", body: JSON.stringify(event) }),
-
-  getAuditLog: () =>
-    apiFetch<{
-      success: boolean;
-      entries: import("@/types/audit").AuditLogEntry[];
-    }>("/admin/audit-log"),
+  getAuditLog: (params: {
+    limit?: number;
+    offset?: number;
+    search?: string;
+    actionType?: AuditActionType;
+    role?: AuditActorRole;
+    signal?: AbortSignal;
+  } = {}) => {
+    const { signal, ...query } = params;
+    const searchParams = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value === undefined || value === "" || (Array.isArray(value) && value.length === 0)) continue;
+      searchParams.set(key, String(value));
+    }
+    const suffix = searchParams.toString();
+    return apiFetch<{ success: boolean; entries: AuditLogEntry[]; hasMore?: boolean }>(
+      `/admin/audit-log${suffix ? `?${suffix}` : ""}`,
+      { signal },
+    );
+  },
 };

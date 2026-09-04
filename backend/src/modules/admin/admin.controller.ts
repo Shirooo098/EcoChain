@@ -1,40 +1,21 @@
 import { Request, Response } from "express";
-import { desc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "../../lib/db";
-import { auditLog, user as userTable } from "../../lib/schema";
+import { user as userTable } from "../../lib/schema";
 import { auth } from "../../lib/auth";
 import { z } from "zod";
+import { writeAuditEventBestEffort } from "../audit-log/audit.persistence";
 
 const roleInput = z.object({ newRole: z.enum(["user", "moderator", "admin"]) });
 const identifier = z.string().trim().min(1).max(128);
-const banInput = z.object({ banned: z.boolean(), banReason: z.string().trim().optional(), banExpiresIn: z.union([z.literal(86400), z.literal(604800), z.literal(2592000)]).optional() }).superRefine((value, ctx) => {
-  if (value.banned && (!value.banReason || value.banReason.length < 3 || value.banReason.length > 500)) ctx.addIssue({ code: "custom", path: ["banReason"], message: "banReason is required and must be 3-500 characters." });
+const banInput = z.object({
+  banned: z.boolean(),
+  banReason: z.string().trim().optional(),
+  banExpiresIn: z.union([z.literal(86400), z.literal(604800), z.literal(2592000)]).optional()
+}).superRefine((value, ctx) => {
+    if (value.banned && (!value.banReason || value.banReason.length < 3 || value.banReason.length > 500))
+    ctx.addIssue({ code: "custom", path: ["banReason"], message: "banReason is required and must be 3-500 characters." });
 });
-const auditInput = z.object({ actionType: z.string().trim().min(1).max(100), action: z.string().trim().min(1).max(500), target: z.string().trim().min(1).max(200) });
-
-export const logAudit = async (req: Request, res: Response) => {
-  const parsed = auditInput.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: "actionType, action, and target are required." });
-  const { actionType, action, target } = parsed.data;
-
-  try {
-    await db.insert(auditLog).values({
-      id: crypto.randomUUID(),
-      actorId: req.user.id,
-      actorName: req.user.name,
-      actorRole: req.user.role || "user",
-      actionType,
-      action,
-      target,
-      ipAddress: req.ip,
-      createdAt: new Date(),
-    });
-    res.json({ success: true });
-  } catch (error: any) {
-    console.error("Failed to write audit log:", error);
-    res.status(500).json({ error: "Failed to log event" });
-  }
-};
 
 export const getSystemGovernance = (req: Request, res: Response) => {
   res.json({
@@ -49,37 +30,6 @@ export const getSystemGovernance = (req: Request, res: Response) => {
   });
 };
 
-export const getAuditLog = async (req: Request, res: Response) => {
-  try {
-    const entries = await db
-      .select()
-      .from(auditLog)
-      .orderBy(desc(auditLog.createdAt))
-      .limit(100);
-
-    res.json({
-      success: true,
-      entries: entries.map((e) => ({
-        id: e.id,
-        timestamp: e.createdAt.toLocaleString("en-US", {
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-          hour: "numeric",
-          minute: "2-digit",
-        }),
-        actor: { name: e.actorName, role: e.actorRole },
-        actionType: e.actionType,
-        action: e.action,
-        target: e.target,
-        ipAddress: e.ipAddress ?? "—",
-      })),
-    });
-  } catch (error: any) {
-    console.error("Failed to fetch audit log:", error);
-    res.status(500).json({ error: "Failed to fetch audit log" });
-  }
-};
 
 export const executeGovernanceAction = async (req: Request, res: Response) => {
   const userIdResult = identifier.safeParse(req.params.userId);
@@ -90,17 +40,19 @@ export const executeGovernanceAction = async (req: Request, res: Response) => {
   const { newRole } = parsed.data;
 
   try {
+    const [target] = await db.select({ name: userTable.name }).from(userTable).where(eq(userTable.id, userId)).limit(1);
+    if (!target) return void res.status(404).json({ error: "User not found." });
+    await auth.api.revokeUserSessions({
+      body: { userId },
+      headers: req.headers as any,
+    });
     if (newRole) {
       await auth.api.setRole({
         body: { userId, role: newRole as any },
         headers: req.headers as any,
       });
     }
-
-    await auth.api.revokeUserSessions({
-      body: { userId },
-      headers: req.headers as any,
-    });
+    await writeAuditEventBestEffort(db, { actorId: req.user.id, actorName: req.user.name, actorRole: req.user.role ?? "user", actionType: "update", action: `Changed role to ${newRole}`, target: target.name, ipAddress: req.ip });
 
     res.json({
       success: true,
@@ -149,13 +101,10 @@ export const updateBanStatus = async (req: Request, res: Response) => {
   const { banned, banReason, banExpiresIn } = parsed.data;
 
   try {
+    const [target] = await db.select({ name: userTable.name, role: userTable.role }).from(userTable).where(eq(userTable.id, userId)).limit(1);
+    if (!target) return void res.status(404).json({ error: "User not found." });
     if (req.user?.role === "moderator") {
-      const [target] = await db
-        .select({ role: userTable.role })
-        .from(userTable)
-        .where(eq(userTable.id, userId))
-        .limit(1);
-      if (!target || (target.role ?? "user") !== "user") {
+      if ((target.role ?? "user") !== "user") {
         res.status(403).json({ error: "Moderators may only manage ordinary users." });
         return;
       }
@@ -175,6 +124,7 @@ export const updateBanStatus = async (req: Request, res: Response) => {
         headers: req.headers as any,
       });
     }
+    await writeAuditEventBestEffort(db, { actorId: req.user.id, actorName: req.user.name, actorRole: req.user.role ?? "user", actionType: "update", action: banned ? `Banned user${banReason ? ` (${banReason})` : ""}` : "Unbanned user", target: target.name, ipAddress: req.ip });
 
     res.json({
       success: true,
@@ -196,10 +146,13 @@ export const removeUser = async (req: Request, res: Response) => {
   const userId = userIdResult.data;
 
   try {
+    const [target] = await db.select({ name: userTable.name }).from(userTable).where(eq(userTable.id, userId)).limit(1);
+    if (!target) return void res.status(404).json({ error: "User not found." });
     await auth.api.removeUser({
       body: { userId },
       headers: req.headers as any,
     });
+    await writeAuditEventBestEffort(db, { actorId: req.user.id, actorName: req.user.name, actorRole: req.user.role ?? "user", actionType: "delete", action: "Removed user", target: target.name, ipAddress: req.ip });
 
     res.json({
       success: true,

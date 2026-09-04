@@ -4,7 +4,6 @@ import { randomBytes, randomUUID } from "crypto";
 import { db } from "../../lib/db";
 import { DEFAULT_MATERIAL_RATES, MaterialRate } from "../../lib/material-rates";
 import {
-  auditLog,
   depositPass,
   kiosk,
   materialRateConfig,
@@ -21,6 +20,7 @@ import {
   SUBMISSION_RESERVATION_LIFETIME_MS,
 } from "./submission-finalization";
 import { CURRENT_TERMS_VERSION } from "../../lib/profile-completion";
+import { writeAuditEvent } from "../audit-log/audit.persistence";
 
 const DEFAULT_MULTIPLIER_VERSION = "defaults-v1";
 async function activeMaterialRateMultipliers(
@@ -292,17 +292,7 @@ export async function retryQuarantinedReservation(
       )
       .returning({ id: submissionReservation.id });
     if (updated)
-      await tx.insert(auditLog).values({
-        id: randomUUID(),
-        actorId: req.user.id,
-        actorName: req.user.name ?? "",
-        actorRole: req.user.role ?? "",
-        actionType: "kiosk_quarantine",
-        action: "retry",
-        target: updated.id,
-        ipAddress: req.ip,
-        createdAt: new Date(),
-      });
+      await writeAuditEvent(tx, { actorId: req.user.id, actorName: req.user.name ?? "", actorRole: req.user.role ?? "", actionType: "kiosk_quarantine", action: "retry", target: updated.id, ipAddress: req.ip });
     return updated;
   });
   if (!row)
@@ -337,17 +327,7 @@ export async function rejectQuarantinedReservation(
       )
       .returning({ id: submissionReservation.id });
     if (updated)
-      await tx.insert(auditLog).values({
-        id: randomUUID(),
-        actorId: req.user.id,
-        actorName: req.user.name ?? "",
-        actorRole: req.user.role ?? "",
-        actionType: "kiosk_quarantine",
-        action: "reject",
-        target: updated.id,
-        ipAddress: req.ip,
-        createdAt: new Date(),
-      });
+      await writeAuditEvent(tx, { actorId: req.user.id, actorName: req.user.name ?? "", actorRole: req.user.role ?? "", actionType: "kiosk_quarantine", action: "reject", target: updated.id, ipAddress: req.ip });
     return updated;
   });
   if (!row)

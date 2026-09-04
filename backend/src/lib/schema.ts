@@ -152,7 +152,7 @@ export const auditLog = pgTable("audit_log", {
   target: text("target").notNull(),
   ipAddress: text("ip_address"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [index("audit_log_created_at_id_idx").on(table.createdAt, table.id)]);
 
 export const reward = pgTable(
   "reward",

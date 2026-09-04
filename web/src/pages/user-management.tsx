@@ -29,15 +29,9 @@ export const UserManagementPage: React.FC = () => {
 
   const handleRoleChange = async (userId: string, role: Role) => {
     const prev = users
-    const target = users.find((u) => u.id === userId)
     setUsers((p) => p.map((u) => (u.id === userId ? { ...u, role } : u)))
     try {
       await api.updateUserRole(userId, role)
-      await api.logAuditEvent({
-        actionType: "update",
-        action: `Changed role to ${role}`,
-        target: target?.name ?? userId,
-      })
     } catch (err) {
       setUsers(prev) // revert on failure
       setError(err instanceof Error ? err.message : "Failed to update role")
@@ -56,13 +50,8 @@ export const UserManagementPage: React.FC = () => {
   setUsers((p) =>
     p.map((u) => (u.id === userId ? { ...u, status: "banned", banExpires } : u))
   )
-  try {
-    await api.toggleUserBan(userId, true, banReason, banExpiresIn)
-    await api.logAuditEvent({
-      actionType: "update",
-      action: `Banned user (${banReason})`,
-      target: target.name,
-    })
+    try {
+      await api.toggleUserBan(userId, true, banReason, banExpiresIn)
   } catch (err) {
     setUsers(prev)
     setError(err instanceof Error ? err.message : "Failed to ban user")
@@ -76,11 +65,6 @@ export const UserManagementPage: React.FC = () => {
     setUsers((p) => p.map((u) => (u.id === userId ? { ...u, status: "active" } : u)))
     try {
       await api.toggleUserBan(userId, false)
-      await api.logAuditEvent({
-        actionType: "update",
-        action: "Unbanned user",
-        target: target.name,
-      })
     } catch (err) {
       setUsers(prev)
       setError(err instanceof Error ? err.message : "Failed to unban user")
@@ -88,16 +72,10 @@ export const UserManagementPage: React.FC = () => {
   }
 
   const handleRemove = async (userId: string) => {
-    const target = users.find((u) => u.id === userId)
     const prev = users
     setUsers((p) => p.filter((u) => u.id !== userId))
     try {
       await api.deleteUser(userId)
-      await api.logAuditEvent({
-        actionType: "delete",
-        action: "Removed user",
-        target: target?.name ?? userId,
-      })
     } catch (err) {
       setUsers(prev)
       setError(err instanceof Error ? err.message : "Failed to remove user")

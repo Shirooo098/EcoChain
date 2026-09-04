@@ -1,28 +1,12 @@
-import React, { useEffect, useRef } from "react"
+import React from "react"
 import { useNavigate } from "react-router-dom"
 import { useAuthContext } from "@/context/auth-context"
 import { Button } from "@/components/ui/button"
 import { ShieldAlert } from "lucide-react"
-import { api } from "@/lib/api"
 
 export const UnauthorizedPage: React.FC = () => {
-  const { user, signOut } = useAuthContext()
+  const { signOut } = useAuthContext()
   const navigate = useNavigate()
-  const hasLogged = useRef(false)
-
-  useEffect(() => {
-    if (hasLogged.current) return
-    hasLogged.current = true
-
-    api
-      .logAuditEvent({
-        actionType: "access_denied",
-        action: `attempted to access restricted portal with role "${user?.role}"`,
-        target: "Governance Portal",
-      })
-      .catch(() => {})
-  }, [])
-
   const handleBackToLogin = async () => {
     await signOut()
     navigate("/login", { replace: true })
