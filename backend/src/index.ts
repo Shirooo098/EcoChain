@@ -23,7 +23,10 @@ import {
   userDepositPassRouter,
 } from "./modules/kiosks/kiosk.routes";
 
-import { leaderboardRouter } from "./modules/leaderboard/leaderboard.routes";
+import {
+  leaderboardRouter,
+  adminLeaderboardRouter,
+} from "./modules/leaderboard/leaderboard.routes";
 
 import { aboutRouter } from "./modules/about/about.route";
 
@@ -110,6 +113,7 @@ app.use("/api/v1/kiosk", kioskRouter);
 app.use("/api/v1/user", userDepositPassRouter);
 
 app.use("/api/v1/leaderboard", leaderboardRouter);
+app.use("/api/v1/admin/leaderboard", adminLeaderboardRouter);
 
 app.use("/api/v1/about", aboutRouter);
 

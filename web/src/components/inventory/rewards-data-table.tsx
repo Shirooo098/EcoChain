@@ -175,7 +175,7 @@ function DescriptionCell({ reward, onSave }: DescriptionCellProps) {
           if (e.key === "Escape") cancel()
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) commit()
         }}
-        className="w-72 resize-none text-sm"
+        className="text-sm resize-none w-72"
       />
     )
   }
@@ -184,7 +184,7 @@ function DescriptionCell({ reward, onSave }: DescriptionCellProps) {
     <button
       type="button"
       onClick={() => setEditing(true)}
-      className="line-clamp-2 w-72 text-left text-sm text-muted-foreground hover:text-foreground"
+      className="text-sm text-left line-clamp-2 w-72 text-muted-foreground hover:text-foreground"
     >
       {reward.description || <span className="italic">Click to add description...</span>}
     </button>
@@ -327,9 +327,9 @@ function EditRewardDialog({ reward, open, onOpenChange, onSave }: EditRewardDial
               onChange={handleImageChange}
             />
             <div className="flex items-center gap-3">
-              <div className="flex size-20 items-center justify-center overflow-hidden rounded-lg border bg-muted">
+              <div className="flex items-center justify-center overflow-hidden border rounded-lg size-20 bg-muted">
                 {imagePreview ? (
-                  <img src={imagePreview} alt={title} className="size-full object-cover" />
+                  <img src={imagePreview} alt={title} className="object-cover size-full" />
                 ) : (
                   <IconPhoto className="size-6 text-muted-foreground" />
                 )}
@@ -455,15 +455,13 @@ function RowActions({ reward, onSave, onDelete }: RowActionsProps) {
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger>
-          <Button
+        <DropdownMenuTrigger render={<Button
             variant="ghost"
             className="flex size-8 text-muted-foreground data-[state=open]:bg-muted"
             size="icon"
-          >
+          />}>
             <IconDotsVertical />
             <span className="sr-only">Open menu</span>
-          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-40">
           <DropdownMenuItem onClick={() => setEditOpen(true)}>Edit</DropdownMenuItem>
@@ -529,19 +527,19 @@ function buildColumns(
       accessorKey: "title",
       header: () => <div className="w-56">Reward</div>,
       cell: ({ row }) => (
-        <div className="flex w-56 items-center gap-3">
-          <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
+        <div className="flex items-center w-56 gap-3">
+          <div className="flex items-center justify-center overflow-hidden border rounded-md size-12 shrink-0 bg-muted">
             {row.original.image ? (
               <img
                 src={row.original.image}
                 alt={row.original.title}
-                className="size-full object-cover"
+                className="object-cover size-full"
               />
             ) : (
               <IconPhoto className="size-5 text-muted-foreground" />
             )}
           </div>
-          <span className="truncate font-medium text-foreground">{row.original.title}</span>
+          <span className="font-medium truncate text-foreground">{row.original.title}</span>
         </div>
       ),
       enableHiding: false,
@@ -566,7 +564,7 @@ function buildColumns(
       accessorKey: "points",
       header: () => <div className="w-24 pr-4 text-right">Points</div>,
       cell: ({ row }) => (
-        <div className="w-24 pr-4 text-right font-medium text-emerald-600">
+        <div className="w-24 pr-4 font-medium text-right text-emerald-600">
           {row.original.points} pts
         </div>
       ),
@@ -575,7 +573,7 @@ function buildColumns(
       accessorKey: "quantity",
       header: () => <div className="w-24 pr-4 text-right">Quantity</div>,
       cell: ({ row }) => (
-        <div className="w-24 pr-4 text-right font-medium text-foreground">
+        <div className="w-24 pr-4 font-medium text-right text-foreground">
           {row.original.quantity}
         </div>
       ),
@@ -728,16 +726,14 @@ export function RewardsDataTable({
   }
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex flex-col w-full gap-4">
       <div className="flex items-center justify-end">
         <DropdownMenu>
-          <DropdownMenuTrigger>
-            <Button variant="outline" size="sm">
+          <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
               <IconLayoutColumns />
               <span className="hidden lg:inline">Customize Columns</span>
               <span className="lg:hidden">Columns</span>
               <IconChevronDown />
-            </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
             {table
@@ -757,7 +753,7 @@ export function RewardsDataTable({
         </DropdownMenu>
       </div>
 
-      <div className="overflow-hidden rounded-lg border">
+      <div className="overflow-hidden border rounded-lg">
         <DndContext
           collisionDetection={closestCenter}
           modifiers={[restrictToVerticalAxis]}
@@ -799,12 +795,12 @@ export function RewardsDataTable({
       </div>
 
       <div className="flex items-center justify-between px-1">
-        <div className="hidden flex-1 text-sm text-muted-foreground lg:flex">
+        <div className="flex-1 hidden text-sm text-muted-foreground lg:flex">
           {table.getFilteredSelectedRowModel().rows.length} of{" "}
           {table.getFilteredRowModel().rows.length} row(s) selected.
         </div>
-        <div className="flex w-full items-center gap-8 lg:w-fit">
-          <div className="hidden items-center gap-2 lg:flex">
+        <div className="flex items-center w-full gap-8 lg:w-fit">
+          <div className="items-center hidden gap-2 lg:flex">
             <Label htmlFor="rows-per-page" className="text-sm font-medium">
               Rows per page
             </Label>
@@ -824,13 +820,13 @@ export function RewardsDataTable({
               </SelectContent>
             </Select>
           </div>
-          <div className="flex w-fit items-center justify-center text-sm font-medium">
+          <div className="flex items-center justify-center text-sm font-medium w-fit">
             Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount() || 1}
           </div>
-          <div className="ml-auto flex items-center gap-2 lg:ml-0">
+          <div className="flex items-center gap-2 ml-auto lg:ml-0">
             <Button
               variant="outline"
-              className="hidden h-8 w-8 p-0 lg:flex"
+              className="hidden w-8 h-8 p-0 lg:flex"
               onClick={() => table.setPageIndex(0)}
               disabled={!table.getCanPreviousPage()}
             >

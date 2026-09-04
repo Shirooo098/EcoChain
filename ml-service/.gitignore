@@ -10,3 +10,4 @@ build/
 tickets/
 tests/
 .env
+/tests

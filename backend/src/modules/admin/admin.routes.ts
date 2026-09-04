@@ -3,6 +3,7 @@ import {
   requireAuth,
   requireAdmin,
   requireWebGovernance,
+  requireModeratorOrAdmin,
 } from "../../middleware/auth.middleware";
 import {
   logAudit,
@@ -19,10 +20,9 @@ export const adminRouter = Router();
 
 adminRouter.use(requireAuth, requireWebGovernance);
 
-adminRouter.post("/audit-log", logAudit);
 adminRouter.get("/system-governance", requireAdmin, getSystemGovernance);
-adminRouter.get("/audit-log", requireAdmin, getAuditLog);
+adminRouter.get("/audit-log", requireModeratorOrAdmin, getAuditLog, logAudit);
 adminRouter.post("/users/:userId/governance-action", requireAdmin, executeGovernanceAction);
-adminRouter.get("/users", requireAdmin, getUsers);
-adminRouter.patch("/users/:userId/ban", requireAdmin, updateBanStatus);
+adminRouter.get("/users", getUsers);
+adminRouter.patch("/users/:userId/ban", updateBanStatus);
 adminRouter.delete("/users/:userId", requireAdmin, removeUser);

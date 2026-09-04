@@ -29,6 +29,8 @@ export default function Header({ userName, avatarUri }: HeaderProps = {}) {
       <TouchableOpacity
         className="flex-1 flex-row items-center"
         style={styles.leftContainer}
+        accessibilityRole="button"
+        accessibilityLabel="Open profile"
         activeOpacity={0.7}
         onPress={() => router.push("/profile")}
       >
@@ -70,6 +72,8 @@ export default function Header({ userName, avatarUri }: HeaderProps = {}) {
         <TouchableOpacity
           className="items-center justify-center bg-white"
           style={styles.notificationButton}
+          accessibilityRole="button"
+          accessibilityLabel={hasUnread ? "Open notifications, unread" : "Open notifications"}
           onPress={() => {
           setHasUnread(false);
            router.push("/notification" as any);
@@ -103,6 +107,7 @@ const styles = StyleSheet.create({
   leftContainer: {
     flex: 1,
     minWidth: 0,
+    minHeight: 48,
   },
 
   textContainer: {
@@ -148,9 +153,9 @@ const styles = StyleSheet.create({
   },
 
   notificationButton: {
-    width: moderateScale(isSmallScreen ? 36 : 42),
-    height: moderateScale(isSmallScreen ? 36 : 42),
-    borderRadius: moderateScale(isSmallScreen ? 18 : 21),
+    width: 48,
+    height: 48,
+    borderRadius: 24,
 
     backgroundColor: "#FFFFFF",
 

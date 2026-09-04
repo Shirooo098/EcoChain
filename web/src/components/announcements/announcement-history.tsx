@@ -53,10 +53,10 @@ export function AnnouncementHistory({ refreshKey }: AnnouncementHistoryProps) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+    <div className="flex flex-col w-full max-w-xl gap-4 mx-auto">
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute -translate-y-1/2 left-3 top-1/2 size-4 text-muted-foreground" />
           <Input
             placeholder="Search history..."
             className="pl-9"
@@ -83,11 +83,11 @@ export function AnnouncementHistory({ refreshKey }: AnnouncementHistoryProps) {
       )}
 
       {!isLoading && error && (
-        <p className="py-10 text-center text-sm text-destructive">{error}</p>
+        <p className="py-10 text-sm text-center text-destructive">{error}</p>
       )}
 
       {!isLoading && !error && announcements.length === 0 && (
-        <p className="py-10 text-center text-sm text-muted-foreground">
+        <p className="py-10 text-sm text-center text-muted-foreground">
           No announcements sent yet.
         </p>
       )}
@@ -99,7 +99,7 @@ export function AnnouncementHistory({ refreshKey }: AnnouncementHistoryProps) {
             <CardContent className="flex flex-col gap-2 py-4">
               <div className="flex items-start justify-between gap-4">
                 <h4 className="font-medium text-foreground">{a.title}</h4>
-                <span className="whitespace-nowrap text-xs text-muted-foreground">
+                <span className="text-xs whitespace-nowrap text-muted-foreground">
                   {formatDateTime(a.sentAt)}
                 </span>
               </div>

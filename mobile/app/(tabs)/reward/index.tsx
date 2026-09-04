@@ -1,21 +1,20 @@
 import React, { useRef, useState, useCallback, useEffect } from "react";
 import {
   StyleSheet,
-  ScrollView,
   Platform,
   Text,
   TouchableOpacity,
   View,
   Dimensions,
-  RefreshControl,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 
 import PointsCard from "../../../components/home/pointsCard";
-import RewardGrid from "../../../components/reward/rewardGrid";
+import RewardList from "../../../components/reward/rewardList";
+import WalletHistory from "../../../components/reward/walletHistory";
 import Cart, { CartRef } from "../../../components/reward/cart";
 import {
   RedeemReward,
@@ -37,7 +36,7 @@ const isSmallScreen = width < 360;
 export default function Reward() {
   const insets = useSafeAreaInsets();
   const bottomPadding = Platform.OS === "ios" ? insets.bottom + 20 : 80;
-
+  const topPadding = Math.max(verticalScale(45), insets.top + verticalScale(12));
   const { balance, refresh: refreshBalance } = usePointsBalance();
 
   const cartRef = useRef<CartRef>(null);
@@ -148,6 +147,34 @@ export default function Reward() {
   );
 
   const cartCount = cartItems.length;
+  const pendingCount = history.filter((item) => item.status === "pending_pickup").length;
+  const listHeader = (
+    <>
+      <View className="flex-row items-center justify-between" style={styles.header}>
+        <Text className="font-bold text-[#111111]" style={styles.title}>Rewards</Text>
+        <TouchableOpacity
+          className="items-center justify-center bg-transparent"
+          style={[styles.cartButton, { width: 48, height: 48, borderRadius: 24 }]}
+          onPress={() => cartRef.current?.open()}
+          accessibilityRole="button"
+          accessibilityLabel="Open cart"
+          activeOpacity={0.8}
+        >
+          <Ionicons name="cart-outline" size={moderateScale(isSmallScreen ? 30 : 34)} color="#333" />
+          {cartCount > 0 && <View className="absolute items-center justify-center rounded-full bg-white" style={styles.cartBadge}><Text className="font-bold text-[#3E89C9]" style={styles.cartBadgeText}>{cartCount}</Text></View>}
+        </TouchableOpacity>
+      </View>
+      <PointsCard title="Available Balance" showButton={false} />
+      <View className="flex-row items-center border border-[#E3EAF0] bg-[#F4F7F9]" style={styles.tabs}>
+        <TouchableOpacity className="flex-1 items-center justify-center" style={styles.tab} onPress={() => setSelectedTab("available")} accessibilityRole="tab" accessibilityState={{ selected: selectedTab === "available" }}>
+          <Text className={selectedTab === "available" ? "text-[#3E89C9]" : "text-[#97A2AF]"} style={[styles.tabText, selectedTab === "available" && styles.activeTabText]}>Available</Text>
+        </TouchableOpacity>
+        <TouchableOpacity className="flex-1 items-center justify-center" style={styles.tab} onPress={() => setSelectedTab("history")} accessibilityRole="tab" accessibilityState={{ selected: selectedTab === "history" }}>
+          <View className="flex-row items-center"><Text className={selectedTab === "history" ? "text-[#3E89C9]" : "text-[#97A2AF]"} style={[styles.tabText, selectedTab === "history" && styles.activeTabText]}>Wallet History</Text>{pendingCount > 0 && <View className="items-center justify-center bg-[#3E89C9]" style={styles.tabBadge}><Text className="text-white" style={styles.tabBadgeText}>{pendingCount > 99 ? "99+" : pendingCount}</Text></View>}</View>
+        </TouchableOpacity>
+      </View>
+    </>
+  );
 
   return (
     <LinearGradient
@@ -162,70 +189,26 @@ export default function Reward() {
         <View style={styles.circle3} />
       </View>
 
-      <ScrollView
-        className="z-10"
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
+      <View className="flex-1">
+        {selectedTab === "available" ? (
+          <RewardList
+            ListHeaderComponent={listHeader}
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            tintColor="#fff"
-            colors={["#3E89C9"]}
+            listContentContainerStyle={{ paddingTop: topPadding, paddingBottom: bottomPadding }}
+            onAddToCart={handleAddToCart}
+            onAddHistoryItem={handleAddHistoryItem}
           />
-        }
-        contentContainerStyle={{
-          paddingTop: verticalScale(45),
-          gap: verticalScale(8),
-          paddingBottom: bottomPadding,
-        }}
-      >
-        <View className="flex-row items-center justify-between" style={styles.header}>
-          <Text className="font-bold text-[#111111]" style={styles.title}>Rewards</Text>
-
-          <TouchableOpacity
-            className="items-center justify-center bg-transparent"
-            style={[
-              styles.cartButton,
-              {
-                width: moderateScale(isSmallScreen ? 36 : 42),
-                height: moderateScale(isSmallScreen ? 36 : 42),
-                borderRadius: moderateScale(isSmallScreen ? 18 : 21),
-              },
-            ]}
-            onPress={() => cartRef.current?.open()}
-            accessibilityRole="button"
-            accessibilityLabel="Open cart"
-            activeOpacity={0.8}
-          >
-            <Ionicons
-              name="cart-outline"
-              size={moderateScale(isSmallScreen ? 30 : 34)}
-              color="#333"
-            />
-
-            {cartCount > 0 && (
-              <View className="absolute items-center justify-center rounded-full bg-white" style={styles.cartBadge}>
-                <Text
-                  className="font-bold text-[#3E89C9]"
-                  style={styles.cartBadgeText}
-                >
-                  {cartCount}
-                </Text>
-              </View>
-            )}
-          </TouchableOpacity>
-        </View>
-
-        <PointsCard title="Available Balance" showButton={false} />
-
-        <RewardGrid
-          onAddToCart={handleAddToCart}
-          history={history}
-          onAddHistoryItem={handleAddHistoryItem}
-          selectedTab={selectedTab}
-          onTabChange={setSelectedTab}
-        />
-      </ScrollView>
+        ) : (
+          <WalletHistory
+            ListHeaderComponent={listHeader}
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            listContentContainerStyle={{ paddingTop: topPadding, paddingBottom: bottomPadding }}
+            history={history}
+          />
+        )}
+      </View>
 
       <Cart
         ref={cartRef}
@@ -262,6 +245,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(3),
   },
   cartBadgeText: {
+    fontSize: moderateScale(10),
+    fontFamily: "Inter_700Bold",
+  },
+  tabs: {
+    marginHorizontal: scale(16),
+    borderRadius: moderateScale(12),
+    paddingHorizontal: scale(8),
+  },
+  tab: {
+    height: verticalScale(46),
+  },
+  tabText: {
+    fontSize: moderateScale(14),
+    fontFamily: "Inter_600SemiBold",
+  },
+  activeTabText: {
+    fontFamily: "Inter_700Bold",
+  },
+  tabBadge: {
+    marginLeft: scale(6),
+    minWidth: moderateScale(18),
+    height: moderateScale(18),
+    borderRadius: moderateScale(9),
+    paddingHorizontal: scale(4),
+  },
+  tabBadgeText: {
     fontSize: moderateScale(10),
     fontFamily: "Inter_700Bold",
   },

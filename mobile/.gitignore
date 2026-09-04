@@ -45,7 +45,7 @@ app-example
 /ios
 /android
 /__tests__
-/test
+/test/*
 
 
 # ML training docs

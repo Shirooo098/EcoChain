@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   Image,
   ActivityIndicator,
+  FlatList,
 } from "react-native";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import RedeemModal from "./redeemModal";
@@ -17,11 +18,19 @@ import { redeemItems } from "../../lib/redemptions";
 export interface RewardListProps {
   onAddHistoryItem: (item: RedemptionResult) => void;
   onAddToCart: (reward: RedeemReward) => void;
+  ListHeaderComponent?: React.ReactElement | null;
+  refreshing?: boolean;
+  onRefresh?: () => void;
+  listContentContainerStyle?: import("react-native").StyleProp<import("react-native").ViewStyle>;
 }
 
 export default function RewardList({
   onAddHistoryItem,
   onAddToCart,
+  ListHeaderComponent,
+  refreshing = false,
+  onRefresh,
+  listContentContainerStyle,
 }: RewardListProps) {
   const { balance, refresh: refreshBalance } = usePointsBalance();
   const [selectedReward, setSelectedReward] = useState<RedeemReward | null>(
@@ -69,89 +78,76 @@ export default function RewardList({
     setSelectedReward(null);
   };
 
-  return (
+  const emptyComponent = loading ? (
+    <View className="items-center justify-center" style={styles.stateWrap}>
+      <ActivityIndicator size="large" color="#6EA4D7" />
+      <Text className="text-center text-[#8E9892]" style={styles.stateText}>Loading rewards...</Text>
+    </View>
+  ) : error ? (
+    <View className="items-center justify-center" style={styles.stateWrap}>
+      <Text className="text-center text-[#8E9892]" style={styles.stateText}>{error}</Text>
+      <TouchableOpacity className="bg-[#6EA4D7]" style={styles.retryBtn} onPress={loadRewards}>
+        <Text className="text-white" style={styles.retryText}>Retry</Text>
+      </TouchableOpacity>
+    </View>
+  ) : (
+    <View className="items-center justify-center" style={styles.stateWrap}>
+      <Text className="text-center text-[#8E9892]" style={styles.stateText}>No rewards available right now.</Text>
+    </View>
+  );
+
+  const renderReward = ({ item }: { item: RedeemReward }) => {
+    const outOfStock = item.stockStatus === "Out of Stock";
+
+    return (
+      <TouchableOpacity
+        className={`${outOfStock ? "opacity-50 " : ""}bg-white border border-[#EEF1F4]`}
+        style={styles.card}
+        activeOpacity={outOfStock ? 1 : 0.85}
+        onPress={() => handleRedeemPress(item)}
+        disabled={outOfStock}
+        accessibilityRole="button"
+        accessibilityLabel={outOfStock ? `${item.title.replace(/\n/g, " ")}, out of stock` : `Redeem ${item.title.replace(/\n/g, " ")} for ${item.points} points`}
+      >
+        <View className="items-center justify-center self-center overflow-hidden bg-[#F5F5F3]" style={styles.iconBox}>
+          {item.image ? <Image source={{ uri: item.image }} className="h-full w-full" /> : <Text style={styles.icon}>{item.icon}</Text>}
+        </View>
+        <Text className="text-[#202124]" style={styles.title} numberOfLines={2}>{item.title}</Text>
+        <View className="flex-row items-center justify-between">
+          {outOfStock ? <Text className="text-[#C0392B]" style={styles.outOfStockText}>Out of stock</Text> : <><Text className="text-[#4B9462]" style={styles.points}>{item.points} pts</Text><Text style={styles.arrow}>›</Text></>}
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
+  const listHeader = (
     <>
+      <View style={styles.externalHeader}>{ListHeaderComponent}</View>
       <View className="flex-row items-center" style={styles.header}>
         <Text className="text-[#8E9892]" style={styles.headerTitle}>REDEEM REWARDS</Text>
-
-        <Text
-          className="text-right text-[#45A16C]"
-          style={styles.headerSubtitle}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.8}
-        >
-          Available Items (CEMO)
-        </Text>
+        <Text className="text-right text-[#45A16C]" style={styles.headerSubtitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Available Items (CEMO)</Text>
         {stale && <Text className="text-right text-[#45A16C]" style={styles.headerSubtitle}>Offline data</Text>}
       </View>
+    </>
+  );
+  const handleRefresh = useCallback(async () => {
+    await Promise.all([loadRewards(), onRefresh?.()]);
+  }, [loadRewards, onRefresh]);
 
-      {loading ? (
-        <View className="items-center justify-center" style={styles.stateWrap}>
-          <ActivityIndicator size="large" color="#6EA4D7" />
-          <Text className="text-center text-[#8E9892]" style={styles.stateText}>Loading rewards...</Text>
-        </View>
-      ) : error ? (
-        <View className="items-center justify-center" style={styles.stateWrap}>
-          <Text className="text-center text-[#8E9892]" style={styles.stateText}>{error}</Text>
-          <TouchableOpacity className="bg-[#6EA4D7]" style={styles.retryBtn} onPress={loadRewards}>
-            <Text className="text-white" style={styles.retryText}>Retry</Text>
-          </TouchableOpacity>
-        </View>
-      ) : rewards.length === 0 ? (
-        <View className="items-center justify-center" style={styles.stateWrap}>
-          <Text className="text-center text-[#8E9892]" style={styles.stateText}>No rewards available right now.</Text>
-        </View>
-      ) : (
-        <View className="flex-row flex-wrap justify-between">
-          {rewards.map((item) => {
-            const outOfStock = item.stockStatus === "Out of Stock";
-
-            return (
-              <TouchableOpacity
-                key={item.id}
-                className={`${outOfStock ? "opacity-50 " : ""}bg-white border border-[#EEF1F4]`}
-                style={styles.card}
-                activeOpacity={outOfStock ? 1 : 0.85}
-                onPress={() => handleRedeemPress(item)}
-                disabled={outOfStock}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  outOfStock
-                    ? `${item.title.replace(/\n/g, " ")}, out of stock`
-                    : `Redeem ${item.title.replace(/\n/g, " ")} for ${item.points} points`
-                }
-              >
-                <View className="items-center justify-center self-center overflow-hidden bg-[#F5F5F3]" style={styles.iconBox}>
-                  {item.image ? (
-                    <Image
-                      source={{ uri: item.image }}
-                      className="h-full w-full"
-                    />
-                  ) : (
-                    <Text style={styles.icon}>{item.icon}</Text>
-                  )}
-                </View>
-
-                <Text className="text-[#202124]" style={styles.title} numberOfLines={2}>
-                  {item.title}
-                </Text>
-
-                <View className="flex-row items-center justify-between">
-                  {outOfStock ? (
-                    <Text className="text-[#C0392B]" style={styles.outOfStockText}>Out of stock</Text>
-                  ) : (
-                    <>
-                      <Text className="text-[#4B9462]" style={styles.points}>{item.points} pts</Text>
-                      <Text style={styles.arrow}>›</Text>
-                    </>
-                  )}
-                </View>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      )}
+  return (
+    <>
+      <FlatList
+        data={rewards}
+        keyExtractor={(item) => item.id}
+        numColumns={2}
+        columnWrapperStyle={styles.columnWrapper}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={emptyComponent}
+        refreshing={refreshing}
+        onRefresh={handleRefresh}
+        contentContainerStyle={[styles.listContent, listContentContainerStyle]}
+        renderItem={renderReward}
+      />
 
       <RedeemModal
         visible={selectedReward !== null}
@@ -232,6 +228,18 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 5 },
     elevation: 3,
+  },
+
+  columnWrapper: {
+    justifyContent: "space-between",
+  },
+
+  listContent: {
+    paddingHorizontal: scale(16),
+  },
+
+  externalHeader: {
+    marginHorizontal: -scale(16),
   },
 
   iconBox: {

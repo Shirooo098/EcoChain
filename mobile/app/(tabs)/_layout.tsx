@@ -90,6 +90,7 @@ export default function TabsLayout() {
         name="scan/index"
         options={{
           title: "",
+          tabBarAccessibilityLabel: "Scan item",
           tabBarIconStyle: {
             marginTop: -verticalScale(10),
           },

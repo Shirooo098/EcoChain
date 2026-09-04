@@ -435,16 +435,24 @@ function RedemptionReceiptModal({
 
 export interface WalletHistoryProps {
   history: RedemptionResult[];
+  ListHeaderComponent?: React.ReactElement | null;
+  refreshing?: boolean;
+  onRefresh?: () => void;
+  listContentContainerStyle?: import("react-native").StyleProp<import("react-native").ViewStyle>;
 }
 
-export default function WalletHistory({ history }: WalletHistoryProps) {
+export default function WalletHistory({
+  history,
+  ListHeaderComponent,
+  refreshing = false,
+  onRefresh,
+  listContentContainerStyle,
+}: WalletHistoryProps) {
   const [selected, setSelected] = useState<RedemptionResult | null>(null);
   const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
 
-  // Anchors the dropdown menu to the button's on-screen position, since the
-  // menu itself renders inside a Modal (outside this ScrollView's layout
-  // tree) so it never gets clipped by a parent's scroll bounds.
+  // Anchors the dropdown menu to the button's on-screen position.
   const filterButtonRef = useRef<View>(null);
   const [menuAnchor, setMenuAnchor] = useState({ top: 0, right: 0 });
 
@@ -488,11 +496,11 @@ export default function WalletHistory({ history }: WalletHistoryProps) {
       ? "No redemptions yet."
       : `No ${selectedFilter.label.toLowerCase()} redemptions.`;
 
-  return (
+  const listHeader = (
     <>
+      <View style={styles.externalHeader}>{ListHeaderComponent}</View>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>RECENT ACTIVITY</Text>
-
         <TouchableOpacity
           ref={filterButtonRef}
           style={styles.filterButton}
@@ -502,17 +510,15 @@ export default function WalletHistory({ history }: WalletHistoryProps) {
           accessibilityLabel={`Filter: ${selectedFilter.label}`}
         >
           <Text style={styles.filterButtonText}>{selectedFilter.label}</Text>
-          <Ionicons
-            name="chevron-down"
-            size={moderateScale(16)}
-            color={ACCENT}
-          />
+          <Ionicons name="chevron-down" size={moderateScale(16)} color={ACCENT} />
         </TouchableOpacity>
       </View>
+    </>
+  );
 
-      {/* Dropdown menu — rendered in a Modal so it floats above the
-          ScrollView this component sits inside, rather than getting
-          clipped by it. Tapping the backdrop closes the menu. */}
+  return (
+    <>
+      {/* Dropdown menu is rendered in a Modal so it floats above the list. */}
       <Modal
         transparent
         visible={filterMenuOpen}
@@ -568,7 +574,10 @@ export default function WalletHistory({ history }: WalletHistoryProps) {
       <FlatList
         data={filteredHistory}
         keyExtractor={(item) => item.id}
-        scrollEnabled={false}
+        ListHeaderComponent={listHeader}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        contentContainerStyle={[styles.listContent, listContentContainerStyle]}
         ListEmptyComponent={
           <View style={styles.emptyBox}>
             <Text style={styles.emptyIcon}>🧾</Text>
@@ -711,6 +720,14 @@ const styles = StyleSheet.create({
   emptyBox: {
     alignItems: "center",
     paddingVertical: verticalScale(40),
+  },
+
+  listContent: {
+    paddingHorizontal: scale(16),
+  },
+
+  externalHeader: {
+    marginHorizontal: -scale(16),
   },
 
   emptyIcon: {

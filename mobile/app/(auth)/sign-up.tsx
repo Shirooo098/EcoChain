@@ -127,17 +127,20 @@ export default function SignUp() {
               />
             ))}
           </View>
-          <TouchableOpacity className="bg-primary p-4 rounded-xl items-center" onPress={verify} disabled={busy}>
+          <TouchableOpacity className="bg-primary p-4 rounded-xl items-center" style={{ minHeight: 48, minWidth: 48 }} accessibilityRole="button" accessibilityLabel={busy ? "Checking" : "Verify phone"} accessibilityState={{ busy, disabled: busy }} onPress={verify} disabled={busy}>
             <Text className="text-white font-bold">{busy ? "Checking…" : "Verify"}</Text>
           </TouchableOpacity>
         </>
       ) : (
-        <TouchableOpacity className="bg-primary p-4 rounded-xl items-center" onPress={submit} disabled={busy}>
+        <TouchableOpacity className="bg-primary p-4 rounded-xl items-center" style={{ minHeight: 48, minWidth: 48 }} accessibilityRole="button" accessibilityLabel={busy ? "Sending" : "Send verification code"} accessibilityState={{ busy, disabled: busy }} onPress={submit} disabled={busy}>
           <Text className="text-white font-bold">{busy ? "Sending…" : "Send verification code"}</Text>
         </TouchableOpacity>
       )}
       <TouchableOpacity
         className="items-center mt-6"
+        style={{ minHeight: 48, minWidth: 48 }}
+        accessibilityRole="button"
+        accessibilityLabel="Use login instead"
         onPress={() => router.replace("/(auth)/login" as any)}
       >
         <Text className="text-primary font-bold">Use login instead</Text>

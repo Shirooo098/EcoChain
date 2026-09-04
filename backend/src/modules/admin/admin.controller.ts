@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { db } from "../../lib/db";
 import { auditLog, user as userTable } from "../../lib/schema";
 import { auth } from "../../lib/auth";
@@ -149,6 +149,17 @@ export const updateBanStatus = async (req: Request, res: Response) => {
   const { banned, banReason, banExpiresIn } = parsed.data;
 
   try {
+    if (req.user?.role === "moderator") {
+      const [target] = await db
+        .select({ role: userTable.role })
+        .from(userTable)
+        .where(eq(userTable.id, userId))
+        .limit(1);
+      if (!target || (target.role ?? "user") !== "user") {
+        res.status(403).json({ error: "Moderators may only manage ordinary users." });
+        return;
+      }
+    }
     if (banned) {
       await auth.api.banUser({
         body: {

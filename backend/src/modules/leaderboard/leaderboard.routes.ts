@@ -1,6 +1,14 @@
 import { Router } from "express";
-import { requireCompletedMobileUser } from "../../middleware/auth.middleware";
-import { getLeaderboard, getMyRank } from "./leaderboard.controller";
+import {
+  requireCompletedMobileUser,
+  requireAuth,
+  requireWebGovernance,
+} from "../../middleware/auth.middleware";
+import {
+  getAdminLeaderboard,
+  getLeaderboard,
+  getMyRank,
+} from "./leaderboard.controller";
 
 export const leaderboardRouter = Router();
 
@@ -8,3 +16,11 @@ export const leaderboardRouter = Router();
 // issue here since paths don't collide, but keeping this order for clarity.
 leaderboardRouter.get("/me", requireCompletedMobileUser, getMyRank);
 leaderboardRouter.get("/", requireCompletedMobileUser, getLeaderboard);
+
+export const adminLeaderboardRouter = Router();
+adminLeaderboardRouter.get(
+  "/",
+  requireAuth,
+  requireWebGovernance,
+  getAdminLeaderboard,
+);

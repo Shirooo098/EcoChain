@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { LeaderboardResponse } from "@/types/leaderboard";
 
 const API_BASE = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/v1`;
 
@@ -10,6 +11,14 @@ const banDurationSchema = z.union([
   z.literal(60 * 60 * 24 * 30),
 ]);
 const userIdSchema = z.string().trim().min(1).max(128);
+const leaderboardResponseSchema = z.object({
+  users: z.array(z.object({
+    id: z.string(), name: z.string(), username: z.string().nullable(),
+    barangay: z.string().nullable(), avatar: z.string().nullable(), points: z.number(),
+    rank: z.number().int().nonnegative(), isSelf: z.boolean(),
+  })),
+  hasMore: z.boolean(),
+});
 
 async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -50,8 +59,12 @@ export const api = {
     }),
   getUsers: () =>
     apiFetch<{ success: boolean; users: import("@/types/user").UserEntry[] }>(
-      "/users",
+      "/admin/users",
     ),
+  getLeaderboard: async (offset = 0, limit = 50): Promise<LeaderboardResponse> => {
+    const response = await apiFetch<unknown>(`/admin/leaderboard?offset=${offset}&limit=${limit}`);
+    return leaderboardResponseSchema.parse(response);
+  },
 
   updateUserRole: (userId: string, newRole: string) => {
     const validatedUserId = userIdSchema.parse(userId);
@@ -95,5 +108,5 @@ export const api = {
     apiFetch<{
       success: boolean;
       entries: import("@/types/audit").AuditLogEntry[];
-    }>("/audit-log"),
+    }>("/admin/audit-log"),
 };

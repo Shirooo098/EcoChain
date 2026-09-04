@@ -186,6 +186,8 @@ export default function Login() {
                 />
                 <TouchableOpacity
                   style={styles.showHideBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? "Hide password" : "Show password"}
                   onPress={() => setShowPassword((v) => !v)}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
@@ -304,6 +306,10 @@ function createStyles(s: (n: number) => number, fs: (n: number) => number, isTab
     showHideBtn: {
       position: "absolute",
       right: s(14),
+      minWidth: 48,
+      minHeight: 48,
+      alignItems: "center",
+      justifyContent: "center",
     },
     showHideText: {
       fontSize: fs(13),

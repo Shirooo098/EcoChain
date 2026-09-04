@@ -42,6 +42,8 @@ export default function Scan() {
 
         <TouchableOpacity
           style={styles.simulateButton}
+          accessibilityRole="button"
+          accessibilityLabel="Allow Camera"
           onPress={requestPermission}
         >
           <Text style={styles.buttonText}>Allow Camera</Text>
@@ -102,6 +104,9 @@ export default function Scan() {
         {/* Capture / retake button */}
         <TouchableOpacity
           style={styles.simulateButton}
+          accessibilityRole="button"
+          accessibilityLabel={showingResult ? "Scan another item" : "Scan item"}
+          accessibilityState={{ busy: isBusy, disabled: isBusy }}
           onPress={showingResult ? reset : handleCapture}
           disabled={isBusy}
         >
@@ -216,7 +221,7 @@ const styles = StyleSheet.create({
   },
   simulateButton: {
     width: scale(220),
-    height: verticalScale(40),
+    height: 48,
     borderRadius: 25,
     backgroundColor: "#74B2DA",
     flexDirection: "row",

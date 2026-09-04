@@ -125,11 +125,9 @@ export function AddRewardDialog({ onAddReward }: AddRewardDialogProps) {
         }
       }}
     >
-      <DialogTrigger>
-        <Button>
-          <Plus className="mr-1.5 size-4" />
-          Add Reward
-        </Button>
+      <DialogTrigger render={<Button />}>
+        <Plus className="mr-1.5 size-4" />
+        Add Reward
       </DialogTrigger>
 
       <DialogContent className="sm:max-w-md">
@@ -154,12 +152,12 @@ export function AddRewardDialog({ onAddReward }: AddRewardDialogProps) {
                   <img
                     src={form.imagePreview}
                     alt="Reward preview"
-                    className="size-24 rounded-lg border object-cover"
+                    className="object-cover border rounded-lg size-24"
                   />
                   <button
                     type="button"
                     onClick={removeImage}
-                    className="absolute -right-2 -top-2 rounded-full bg-destructive p-1 text-destructive-foreground"
+                    className="absolute p-1 rounded-full -right-2 -top-2 bg-destructive text-destructive-foreground"
                     aria-label="Remove image"
                   >
                     <X className="size-3" />
@@ -169,7 +167,7 @@ export function AddRewardDialog({ onAddReward }: AddRewardDialogProps) {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex size-24 flex-col items-center justify-center gap-1 rounded-lg border border-dashed text-muted-foreground hover:bg-accent"
+                  className="flex flex-col items-center justify-center gap-1 border border-dashed rounded-lg size-24 text-muted-foreground hover:bg-accent"
                 >
                   <ImagePlus className="size-5" />
                   <span className="text-xs">Upload</span>

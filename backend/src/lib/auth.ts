@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { bearer, admin, phoneNumber } from "better-auth/plugins";
+import { defaultAc, adminAc, userAc } from "better-auth/plugins/admin/access";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "./db";
 import * as schema from "./schema";
@@ -12,6 +13,8 @@ import { isPublicRegistrationAllowed } from "./public-registration";
 import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { evaluateMobileAccess } from "./mobile-access";
+
+const moderatorRole = defaultAc.newRole({ user: ["ban"], session: [] });
 
 dotenv.config();
 
@@ -228,7 +231,9 @@ export const auth = betterAuth({
     bearer(),
     admin({
       defaultRole: "user",
-      adminRole: ["admin", "moderator"],
+      adminRoles: ["admin", "moderator"],
+      ac: defaultAc as any,
+      roles: { admin: adminAc, moderator: moderatorRole, user: userAc },
     }),
     phoneNumber({
       sendOTP: async ({ phoneNumber, code }) => {

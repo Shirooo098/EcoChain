@@ -60,3 +60,4 @@ Thumbs.db
 *.sw?
 /test
 vitest.config.ts
+*.test.ts
