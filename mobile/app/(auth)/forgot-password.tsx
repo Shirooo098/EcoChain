@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, Alert } from "react-native";
+import { Text, TextInput, TouchableOpacity, Alert, KeyboardAvoidingView, Platform, ScrollView } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { authClient } from "@/lib/auth-client";
 import { normalizePhoneNumber } from "@/utils/validation";
@@ -35,7 +36,9 @@ export default function ForgotPassword() {
     }
   };
   return (
-    <View className="flex-1 justify-center px-6 bg-gray-50">
+    <SafeAreaView className="flex-1 bg-gray-50">
+      <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: 24, paddingVertical: 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <Text className="text-3xl font-bold text-primary mb-2">
         Phone recovery
       </Text>
@@ -65,6 +68,8 @@ export default function ForgotPassword() {
       >
         <Text className="text-primary font-bold">Back to login</Text>
       </TouchableOpacity>
-    </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

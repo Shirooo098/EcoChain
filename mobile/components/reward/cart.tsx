@@ -13,7 +13,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
-  Dimensions,
+  useWindowDimensions,
   Image, // NEW
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -74,8 +74,6 @@ export interface CartProps extends CartItemActions {
   onRedeemComplete?: () => void;
 }
 
-const { height: SCREEN_HEIGHT } = Dimensions.get("window");
-
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -93,6 +91,7 @@ const Cart = forwardRef<CartRef, CartProps>(
     },
     ref,
   ) => {
+    const { height: SCREEN_HEIGHT } = useWindowDimensions();
     const sheetRef = useRef<BottomSheetModal>(null);
     const [stage, setStage] = useState<Stage>("cart");
     const [result, setResult] = useState<RedemptionResult | null>(null);
@@ -610,7 +609,13 @@ function ConfirmOrderStage({
           </Text>
         </View>
 
-        <TouchableOpacity onPress={onBack} style={styles.closeButton}>
+        <TouchableOpacity
+          onPress={onBack}
+          style={styles.closeButton}
+          accessibilityRole="button"
+          accessibilityLabel="Back to cart"
+          accessibilityHint="Returns to your selected cart items"
+        >
           <Ionicons name="close" size={moderateScale(22)} color={INK} />
         </TouchableOpacity>
       </View>
@@ -1259,8 +1264,8 @@ const styles = StyleSheet.create({
   },
 
   closeButton: {
-    width: moderateScale(40),
-    height: moderateScale(40),
+    width: 48,
+    height: 48,
     borderRadius: moderateScale(12),
     justifyContent: "center",
     alignItems: "center",

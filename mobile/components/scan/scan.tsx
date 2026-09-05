@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  Animated,
   View,
   Text,
   StyleSheet,
@@ -10,11 +11,16 @@ import {
 import { CameraView } from "expo-camera";
 import { Ionicons } from "@expo/vector-icons";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
+import { useIsFocused } from "@react-navigation/native";
 import { useScan } from "../../hooks/useScan";
+import { useReducedMotion } from "react-native-reanimated";
 
 export type { MaterialLabel, ScanResult } from "../../lib/scan-service";
 
 export default function Scan() {
+  const reduceMotion = useReducedMotion();
+  const isFocused = useIsFocused();
+  const sweepY = React.useRef(new Animated.Value(-20)).current;
   const {
     permission,
     requestPermission,
@@ -30,6 +36,23 @@ export default function Scan() {
     handleCapture,
     reset,
   } = useScan();
+  const hasClassifyingPhoto = status === "classifying" && Boolean(capturedPhoto);
+
+  React.useEffect(() => {
+    if (!hasClassifyingPhoto || !isFocused || reduceMotion) {
+      sweepY.stopAnimation();
+      sweepY.setValue(-20);
+      return;
+    }
+
+    const sweep = Animated.loop(Animated.timing(sweepY, {
+      toValue: scale(380),
+      duration: 1400,
+      useNativeDriver: true,
+    }));
+    sweep.start();
+    return () => sweep.stop();
+  }, [hasClassifyingPhoto, isFocused, reduceMotion, sweepY]);
 
   if (!permission) {
     return <View />;
@@ -58,7 +81,7 @@ export default function Scan() {
       <View className="flex-1 items-center justify-center">
         {/* Scanner box — the camera / captured photo only render inside here */}
         <View style={styles.scanBox}>
-          {!showingResult ? (
+          {!showingResult && !hasClassifyingPhoto ? (
             <CameraView
               ref={cameraRef}
               style={StyleSheet.absoluteFill}
@@ -72,6 +95,12 @@ export default function Scan() {
               resizeMode="cover"
             />
           )}
+          {hasClassifyingPhoto && isFocused && !reduceMotion ? (
+            <Animated.View
+              pointerEvents="none"
+              style={[styles.scanSweep, { transform: [{ translateY: sweepY }] }]}
+            />
+          ) : null}
         </View>
 
         {showingResult ? (
@@ -149,6 +178,14 @@ const styles = StyleSheet.create({
     marginBottom: verticalScale(25),
     overflow: "hidden",
     borderRadius: 12,
+  },
+  scanSweep: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 3,
+    backgroundColor: "#6FA8DC",
   },
   scanBoxIconLayer: {
     ...StyleSheet.absoluteFillObject,

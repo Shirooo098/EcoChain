@@ -4,7 +4,7 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  ScrollView,
+  FlatList,
   Platform,
   ActivityIndicator,
 } from "react-native";
@@ -189,21 +189,21 @@ export default function Notification() {
           <Text style={styles.stateText}>No notifications yet.</Text>
         </View>
       ) : (
-        <ScrollView
+        <FlatList
+          data={items}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <NotificationCard
+              item={item}
+              onPress={() => handlePress(item)}
+            />
+          )}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             styles.listContent,
             { paddingBottom: insets.bottom + verticalScale(24) },
           ]}
-        >
-          {items.map((item) => (
-            <NotificationCard
-              key={item.id}
-              item={item}
-              onPress={() => handlePress(item)}
-            />
-          ))}
-        </ScrollView>
+        />
       )}
     </View>
   );

@@ -65,6 +65,9 @@ export default function Home() {
           <TouchableOpacity
             className="mx-4 rounded-2xl bg-white px-5 py-4 shadow-sm"
             onPress={() => router.push("/(tabs)/home/kiosk-pass" as any)}
+            accessibilityRole="button"
+            accessibilityLabel="Create kiosk pass"
+            accessibilityHint="Opens the kiosk pass creation screen"
           >
             <Text className="text-center font-bold text-primary">
               Create kiosk pass

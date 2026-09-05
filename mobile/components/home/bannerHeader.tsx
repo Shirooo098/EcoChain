@@ -1,19 +1,15 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
   Image,
   TouchableOpacity,
   StyleSheet,
-  Dimensions,
+  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import { router } from "expo-router";
-
-const { width } = Dimensions.get("window");
-
-const isSmallScreen = width < 360;
 
 export interface HeaderProps {
   userName?: string | null;
@@ -21,6 +17,9 @@ export interface HeaderProps {
 }
 
 export default function Header({ userName, avatarUri }: HeaderProps = {}) {
+  const { width } = useWindowDimensions();
+  const isSmallScreen = width < 360;
+  const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
   const [hasUnread, setHasUnread] = useState(true);
 
   return (
@@ -93,7 +92,7 @@ export default function Header({ userName, avatarUri }: HeaderProps = {}) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (isSmallScreen: boolean) => StyleSheet.create({
   container: {
     paddingHorizontal: isSmallScreen ? scale(14) : scale(20),
     paddingTop: verticalScale(40),

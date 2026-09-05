@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, Alert } from "react-native";
+import { View, Text, TextInput, TouchableOpacity, Alert, KeyboardAvoidingView, Platform, ScrollView } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { authClient } from "@/lib/auth-client";
 import {
@@ -80,7 +81,9 @@ export default function SignUp() {
     }
   };
   return (
-    <View className="flex-1 justify-center px-6 bg-gray-50">
+    <SafeAreaView className="flex-1 bg-gray-50">
+      <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: 24, paddingVertical: 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <RegistrationProgress step={1} />
       <Text className="text-3xl font-bold text-primary mb-2">
         {continueRegistration === "1" ? "Continue registration" : "Create account"}
@@ -145,6 +148,8 @@ export default function SignUp() {
       >
         <Text className="text-primary font-bold">Use login instead</Text>
       </TouchableOpacity>
-    </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

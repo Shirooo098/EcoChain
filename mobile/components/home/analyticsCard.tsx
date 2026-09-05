@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
-import { Dimensions, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { moderateScale, scale, verticalScale } from "react-native-size-matters";
 import Svg, { Circle } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
@@ -85,9 +85,8 @@ function assertPeriodTotals(period: Period, data: PeriodData) {
   );
 }
 
-const { height: SCREEN_HEIGHT } = Dimensions.get("window");
-
 export default function Analytics() {
+  const { height: SCREEN_HEIGHT } = useWindowDimensions();
   const [period, setPeriod] = useState<Period>("Week");
   const data = PERIODS[period];
   const sheetRef = useRef<BottomSheetModal>(null);

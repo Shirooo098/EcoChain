@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { useReducedMotion } from "react-native-reanimated";
 
 if (
   Platform.OS === "android" &&
@@ -319,6 +320,7 @@ export default function HelpCenterScreen({
 }: HelpCenterScreenProps) {
   const insets = useSafeAreaInsets();
   const bottomClearance = insets.bottom + tabBarHeight;
+  const reduceMotion = useReducedMotion();
 
   const firstKey = categories[0]?.items[0]?.key;
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(
@@ -353,7 +355,9 @@ export default function HelpCenterScreen({
   );
 
   const toggleFaq = (key: string) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    if (!reduceMotion) {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    }
     setExpandedKeys((prev) => {
       const next = new Set(prev);
       if (next.has(key)) {
@@ -366,7 +370,9 @@ export default function HelpCenterScreen({
   };
 
   const handleClearSearch = () => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    if (!reduceMotion) {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    }
     setSearchQuery("");
   };
 
@@ -389,6 +395,9 @@ export default function HelpCenterScreen({
           className="items-center justify-center" style={styles.backButton}
           onPress={onBack}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Back to Help and Support"
+          accessibilityHint="Returns to the previous screen"
         >
           <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
         </TouchableOpacity>
@@ -409,11 +418,16 @@ export default function HelpCenterScreen({
           style={styles.searchInput}
           returnKeyType="search"
           autoCorrect={false}
+          accessibilityRole="search"
+          accessibilityLabel="Search help topics"
+          accessibilityHint="Enter a question or topic to filter frequently asked questions"
         />
         {isSearching && (
           <TouchableOpacity
             onPress={handleClearSearch}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Clear help search"
           >
             <Ionicons name="close-circle" size={moderateScale(18)} color="#B0B6BE" />
           </TouchableOpacity>
@@ -453,6 +467,10 @@ export default function HelpCenterScreen({
                   activeOpacity={0.7}
                   onPress={() => toggleFaq(faq.key)}
                   disabled={isSearching}
+                  accessibilityRole="button"
+                  accessibilityLabel={faq.question}
+                  accessibilityHint={isSearching ? undefined : `${isExpanded ? "Collapse" : "Expand"} answer`}
+                  accessibilityState={{ expanded: isExpanded, disabled: isSearching }}
                 >
                   <View className="flex-row items-center justify-between">
                     <Text style={styles.faqQuestion}>{faq.question}</Text>
@@ -480,6 +498,9 @@ export default function HelpCenterScreen({
         style={styles.banner}
         onPress={onContactSupport}
         activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel="Contact support"
+        accessibilityHint="Opens support options"
       >
         <View style={styles.bannerIconWrap}>
           <Ionicons
@@ -510,8 +531,8 @@ const styles = StyleSheet.create({
   },
 
   backButton: {
-    width: scale(36),
-    height: scale(36),
+    width: 48,
+    height: 48,
     borderRadius: scale(12),
     marginRight: scale(12),
   },

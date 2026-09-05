@@ -5,7 +5,7 @@ import {
   Text,
   TouchableOpacity,
   View,
-  Dimensions,
+  useWindowDimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -30,10 +30,9 @@ import {
 } from "../../../lib/cart";
 import { redeemItems, fetchRedemptionHistory } from "../../../lib/redemptions";
 
-const { width } = Dimensions.get("window");
-const isSmallScreen = width < 360;
-
 export default function Reward() {
+  const { width } = useWindowDimensions();
+  const isSmallScreen = width < 360;
   const insets = useSafeAreaInsets();
   const bottomPadding = Platform.OS === "ios" ? insets.bottom + 20 : 80;
   const topPadding = Math.max(verticalScale(45), insets.top + verticalScale(12));

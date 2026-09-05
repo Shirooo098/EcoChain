@@ -44,7 +44,13 @@ export default function LocationCard() {
         : "--";
   return (
     <>
-      <Pressable style={styles.card} onPress={() => modalRef.current?.open()}>
+      <View style={styles.card}>
+        <Pressable
+          onPress={() => modalRef.current?.open()}
+          accessibilityRole="button"
+          accessibilityLabel={`Nearest drop-off: ${displayedKiosk?.name ?? "No kiosk available"}`}
+          accessibilityHint="Opens the drop-off location selector"
+        >
         <View className="flex-row items-center justify-between" style={styles.header}>
           <Text style={styles.title}>Nearest Drop-off</Text>
 
@@ -138,10 +144,26 @@ export default function LocationCard() {
             </View>
           </View>
 
-          <View style={styles.divider} />
+        </View>
+        </Pressable>
+
+        <View style={styles.divider} />
 
           <Pressable
             onPress={openDirections}
+            disabled={!displayedKiosk}
+            accessibilityRole="button"
+            accessibilityLabel={
+              displayedKiosk
+                ? `Get directions to ${displayedKiosk.name}`
+                : "Get directions"
+            }
+            accessibilityHint={
+              displayedKiosk
+                ? "Opens directions in your maps app"
+                : "Directions are unavailable until a kiosk is selected"
+            }
+            accessibilityState={{ disabled: !displayedKiosk }}
             className="flex-row items-center justify-between"
             style={({ pressed }) => [
               styles.button,
@@ -166,8 +188,7 @@ export default function LocationCard() {
               </View>
             )}
           </Pressable>
-        </View>
-      </Pressable>
+      </View>
 
       <KioskSelectModal
         ref={modalRef}

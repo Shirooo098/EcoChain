@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
+import { useReducedMotion } from "react-native-reanimated";
 
 export interface ImpactCardProps {
   recyclingTransactions?: number;
@@ -43,8 +44,11 @@ function StatCard({
 }: StatCardProps) {
   // subtle press-scale feedback instead of the default opacity flash only
   const scaleAnim = useRef(new Animated.Value(1)).current;
+  const reduceMotion = useReducedMotion();
 
   const animateTo = (toValue: number) => {
+    if (reduceMotion) return;
+
     Animated.spring(scaleAnim, {
       toValue,
       speed: 40,
@@ -170,18 +174,24 @@ export default function ImpactCard({
         onRequestClose={closeModal}
       >
         {/* Tapping the dimmed backdrop dismisses the modal */}
-          <Pressable className="flex-1 items-center justify-center" style={styles.modalOverlay} onPress={closeModal}>
+          <Pressable
+            className="flex-1 items-center justify-center"
+            style={styles.modalOverlay}
+            onPress={closeModal}
+            accessible={false}
+          >
           {/* Stop propagation so tapping the card itself doesn't close it */}
           <Pressable
             className="w-full bg-white"
             style={styles.modalCard}
             onPress={(e) => e.stopPropagation()}
+            accessible={false}
           >
             <TouchableOpacity
               style={styles.modalCloseIcon}
               onPress={closeModal}
               accessibilityRole="button"
-              accessibilityLabel="Close"
+              accessibilityLabel="Close impact details"
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
               <Ionicons name="close" size={moderateScale(22)} color="#999" />
@@ -191,7 +201,12 @@ export default function ImpactCard({
 
             <Text className="text-[#666]" style={styles.modalText}>{modalContent?.description}</Text>
 
-            <TouchableOpacity style={styles.closeButton} onPress={closeModal}>
+            <TouchableOpacity
+              style={styles.closeButton}
+              onPress={closeModal}
+              accessibilityRole="button"
+              accessibilityLabel="Got it"
+            >
               <Text className="text-white" style={styles.closeText}>Got it</Text>
             </TouchableOpacity>
           </Pressable>
@@ -293,6 +308,10 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: moderateScale(16),
     right: moderateScale(16),
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
     zIndex: 1,
   },
 
@@ -318,7 +337,9 @@ const styles = StyleSheet.create({
     backgroundColor: "#6FA8DC",
     borderRadius: moderateScale(14),
     paddingVertical: verticalScale(12),
+    minHeight: 48,
     alignItems: "center",
+    justifyContent: "center",
   },
 
   closeText: {

@@ -90,7 +90,14 @@ export default function ProfileHome({
       >
         <Text className="text-center text-white" style={styles.errorText}>{error}</Text>
         {onRetry && (
-          <TouchableOpacity className="rounded-xl bg-white" style={{ paddingHorizontal: scale(24), paddingVertical: verticalScale(10) }} onPress={onRetry}>
+          <TouchableOpacity
+            className="rounded-xl bg-white"
+            style={{ paddingHorizontal: scale(24), paddingVertical: verticalScale(10) }}
+            onPress={onRetry}
+            accessibilityRole="button"
+            accessibilityLabel="Try again loading profile"
+            accessibilityHint="Retries loading your profile"
+          >
             <Text className="font-bold text-[#4B84C4]">Try Again</Text>
           </TouchableOpacity>
         )}

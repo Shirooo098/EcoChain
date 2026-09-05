@@ -44,7 +44,12 @@ export default function RecentTransaction() {
       <View className="flex-row items-center justify-between" style={styles.header}>
         <Text className="text-[#111827]" style={styles.title}>Deposit transactions</Text>
 
-        <TouchableOpacity onPress={handleViewAll}>
+        <TouchableOpacity
+          onPress={handleViewAll}
+          style={styles.viewAllButton}
+          accessibilityRole="button"
+          accessibilityLabel="View all deposit transactions"
+        >
           <Text className="text-[#6FA8DC]" style={styles.viewAll}>View all</Text>
         </TouchableOpacity>
       </View>
@@ -56,6 +61,9 @@ export default function RecentTransaction() {
           style={styles.card}
           activeOpacity={0.8}
           onPress={handleCardPress}
+          accessibilityRole="button"
+          accessibilityLabel={`${item.title}, ${item.subtitle}, ${item.points} points, ${item.time}`}
+          accessibilityHint="Opens transaction details"
         >
           <View className="flex-1 flex-row items-center" style={styles.leftSection}>
             <View style={styles.iconContainer}>
@@ -119,6 +127,12 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(14),
     color: "#6FA8DC",
     fontFamily: "Inter_500Medium",
+  },
+
+  viewAllButton: {
+    minHeight: 48,
+    justifyContent: "center",
+    paddingHorizontal: scale(8),
   },
 
   card: {

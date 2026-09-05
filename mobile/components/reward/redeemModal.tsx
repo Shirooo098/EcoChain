@@ -10,7 +10,7 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Dimensions,
+  useWindowDimensions,
   ActivityIndicator,
 } from "react-native";
 import { getStockMeta } from "./stockMeta";
@@ -35,8 +35,6 @@ import {
   RedemptionLineItem,
   RedemptionResult,
 } from "../../types/rewards";
-
-const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 export type {
   RedeemReward,
@@ -90,6 +88,7 @@ export default function RedeemModal({
   onAddToCart,
   onClose,
 }: RedeemModalProps) {
+  const { height: SCREEN_HEIGHT } = useWindowDimensions();
   const sheetRef = useRef<BottomSheetModal>(null);
 
   const [stage, setStage] = useState<Stage>("confirm");
@@ -285,7 +284,13 @@ function ConfirmStage({
             </Text>
           </View>
 
-          <TouchableOpacity onPress={onCancel} style={styles.closeButton}>
+          <TouchableOpacity
+            onPress={onCancel}
+            style={styles.closeButton}
+            accessibilityRole="button"
+            accessibilityLabel={`Close redemption for ${cleanTitle}`}
+            accessibilityHint="Returns to the reward list"
+          >
             <Ionicons name="close" size={moderateScale(22)} color={INK} />
           </TouchableOpacity>
         </View>
@@ -421,6 +426,8 @@ function ConfirmStage({
               onPress={onAddToCart}
               disabled={!canProceed}
               accessibilityRole="button"
+              accessibilityLabel={`Add ${cleanTitle} to cart`}
+              accessibilityState={{ disabled: !canProceed }}
             >
               <Text
                 style={[
@@ -442,6 +449,8 @@ function ConfirmStage({
             onPress={onBuyNow}
             disabled={!canProceed}
             accessibilityRole="button"
+            accessibilityLabel={`Buy ${cleanTitle} now`}
+            accessibilityState={{ disabled: !canProceed }}
           >
             <Text style={rewardStyles.confirmBtnText}>Buy Now</Text>
           </TouchableOpacity>
@@ -615,7 +624,12 @@ function SuccessStage({
           </Text>
         </View>
 
-        <TouchableOpacity style={styles.doneBtn} onPress={onDone}>
+        <TouchableOpacity
+          style={styles.doneBtn}
+          onPress={onDone}
+          accessibilityRole="button"
+          accessibilityLabel={`Done viewing ${cleanTitle} redemption`}
+        >
           <Text style={styles.doneText}>Done</Text>
         </TouchableOpacity>
       </View>
@@ -820,8 +834,8 @@ const styles = StyleSheet.create({
   },
 
   closeButton: {
-    width: moderateScale(44),
-    height: moderateScale(44),
+    width: 48,
+    height: 48,
     borderRadius: moderateScale(12),
     justifyContent: "center",
     alignItems: "center",

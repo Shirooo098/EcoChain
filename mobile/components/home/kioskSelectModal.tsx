@@ -12,7 +12,7 @@ import {
   StyleSheet,
   TextInput,
   Pressable,
-  Dimensions,
+  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
@@ -53,7 +53,7 @@ const KioskSelectModal = forwardRef<KioskSelectModalRef, KioskSelectModalProps>(
   ({ kiosks, selectedKioskId, onSelect }, ref) => {
     const sheetRef = useRef<BottomSheetModal>(null);
     const [query, setQuery] = useState("");
-    const { height: SCREEN_HEIGHT } = Dimensions.get("window");
+    const { height: SCREEN_HEIGHT } = useWindowDimensions();
     const insets = useSafeAreaInsets();
 
     useImperativeHandle(ref, () => ({
