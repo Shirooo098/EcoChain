@@ -292,7 +292,7 @@ export async function retryQuarantinedReservation(
       )
       .returning({ id: submissionReservation.id });
     if (updated)
-      await writeAuditEvent(tx, { actorId: req.user.id, actorName: req.user.name ?? "", actorRole: req.user.role ?? "", actionType: "kiosk_quarantine", action: "retry", target: updated.id, ipAddress: req.ip });
+      await writeAuditEvent(tx, { actorId: req.user.id, actorName: req.user.name ?? "", actorRole: req.user.role ?? "", kind: "quarantine_retried", target: updated.id, ipAddress: req.ip });
     return updated;
   });
   if (!row)
@@ -327,7 +327,7 @@ export async function rejectQuarantinedReservation(
       )
       .returning({ id: submissionReservation.id });
     if (updated)
-      await writeAuditEvent(tx, { actorId: req.user.id, actorName: req.user.name ?? "", actorRole: req.user.role ?? "", actionType: "kiosk_quarantine", action: "reject", target: updated.id, ipAddress: req.ip });
+      await writeAuditEvent(tx, { actorId: req.user.id, actorName: req.user.name ?? "", actorRole: req.user.role ?? "", kind: "quarantine_rejected", target: updated.id, ipAddress: req.ip });
     return updated;
   });
   if (!row)

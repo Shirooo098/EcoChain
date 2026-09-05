@@ -3,20 +3,46 @@ import { auditLog } from "../../lib/schema";
 
 export type AuditWriter = { insert: (table: typeof auditLog) => any };
 
-export type AuditEvent = {
+type AuditFacts = {
   actorId: string;
   actorName: string;
   actorRole: string;
-  actionType: string;
-  action: string;
   target: string;
   ipAddress: string | undefined;
 };
 
+export type AuditEvent = AuditFacts & (
+  | { kind: "role_changed"; newRole: "user" | "moderator" | "admin" }
+  | { kind: "user_banned"; reason: string }
+  | { kind: "user_unbanned" }
+  | { kind: "user_removed" }
+  | { kind: "quarantine_retried" }
+  | { kind: "quarantine_rejected" }
+);
+
+function persistedEvent(event: AuditEvent) {
+  switch (event.kind) {
+    case "role_changed": return { actionType: "update", action: `Changed role to ${event.newRole}` };
+    case "user_banned": return { actionType: "update", action: `Banned user (${event.reason})` };
+    case "user_unbanned": return { actionType: "update", action: "Unbanned user" };
+    case "user_removed": return { actionType: "delete", action: "Removed user" };
+    case "quarantine_retried": return { actionType: "kiosk_quarantine", action: "retry" };
+    case "quarantine_rejected": return { actionType: "kiosk_quarantine", action: "reject" };
+  }
+}
+
 export async function writeAuditEvent(source: AuditWriter, event: AuditEvent) {
+  const facts = {
+    actorId: event.actorId,
+    actorName: event.actorName,
+    actorRole: event.actorRole,
+    target: event.target,
+    ipAddress: event.ipAddress,
+  };
   return source.insert(auditLog).values({
     id: randomUUID(),
-    ...event,
+    ...facts,
+    ...persistedEvent(event),
     createdAt: new Date(),
   });
 }
@@ -29,7 +55,7 @@ export async function writeAuditEventBestEffort(
     await writeAuditEvent(source, event);
   } catch {
     console.error("Audit event persistence failed", {
-      actionType: event.actionType,
+      kind: event.kind,
     });
   }
 }

@@ -52,7 +52,7 @@ export const executeGovernanceAction = async (req: Request, res: Response) => {
         headers: req.headers as any,
       });
     }
-    await writeAuditEventBestEffort(db, { actorId: req.user.id, actorName: req.user.name, actorRole: req.user.role ?? "user", actionType: "update", action: `Changed role to ${newRole}`, target: target.name, ipAddress: req.ip });
+    await writeAuditEventBestEffort(db, { actorId: req.user.id, actorName: req.user.name, actorRole: req.user.role ?? "user", kind: "role_changed", newRole, target: target.name, ipAddress: req.ip });
 
     res.json({
       success: true,
@@ -124,7 +124,7 @@ export const updateBanStatus = async (req: Request, res: Response) => {
         headers: req.headers as any,
       });
     }
-    await writeAuditEventBestEffort(db, { actorId: req.user.id, actorName: req.user.name, actorRole: req.user.role ?? "user", actionType: "update", action: banned ? `Banned user${banReason ? ` (${banReason})` : ""}` : "Unbanned user", target: target.name, ipAddress: req.ip });
+    await writeAuditEventBestEffort(db, banned ? { actorId: req.user.id, actorName: req.user.name, actorRole: req.user.role ?? "user", kind: "user_banned", reason: banReason!, target: target.name, ipAddress: req.ip } : { actorId: req.user.id, actorName: req.user.name, actorRole: req.user.role ?? "user", kind: "user_unbanned", target: target.name, ipAddress: req.ip });
 
     res.json({
       success: true,
@@ -152,7 +152,7 @@ export const removeUser = async (req: Request, res: Response) => {
       body: { userId },
       headers: req.headers as any,
     });
-    await writeAuditEventBestEffort(db, { actorId: req.user.id, actorName: req.user.name, actorRole: req.user.role ?? "user", actionType: "delete", action: "Removed user", target: target.name, ipAddress: req.ip });
+    await writeAuditEventBestEffort(db, { actorId: req.user.id, actorName: req.user.name, actorRole: req.user.role ?? "user", kind: "user_removed", target: target.name, ipAddress: req.ip });
 
     res.json({
       success: true,
