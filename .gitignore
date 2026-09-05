@@ -48,3 +48,10 @@ yarn-error.*
 /plans
 /advisor-plans
 /.impeccable
+
+# test suites
+__tests__/
+test/
+tests/
+*.test.*
+*.spec.*
