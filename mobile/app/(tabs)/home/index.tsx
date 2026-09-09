@@ -29,7 +29,7 @@ export default function Home() {
 
   const insets = useSafeAreaInsets();
 
-  const bottomPadding = Platform.OS === "ios" ? insets.bottom + 20 : 110;
+  const bottomPadding = Platform.OS === "ios" ? insets.bottom + 10 : 70;
 
   return (
     <View className="flex-1">
@@ -53,7 +53,7 @@ export default function Home() {
             />
           }
           contentContainerStyle={{
-            paddingTop: verticalScale(6),
+            paddingTop: verticalScale(4),
             gap: verticalScale(8),
             paddingBottom: bottomPadding,
           }}

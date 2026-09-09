@@ -109,7 +109,7 @@ export default function RecentTransaction() {
 const styles = StyleSheet.create({
   container: {
     marginHorizontal: scale(16),
-    marginTop: verticalScale(20),
+    marginTop: verticalScale(16),
     marginBottom: verticalScale(14),
   },
 

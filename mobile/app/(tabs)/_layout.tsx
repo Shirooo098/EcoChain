@@ -141,6 +141,13 @@ export default function TabsLayout() {
       />
 
       <Tabs.Screen
+  name="home/kiosk-pass"
+  options={{
+    href: null,
+  }}
+/>
+
+      <Tabs.Screen
         name="profile"
         options={{
           title: "Profile",
@@ -160,5 +167,7 @@ export default function TabsLayout() {
         })}
       />
     </Tabs>
+
+    
   );
 }

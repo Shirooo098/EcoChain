@@ -1,5 +1,11 @@
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from "react-native";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  Platform,
+} from "react-native";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
@@ -29,90 +35,188 @@ export default function ProfileBody({
 }: ProfileBodyProps) {
   const router = useRouter();
 
-  // Previously split into two sections (ACCOUNT / APP) each with their own
-  // card. Now flattened into one list so everything renders inside a
-  // single card, with one shared section label above it.
   const items: MenuItem[] = [
     {
       key: "account-settings",
       label: "Account Settings",
       subtitle: "Profile, personal info, password, linked accounts",
       icon: "settings-outline",
-      onPress: onAccountSettings ?? (() => router.push("/profile/account-settings")),
+      onPress:
+        onAccountSettings ??
+        (() => router.push("/profile/account-settings")),
     },
     {
       key: "privacy",
       label: "Privacy & Security",
       subtitle: "Privacy, security, 2FA, devices, data",
       icon: "shield-checkmark-outline",
-      onPress: onPrivacySecurity ?? (() => router.push("/profile/privacy-security")),
+      onPress:
+        onPrivacySecurity ??
+        (() => router.push("/profile/privacy-security")),
     },
-     {
+    {
+      key: "kiosk-pass",
+      label: "Kiosk Pass",
+      subtitle: "Create a pass to use at an EcoChain kiosk",
+      icon: "qr-code-outline",
+      onPress: () => router.push("/home/kiosk-pass"),
+    },
+    {
       key: "help",
       label: "Help & Support",
       subtitle: "FAQs, contact support, report a problem",
       icon: "help-circle-outline",
-      onPress: onHelpSupport ?? (() => router.push("/profile/help-support")),
+      onPress:
+        onHelpSupport ??
+        (() => router.push("/profile/help-support")),
     },
     {
       key: "about",
       label: "About",
       subtitle: "About us, terms, privacy policy, version",
       icon: "information-circle-outline",
-      onPress: onAbout ?? (() => router.push("/profile/about")),
+      onPress:
+        onAbout ??
+        (() => router.push("/profile/about")),
     },
   ];
 
   return (
-    <View className="mb-5">
-      <Text className="ml-1 mb-2 text-xs font-semibold tracking-wide text-[#9CA3AF]">SETTINGS</Text>
+    <View style={styles.container}>
+      {/* Section Header */}
+      <Text style={styles.sectionTitle}>SETTINGS</Text>
 
-      <View className="rounded-xl bg-white px-1" style={styles.menuCard}>
-        {items.map((item, i) => (
-          <TouchableOpacity
-            key={item.key}
-            className={`${i !== items.length - 1 ? "border-b border-[#F1F2F4] " : ""}flex-row items-center px-3`}
-            onPress={item.onPress}
-            activeOpacity={0.6}
-          >
-            <View className="items-center justify-center rounded-xl bg-[#F3F4F6]" style={styles.menuIconWrap}>
-              <Ionicons name={item.icon} size={moderateScale(18)} color="#374151" />
-            </View>
+      {/* iOS-style grouped settings */}
+      <View style={styles.settingsCard}>
+        {items.map((item, index) => {
+          const isLast = index === items.length - 1;
 
-            <View className="mr-2 flex-1">
-              <Text className="font-medium text-[#1D1D1D]" style={styles.menuLabel}>{item.label}</Text>
-              <Text className="text-[#9CA3AF]" numberOfLines={2}>
-                {item.subtitle}
-              </Text>
-            </View>
+          return (
+            <TouchableOpacity
+              key={item.key}
+              style={[
+                styles.menuItem,
+                !isLast && styles.menuItemBorder,
+              ]}
+              onPress={item.onPress}
+              activeOpacity={0.5}
+            >
+              {/* Icon */}
+              <View style={styles.iconContainer}>
+                <Ionicons
+                  name={item.icon}
+                  size={moderateScale(19)}
+                  color="#5F6368"
+                />
+              </View>
 
-            <Ionicons name="chevron-forward" size={moderateScale(18)} color="#B0B6BE" />
-          </TouchableOpacity>
-        ))}
+              {/* Text */}
+              <View style={styles.textContainer}>
+                <Text style={styles.menuLabel}>{item.label}</Text>
+
+                <Text
+                  style={styles.menuSubtitle}
+                  numberOfLines={2}
+                >
+                  {item.subtitle}
+                </Text>
+              </View>
+
+              {/* Chevron */}
+              <Ionicons
+                name="chevron-forward"
+                size={moderateScale(17)}
+                color="#C1C5CA"
+              />
+            </TouchableOpacity>
+          );
+        })}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  menuCard: {
+  container: {
+    marginBottom: verticalScale(20),
+  },
+
+  sectionTitle: {
+    marginLeft: scale(4),
+    marginBottom: verticalScale(7),
+    fontSize: moderateScale(12),
+    fontWeight: "600",
+    letterSpacing: 0.4,
+    color: "#8E8E93",
+  },
+
+
+  settingsCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: scale(13),
+    overflow: "hidden",
+
     ...Platform.select({
       ios: {
         shadowColor: "#000",
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.04,
+        shadowRadius: 4,
+        shadowOffset: {
+          width: 0,
+          height: 1,
+        },
       },
-      android: { elevation: 1 },
+      android: {
+        elevation: 1,
+      },
     }),
   },
-  menuIconWrap: {
-    width: scale(36),
-    height: scale(36),
-    borderRadius: scale(12),
+
+  menuItem: {
+    minHeight: verticalScale(62),
+    paddingVertical: verticalScale(8),
+    paddingLeft: scale(14),
+    paddingRight: scale(12),
+
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  menuItemBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E5E5EA",
+  },
+
+
+  iconContainer: {
+    width: scale(34),
+    height: scale(34),
+    borderRadius: scale(9),
+
+    backgroundColor: "#F2F2F7",
+
+    alignItems: "center",
+    justifyContent: "center",
+
     marginRight: scale(12),
   },
+
+
+  textContainer: {
+    flex: 1,
+    paddingRight: scale(8),
+  },
+
   menuLabel: {
+    fontSize: moderateScale(15),
+    fontWeight: "500",
+    color: "#1C1C1E",
     marginBottom: verticalScale(2),
+  },
+
+  menuSubtitle: {
+    fontSize: moderateScale(13),
+    lineHeight: moderateScale(17),
+    color: "#8E8E93",
   },
 });
