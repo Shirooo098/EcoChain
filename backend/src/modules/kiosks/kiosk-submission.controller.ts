@@ -66,32 +66,58 @@ export async function createQrReservation(
   res: Response,
 ): Promise<void> {
   const token = String(req.body?.depositPass ?? "").trim();
-  if (!token || !req.kioskId)
+  if (!token || token.length > 256 || !req.kioskId)
     return void res.status(400).json({ error: "Invalid reservation request." });
   try {
     const result = await db.transaction(async (tx) => {
-      const [pass] = await tx
-        .select()
-        .from(depositPass)
-        .where(
-          and(
-            eq(depositPass.tokenHash, hashDepositPass(token)),
-            isNull(depositPass.consumedAt),
-            gt(depositPass.expiresAt, new Date()),
-          ),
-        )
-        .for("update")
+      let userId: string | null = null;
+      const [reusableUser] = await tx
+        .select({
+          id: user.id,
+          banned: user.banned,
+          banExpires: user.banExpires,
+        })
+        .from(user)
+        .where(eq(user.depositPassId, token))
         .limit(1);
-      if (!pass) throw new Error("invalid-pass");
-      await tx
-        .update(depositPass)
-        .set({ consumedAt: new Date() })
-        .where(eq(depositPass.id, pass.id));
+
+      if (reusableUser) {
+        const banExpires = reusableUser.banExpires
+          ? new Date(reusableUser.banExpires).getTime()
+          : 0;
+        if (
+          reusableUser.banned === true &&
+          (!banExpires || banExpires > Date.now())
+        ) {
+          throw new Error("user-banned");
+        }
+        userId = reusableUser.id;
+      } else {
+        const [pass] = await tx
+          .select()
+          .from(depositPass)
+          .where(
+            and(
+              eq(depositPass.tokenHash, hashDepositPass(token)),
+              isNull(depositPass.consumedAt),
+              gt(depositPass.expiresAt, new Date()),
+            ),
+          )
+          .for("update")
+          .limit(1);
+        if (!pass) throw new Error("invalid-pass");
+        await tx
+          .update(depositPass)
+          .set({ consumedAt: new Date() })
+          .where(eq(depositPass.id, pass.id));
+        userId = pass.userId;
+      }
+
       const id = randomUUID();
       const active = await activeMaterialRateMultipliers(tx);
       await tx.insert(submissionReservation).values({
         id,
-        userId: pass.userId,
+        userId,
         kioskId: req.kioskId!,
         authMethod: "qr",
         rateSnapshot: active.rates,

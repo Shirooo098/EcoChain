@@ -47,6 +47,7 @@ export const user = pgTable("user", {
   profileCompleted: boolean("profile_completed").notNull().default(false),
   termsAcceptedAt: timestamp("terms_accepted_at"),
   termsVersion: text("terms_version"),
+  depositPassId: text("deposit_pass_id").unique(),
 });
 
 export const session = pgTable(
