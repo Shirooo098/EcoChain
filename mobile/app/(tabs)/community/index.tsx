@@ -73,6 +73,7 @@ export default function Community() {
       colors={["#4B84C4", "#6EA4D7", "#9CC6EA", "#C8E0EE", "#E7EEF3"]}
       locations={[0, 0.18, 0.35, 0.55, 1]}
       className="flex-1"
+      style={styles.container}
     >
       <View pointerEvents="none" className="absolute inset-0 z-0">
         <View style={styles.highlight} />
@@ -81,7 +82,7 @@ export default function Community() {
         <View style={styles.circle3} />
       </View>
 
-      <View className="flex-1" style={{ paddingTop: verticalScale(35), paddingBottom: verticalScale(10), zIndex: 10 }}>
+      <View className="flex-1" style={{ flex: 1, paddingTop: verticalScale(35), paddingBottom: verticalScale(10), zIndex: 10 }}>
         <Leaderboard
           data={users}
           currentUserId={currentUserId}
@@ -101,6 +102,9 @@ export default function Community() {
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
   highlight: {
     position: "absolute", width: scale(420), height: verticalScale(120),
     top: -70, left: -70, borderRadius: scale(220),

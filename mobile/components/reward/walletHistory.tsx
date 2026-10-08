@@ -17,6 +17,7 @@ import {
   Modal,
   Pressable,
   Dimensions,
+  ActivityIndicator,
 } from "react-native";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -29,7 +30,7 @@ import {
 import QRCode from "react-native-qrcode-svg";
 import * as Clipboard from "expo-clipboard";
 import { captureRef } from "react-native-view-shot";
-import * as MediaLibrary from "expo-media-library";
+import * as MediaLibrary from "expo-media-library/legacy";
 
 import { RedemptionResult, RedemptionStatus } from "../../types/rewards";
 
@@ -39,9 +40,9 @@ const LIST_STATUS_META: Record<
   RedemptionStatus,
   { label: string; color: string }
 > = {
-  pending_pickup: { label: "Pending pickup", color: "#B8860B" },
-  collected: { label: "Completed", color: "#2F7A4C" },
-  expired: { label: "Expired", color: "#9AA29A" },
+  pending_pickup: { label: "Pending pickup", color: "#8A5A00" },
+  collected: { label: "Completed", color: "#18834D" },
+  expired: { label: "Expired", color: "#4B5563" },
   cancelled: { label: "Cancelled", color: "#C0392B" },
 };
 
@@ -56,26 +57,26 @@ const RECEIPT_STATUS_META: Record<
   }
 > = {
   pending_pickup: {
-    bg: "#6EA4D7", // EcoChain blue
+    bg: "#205493", // EcoChain blue
     icon: "🛒",
     pillBg: "#E8F3FC",
-    pillColor: "#2F6FAE",
+    pillColor: "#1B5D96",
     pillLabel: "Pending Pickup",
   },
 
   collected: {
-    bg: "#45A16C", // Green
+    bg: "#17633B", // Green
     icon: "✅",
     pillBg: "#EAF7EE",
-    pillColor: "#2F7A4C",
+    pillColor: "#18834D",
     pillLabel: "Collected",
   },
 
   expired: {
-    bg: "#8E9892", // Gray
+    bg: "#5A6876", // Gray
     icon: "⌛",
     pillBg: "#F3F4F6",
-    pillColor: "#6B7280",
+    pillColor: "#374151",
     pillLabel: "Expired",
   },
 
@@ -132,7 +133,7 @@ function getReceiptHeaderText(result: RedemptionResult) {
       case "expired":
         return { eyebrow, heading: "These rewards expired" };
       case "cancelled":
-        return { eyebrow, heading: "Order cancelled" };
+        return { eyebrow, heading: "Redemption cancelled" };
       default:
         return { eyebrow, heading: `${count} rewards ready for pickup` };
     }
@@ -265,7 +266,7 @@ function RedemptionReceiptModal({
               <View style={styles.orderSummaryRow}>
                 <Text style={styles.orderSummaryLabel}>
                   {result.items!.length}{" "}
-                  {result.items!.length === 1 ? "item" : "items"} in this order
+                  {result.items!.length === 1 ? "item" : "items"} in this redemption
                 </Text>
                 <View
                   style={[styles.statusPill, { backgroundColor: meta.pillBg }]}
@@ -341,7 +342,7 @@ function RedemptionReceiptModal({
             <Text style={styles.claimCode}>{result.claimCode}</Text>
             <Text style={styles.qrHint}>
               {isBulk
-                ? "Show this QR code—or provide the claim code—to claim every item in this order."
+                ? "Show this QR code—or provide the claim code—to claim every reward in this redemption."
                 : "Show this QR code—or provide the claim code—to the redemption counter to claim your reward."}
             </Text>
           </View>
@@ -435,6 +436,9 @@ function RedemptionReceiptModal({
 
 export interface WalletHistoryProps {
   history: RedemptionResult[];
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   ListHeaderComponent?: React.ReactElement | null;
   refreshing?: boolean;
   onRefresh?: () => void;
@@ -443,6 +447,9 @@ export interface WalletHistoryProps {
 
 export default function WalletHistory({
   history,
+  loading = false,
+  error = null,
+  onRetry,
   ListHeaderComponent,
   refreshing = false,
   onRefresh,
@@ -499,6 +506,16 @@ export default function WalletHistory({
   const listHeader = (
     <>
       <View style={styles.externalHeader}>{ListHeaderComponent}</View>
+      {error && history.length > 0 && (
+        <View style={styles.refreshError}>
+          <Text style={styles.refreshErrorText}>{error}</Text>
+          {onRetry && (
+            <TouchableOpacity onPress={onRetry} hitSlop={12} accessibilityRole="button" accessibilityLabel="Retry loading history">
+              <Text style={styles.refreshRetryText}>Retry</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>RECENT ACTIVITY</Text>
         <TouchableOpacity
@@ -526,7 +543,7 @@ export default function WalletHistory({
         onRequestClose={() => setFilterMenuOpen(false)}
       >
         <Pressable
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
           onPress={() => setFilterMenuOpen(false)}
         >
           <View
@@ -579,10 +596,31 @@ export default function WalletHistory({
         onRefresh={onRefresh}
         contentContainerStyle={[styles.listContent, listContentContainerStyle]}
         ListEmptyComponent={
-          <View style={styles.emptyBox}>
-            <Text style={styles.emptyIcon}>🧾</Text>
-            <Text style={styles.emptyText}>{emptyLabel}</Text>
-          </View>
+          loading ? (
+            <View style={styles.emptyBox}>
+              <ActivityIndicator size="large" color="#205493" />
+              <Text style={styles.emptyText}>Loading history...</Text>
+            </View>
+          ) : error ? (
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyText}>{error}</Text>
+              {onRetry && (
+                <TouchableOpacity
+                  style={styles.retryBtn}
+                  onPress={onRetry}
+                  accessibilityRole="button"
+                  accessibilityLabel="Retry loading history"
+                >
+                  <Text style={styles.retryBtnText}>Retry</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          ) : (
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyIcon}>🧾</Text>
+              <Text style={styles.emptyText}>{emptyLabel}</Text>
+            </View>
+          )
         }
         renderItem={({ item }) => {
           const meta = LIST_STATUS_META[item.status];
@@ -654,6 +692,26 @@ export default function WalletHistory({
 // ---------------------------------------------------------------------------
 
 const styles = StyleSheet.create({
+  refreshError: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: moderateScale(12),
+    padding: moderateScale(12),
+    marginBottom: verticalScale(12),
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(12),
+  },
+  refreshErrorText: {
+    color: "#C0392B",
+    flex: 1,
+    fontSize: moderateScale(13),
+    fontFamily: "Inter_500Medium",
+  },
+  refreshRetryText: {
+    color: "#1B5D96",
+    fontSize: moderateScale(14),
+    fontFamily: "Inter_700Bold",
+  },
   header: {
     marginTop: verticalScale(24),
     marginBottom: verticalScale(12),
@@ -665,7 +723,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: moderateScale(15),
     fontFamily: "Inter_700Bold",
-    color: "#8E9892",
+    color: "#1D1D1D",
   },
 
   filterButton: {
@@ -702,7 +760,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(11),
+    paddingVertical: verticalScale(12),
+    minHeight: 44,
     gap: scale(10),
   },
 
@@ -720,6 +779,26 @@ const styles = StyleSheet.create({
   emptyBox: {
     alignItems: "center",
     paddingVertical: verticalScale(40),
+    paddingHorizontal: scale(16),
+    backgroundColor: "#FFFFFF",
+    borderRadius: moderateScale(12),
+  },
+
+  retryBtn: {
+    marginTop: verticalScale(14),
+    paddingHorizontal: scale(20),
+    paddingVertical: verticalScale(10),
+    backgroundColor: ACCENT,
+    borderRadius: moderateScale(12),
+    minHeight: 44,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  retryBtnText: {
+    color: "#1D1D1D",
+    fontFamily: "Inter_700Bold",
+    fontSize: moderateScale(13.5),
   },
 
   listContent: {
@@ -738,7 +817,7 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: moderateScale(13.5),
     fontFamily: "Inter_600SemiBold",
-    color: "#8E9892",
+    color: "#4A5568",
   },
 
   row: {
@@ -790,14 +869,14 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: moderateScale(12),
     fontFamily: "Inter_400Regular",
-    color: "#8E9892",
+    color: "#4A5568",
     marginBottom: verticalScale(2),
   },
 
   date: {
     fontSize: moderateScale(11.5),
     fontFamily: "Inter_400Regular",
-    color: "#B0B6B2",
+    color: "#5A6876",
   },
 
   rightCol: {
@@ -915,7 +994,7 @@ const styles = StyleSheet.create({
   orderSummaryLabel: {
     fontSize: moderateScale(13.5),
     fontFamily: "Inter_700Bold",
-    color: "#8E9892",
+    color: "#4A5568",
   },
 
   lineRow: {
@@ -964,7 +1043,7 @@ const styles = StyleSheet.create({
   rewardSubtitle: {
     fontSize: moderateScale(12.5),
     fontFamily: "Inter_400Regular",
-    color: "#8E9892",
+    color: "#4A5568",
   },
 
   statusPill: {
@@ -1001,7 +1080,7 @@ const styles = StyleSheet.create({
   claimCodeLabel: {
     fontSize: moderateScale(11),
     fontFamily: "Inter_700Bold",
-    color: "#8E9892",
+    color: "#4A5568",
     letterSpacing: 1,
     marginBottom: verticalScale(4),
   },
@@ -1017,7 +1096,7 @@ const styles = StyleSheet.create({
   qrHint: {
     fontSize: moderateScale(12.5),
     fontFamily: "Inter_400Regular",
-    color: "#5A6A62",
+    color: "#374151",
     textAlign: "center",
     lineHeight: moderateScale(18),
   },
@@ -1033,7 +1112,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "#F5F5F3",
-    height: verticalScale(46),
+    height: verticalScale(48),
     borderRadius: moderateScale(12),
     marginRight: scale(8),
   },
@@ -1050,7 +1129,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "#6EA4D7",
-    height: verticalScale(46),
+    height: verticalScale(48),
     borderRadius: moderateScale(12),
     marginLeft: scale(8),
   },
@@ -1058,7 +1137,7 @@ const styles = StyleSheet.create({
   downloadBtnText: {
     fontSize: moderateScale(13.5),
     fontFamily: "Inter_700Bold",
-    color: "#FFF",
+    color: "#1D1D1D",
   },
 
   receiptBox: {
@@ -1082,7 +1161,7 @@ const styles = StyleSheet.create({
     width: scale(110),
     fontSize: moderateScale(13.5),
     fontFamily: "Inter_400Regular",
-    color: "#8E9892",
+    color: "#4A5568",
   },
 
   summaryValue: {
@@ -1118,6 +1197,6 @@ const styles = StyleSheet.create({
   doneText: {
     fontSize: moderateScale(16),
     fontFamily: "Inter_700Bold",
-    color: "#FFF",
+    color: "#1D1D1D",
   },
 });

@@ -21,7 +21,6 @@ export default function PointsCard({
 }: PointsCardProps) {
   const { balance } = usePointsBalance();
   const displayPoints = points ?? balance;
-
   const formattedPoints = displayPoints.toLocaleString(undefined, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
@@ -41,11 +40,11 @@ export default function PointsCard({
 
       {/* Points Section */}
       <View className="flex-row items-center" style={styles.pointsContainer}>
-        <View className="items-center justify-center bg-[rgba(255,255,255,0.18)]" style={styles.iconContainer}>
+        <View style={styles.iconContainer}>
           <MaterialCommunityIcons
             name="recycle"
             size={moderateScale(28)}
-            color="#FFFFFF"
+            color="#1D1D1D"
           />
         </View>
 
@@ -72,9 +71,11 @@ export default function PointsCard({
           ]}
         >
           {({ pressed }) => (
-            <View className="flex-row items-center justify-start" style={styles.buttonContent}>
+            <View
+              className="flex-row items-center justify-start"
+              style={styles.buttonContent}
+            >
               <Text
-                className="text-[#eee7e7]"
                 style={[styles.buttonText, pressed && styles.buttonTextPressed]}
               >
                 Explore rewards
@@ -83,7 +84,7 @@ export default function PointsCard({
               <Ionicons
                 name="open-outline"
                 size={moderateScale(18)}
-                color={pressed ? "#6EA4D7" : "#FFFFFF"}
+                color={pressed ? "#1B5D96" : "#1D1D1D"}
                 style={styles.buttonIcon}
               />
             </View>
@@ -150,7 +151,7 @@ const styles = StyleSheet.create({
 
   label: {
     fontSize: moderateScale(16),
-    color: "#eee7e7",
+    color: "#1D1D1D",
     fontFamily: "Inter_600SemiBold",
     letterSpacing: 1,
   },
@@ -165,7 +166,7 @@ const styles = StyleSheet.create({
     height: scale(42),
     borderRadius: scale(14),
 
-    backgroundColor: "rgba(255,255,255,0.18)",
+    backgroundColor: "rgba(29, 29, 29, 0.12)",
 
     justifyContent: "center",
     alignItems: "center",
@@ -175,13 +176,13 @@ const styles = StyleSheet.create({
 
   points: {
     fontSize: moderateScale(38),
-    color: "#FFFFFF",
+    color: "#1D1D1D",
     fontFamily: "Inter_800ExtraBold",
   },
 
   pointsUnit: {
     fontSize: moderateScale(18),
-    color: "rgba(255,255,255,0.85)",
+    color: "#1D1D1D",
     fontFamily: "Inter_600SemiBold",
   },
 
@@ -205,20 +206,20 @@ const styles = StyleSheet.create({
   },
 
   buttonText: {
-    color: "#eee7e7",
+    color: "#1D1D1D",
     fontSize: moderateScale(14),
     fontFamily: "Inter_600SemiBold",
     marginBottom: moderateScale(15),
   },
 
   buttonTextPressed: {
-    color: "#6EA4D7",
+    color: "#1B5D96",
   },
 
   buttonIcon: {
     marginLeft: scale(6),
-    color: "#eee7e7",
-     marginBottom: moderateScale(15),
+    color: "#1D1D1D",
+    marginBottom: moderateScale(15),
   },
 
   buttonPressed: {

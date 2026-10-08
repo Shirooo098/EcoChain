@@ -8,9 +8,10 @@ import { getModerationQueue } from "./moderation.controller";
 
 export const moderationRouter = Router();
 
-moderationRouter.use(requireAuth, requireWebGovernance);
 moderationRouter.get(
   "/moderation/queue",
+  requireAuth,
+  requireWebGovernance,
   requireModeratorOrAdmin,
   getModerationQueue,
 );

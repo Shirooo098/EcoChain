@@ -1,6 +1,15 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { useRouter } from "expo-router";
 
 import AccountSettingsScreen from "../../../components/profile/accountSetting/accountSettingsScreen";
@@ -67,23 +76,13 @@ export function RegistrationFlow() {
   const draftGeneration = useRef(0);
   const draftOperations = useRef<Promise<void>>(Promise.resolve());
   const [busy, setBusy] = useState(false);
-  const [step, setStep] = useState<2 | 3>(2);
-
-  useEffect(() => {
-    setStep(access?.nextStep === "address" ? 3 : 2);
-  }, [access?.nextStep]);
+  const [selectedStep, setSelectedStep] = useState<2 | 3 | null>(null);
+  const step = selectedStep ?? (access?.nextStep === "address" ? 3 : 2);
 
   useEffect(() => {
     const generation = ++draftGeneration.current;
-    setLoadedDraftKey(null);
-    setDraftStorageUnavailableKey(null);
-    setEditing({});
-    if (!user) {
-      setForm(draftFromUser(null));
-      return;
-    }
+    if (!user) return;
     const key = draftKey(user);
-    setForm(draftFromUser(user));
     const operation = draftOperations.current.then(async () => {
       if (draftGeneration.current !== generation) return;
       const previousKey = await AsyncStorage.getItem(draftOwnerKey);
@@ -111,13 +110,17 @@ export function RegistrationFlow() {
         if (typeof saved[key] === "string") merged[key] = saved[key];
       }
       if (draftGeneration.current !== generation) return;
+      setEditing({});
       setForm(merged);
       setLoadedDraftKey(key);
+      setDraftStorageUnavailableKey(null);
     });
     draftOperations.current = operation.catch(() => undefined);
     void operation.catch(() => {
       if (draftGeneration.current !== generation) return;
+      setEditing({});
       setForm(draftFromUser(user));
+      setLoadedDraftKey(null);
       setDraftStorageUnavailableKey(key);
     });
   }, [user]);
@@ -155,17 +158,25 @@ export function RegistrationFlow() {
       : typeof options.persistedValue === "string" && options.persistedValue.trim().length > 0;
     const locked = validPersistedValue && !editing[key];
     return (
-      <View className="mb-4">
-        <View className="mb-1 flex-row items-center justify-between">
-          <Text className="font-semibold text-gray-700">{label}</Text>
+      <View className="mb-5">
+        <View className="flex-row items-center justify-between mb-2">
+          <Text className="text-[#111827] text-sm font-semibold">{label}</Text>
           {locked && (
-            <TouchableOpacity onPress={() => setEditing((value) => ({ ...value, [key]: true }))}>
-              <Text className="font-semibold text-primary">Edit</Text>
+            <TouchableOpacity
+              className="min-w-[48px] min-h-[48px] items-end justify-center -my-4"
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${label}`}
+              onPress={() =>
+                setEditing((value) => ({ ...value, [key]: true }))
+              }
+            >
+              <Text className="text-[#4C82B4] text-sm font-semibold">Edit</Text>
             </TouchableOpacity>
           )}
         </View>
         <TextInput
-          className={`rounded-xl border p-4 ${locked ? "border-gray-200 bg-gray-100 text-gray-500" : "border-gray-300 bg-white"}`}
+          className={`min-h-[52px] border rounded-xl px-4 text-base ${locked ? "bg-[#E5E7EB] border-[#D1D5DB] text-[#4B5563]" : "bg-white border-[#D1D5DB] text-[#111827]"}`}
+          accessibilityLabel={label}
           value={String(form[key])}
           editable={!locked}
           secureTextEntry={options.secure}
@@ -230,36 +241,42 @@ export function RegistrationFlow() {
       Alert.alert("Check your credentials", issue.message);
       return;
     }
-    setStep(3);
+    setSelectedStep(3);
   };
 
   const currentDraftKey = user ? draftKey(user) : null;
   const draftStorageUnavailable = currentDraftKey !== null && draftStorageUnavailableKey === currentDraftKey;
   if (!user || (!draftStorageUnavailable && loadedDraftKey !== currentDraftKey)) {
     return (
-      <View className="flex-1 items-center justify-center bg-gray-50 p-6">
-        <Text className="text-gray-600">Loading registration…</Text>
+      <View className="flex-1 items-center justify-center gap-3 p-6 bg-[#F9FAFB]">
+        <ActivityIndicator color="#6EA4D7" />
+        <Text className="text-[#4B5563] text-[15px]">Loading registration…</Text>
       </View>
     );
   }
 
   return (
-      <ScrollView className="flex-1 bg-gray-50" contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, paddingTop: 64 }}>
-        <Text className="text-3xl font-bold text-primary">Register</Text>
-        <Text className="mb-5 mt-2 text-gray-600">
+      <ScrollView
+        className="flex-1 bg-[#F9FAFB]"
+        contentContainerClassName="flex-grow w-full max-w-[560px] self-center px-6 pt-8 pb-12"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <Text className="text-[#111827] text-[30px] font-bold">Complete your account</Text>
+        <Text className="text-[#4B5563] text-base leading-6 mt-2 mb-6">
           Complete the steps below to access EcoChain.
         </Text>
         <RegistrationProgress step={step} />
         {draftStorageUnavailable && (
-          <View className="mb-4 rounded-xl bg-amber-50 p-4">
-            <Text className="text-amber-900">
+          <View className="bg-[#FFFBEB] rounded-xl p-4 mt-5 mb-1">
+            <Text className="text-[#78350F] text-sm leading-5">
               Draft saving is unavailable. Keep this screen open until registration is complete.
             </Text>
           </View>
         )}
-        <View className="mb-4 rounded-xl bg-gray-100 p-4">
-          <Text className="font-semibold text-gray-700">Verified phone</Text>
-          <Text className="mt-1 text-gray-500">{user?.phoneNumber ?? "Unavailable"}</Text>
+        <View className="bg-[#F3F4F6] rounded-xl p-4 my-5">
+          <Text className="text-[#111827] text-[13px] font-semibold">Verified phone</Text>
+          <Text className="text-[#4B5563] text-[15px] mt-1">{user?.phoneNumber ?? "Unavailable"}</Text>
         </View>
         {step === 2 ? <>
           {renderField("name", "Full name", { profileField: "name" })}
@@ -267,8 +284,12 @@ export function RegistrationFlow() {
           {renderField("email", "Email", { keyboardType: "email-address", profileField: "email" })}
           {credentialMissing && renderField("password", "Password", { secure: true })}
           {credentialMissing && renderField("confirmPassword", "Confirm password", { secure: true })}
-          <TouchableOpacity className="rounded-xl bg-primary p-4" onPress={advance}>
-            <Text className="text-center font-bold text-white">Continue to Address</Text>
+          <TouchableOpacity
+            className="min-h-[52px] items-center justify-center rounded-xl bg-[#6EA4D7]"
+            accessibilityRole="button"
+            onPress={advance}
+          >
+            <Text className="text-white text-base font-bold">Continue to address</Text>
           </TouchableOpacity>
         </> : <>
           {renderField("barangay", "Barangay", { profileField: "barangay" })}
@@ -278,15 +299,41 @@ export function RegistrationFlow() {
           {renderField("lot", "Lot (optional)", { persistedValue: user?.lot })}
           {renderField("houseNo", "House number (optional)", { persistedValue: user?.houseNo })}
           {renderField("street", "Street (optional)", { persistedValue: user?.street })}
-          <TouchableOpacity className="mb-5" onPress={() => update("termsAccepted", !form.termsAccepted)}>
-            <Text className="text-gray-700">{form.termsAccepted ? "☑" : "☐"} I accept the current Terms and Privacy Policy</Text>
+          <TouchableOpacity
+            className="min-h-[48px] flex-row items-center gap-2.5 mb-5"
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: form.termsAccepted }}
+            onPress={() => update("termsAccepted", !form.termsAccepted)}
+          >
+            <Ionicons
+              name={form.termsAccepted ? "checkbox" : "square-outline"}
+              size={24}
+              color="#4C82B4"
+            />
+            <Text className="flex-1 text-[#111827] text-sm leading-5">
+              I accept the current Terms and Privacy Policy
+            </Text>
           </TouchableOpacity>
           <View className="flex-row gap-3">
-            <TouchableOpacity className="flex-1 rounded-xl border border-primary p-4" onPress={() => setStep(2)}>
-              <Text className="text-center font-bold text-primary">Back</Text>
+            <TouchableOpacity
+              className="flex-1 min-h-[52px] items-center justify-center rounded-xl border border-[#6EA4D7] bg-white"
+              accessibilityRole="button"
+              onPress={() => setSelectedStep(2)}
+            >
+              <Text className="text-[#4C82B4] text-base font-bold">Back</Text>
             </TouchableOpacity>
-            <TouchableOpacity className="flex-1 rounded-xl bg-primary p-4" disabled={busy} onPress={() => void submit()}>
-              <Text className="text-center font-bold text-white">{busy ? "Saving…" : "Finish registration"}</Text>
+            <TouchableOpacity
+              className={`flex-1 min-h-[52px] items-center justify-center rounded-xl bg-[#6EA4D7] ${busy ? "opacity-60" : ""}`}
+              accessibilityRole="button"
+              accessibilityState={{ busy, disabled: busy }}
+              disabled={busy}
+              onPress={() => void submit()}
+            >
+              {busy ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text className="text-white text-base font-bold">Finish registration</Text>
+              )}
             </TouchableOpacity>
           </View>
         </>}

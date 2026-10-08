@@ -34,13 +34,21 @@ export default function Reward() {
   const { width } = useWindowDimensions();
   const isSmallScreen = width < 360;
   const insets = useSafeAreaInsets();
-  const bottomPadding = Platform.OS === "ios" ? insets.bottom + 20 : 80;
-  const topPadding = Math.max(verticalScale(45), insets.top + verticalScale(12));
+  const bottomPadding =
+    Platform.OS === "ios"
+      ? insets.bottom + 20
+      : Math.max(88, verticalScale(50) + insets.bottom + verticalScale(16));
+  const topPadding = Math.max(
+    verticalScale(45),
+    insets.top + verticalScale(12),
+  );
   const { balance, refresh: refreshBalance } = usePointsBalance();
 
   const cartRef = useRef<CartRef>(null);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [history, setHistory] = useState<RedemptionResult[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState<string | null>(null);
   const [selectedTab, setSelectedTab] = useState<"available" | "history">(
     "available",
   );
@@ -54,9 +62,24 @@ export default function Reward() {
 
   const loadHistory = useCallback(() => {
     return fetchRedemptionHistory()
-      .then(setHistory)
-      .catch((err) => console.error("Failed to load redemption history:", err));
+      .then((data) => {
+        setHistory(data);
+        setHistoryError(null);
+      })
+      .catch((err) => {
+        console.error("Failed to load redemption history:", err);
+        setHistoryError("Couldn't load redemption history. Check your connection and try again.");
+      })
+      .finally(() => {
+        setHistoryLoading(false);
+      });
   }, []);
+
+  const handleRetryHistory = useCallback(() => {
+    setHistoryLoading(true);
+    setHistoryError(null);
+    loadHistory();
+  }, [loadHistory]);
 
   useEffect(() => {
     loadCart();
@@ -146,30 +169,107 @@ export default function Reward() {
   );
 
   const cartCount = cartItems.length;
-  const pendingCount = history.filter((item) => item.status === "pending_pickup").length;
+  const pendingCount = history.filter(
+    (item) => item.status === "pending_pickup",
+  ).length;
   const listHeader = (
     <>
-      <View className="flex-row items-center justify-between" style={styles.header}>
-        <Text className="font-bold text-[#111111]" style={styles.title}>Rewards</Text>
+      <View
+        className="flex-row items-center justify-between"
+        style={styles.header}
+      >
+        <Text className="font-bold text-[#111111]" style={styles.title}>
+          Rewards
+        </Text>
         <TouchableOpacity
           className="items-center justify-center bg-transparent"
-          style={[styles.cartButton, { width: 48, height: 48, borderRadius: 24 }]}
+          style={[
+            styles.cartButton,
+            { width: 48, height: 48, borderRadius: 24 },
+          ]}
           onPress={() => cartRef.current?.open()}
           accessibilityRole="button"
           accessibilityLabel="Open cart"
           activeOpacity={0.8}
         >
-          <Ionicons name="cart-outline" size={moderateScale(isSmallScreen ? 30 : 34)} color="#333" />
-          {cartCount > 0 && <View className="absolute items-center justify-center rounded-full bg-white" style={styles.cartBadge}><Text className="font-bold text-[#3E89C9]" style={styles.cartBadgeText}>{cartCount}</Text></View>}
+          <Ionicons
+            name="cart-outline"
+            size={moderateScale(isSmallScreen ? 30 : 34)}
+            color="#333"
+          />
+          {cartCount > 0 && (
+            <View
+              className="absolute items-center justify-center bg-white rounded-full"
+              style={styles.cartBadge}
+            >
+              <Text
+                className="font-bold"
+                style={styles.cartBadgeText}
+              >
+                {cartCount}
+              </Text>
+            </View>
+          )}
         </TouchableOpacity>
       </View>
       <PointsCard title="Available Balance" showButton={false} />
-      <View className="flex-row items-center border border-[#E3EAF0] bg-[#F4F7F9]" style={styles.tabs}>
-        <TouchableOpacity className="flex-1 items-center justify-center" style={styles.tab} onPress={() => setSelectedTab("available")} accessibilityRole="tab" accessibilityState={{ selected: selectedTab === "available" }}>
-          <Text className={selectedTab === "available" ? "text-[#3E89C9]" : "text-[#97A2AF]"} style={[styles.tabText, selectedTab === "available" && styles.activeTabText]}>Available</Text>
+      <View
+        className="flex-row items-center border border-[#E3EAF0] bg-[#F4F7F9] mt-4"
+        style={styles.tabs}
+      >
+        <TouchableOpacity
+          className="items-center justify-center flex-1"
+          style={[
+            styles.tab,
+            selectedTab === "available" && styles.activeTab,
+          ]}
+          onPress={() => setSelectedTab("available")}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: selectedTab === "available" }}
+        >
+          <Text
+            style={[
+              styles.tabText,
+              selectedTab === "available"
+                ? styles.activeTabText
+                : styles.inactiveTabText,
+            ]}
+          >
+            Available
+          </Text>
         </TouchableOpacity>
-        <TouchableOpacity className="flex-1 items-center justify-center" style={styles.tab} onPress={() => setSelectedTab("history")} accessibilityRole="tab" accessibilityState={{ selected: selectedTab === "history" }}>
-          <View className="flex-row items-center"><Text className={selectedTab === "history" ? "text-[#3E89C9]" : "text-[#97A2AF]"} style={[styles.tabText, selectedTab === "history" && styles.activeTabText]}>Wallet History</Text>{pendingCount > 0 && <View className="items-center justify-center bg-[#3E89C9]" style={styles.tabBadge}><Text className="text-white" style={styles.tabBadgeText}>{pendingCount > 99 ? "99+" : pendingCount}</Text></View>}</View>
+        <TouchableOpacity
+          className="items-center justify-center flex-1"
+          style={[
+            styles.tab,
+            selectedTab === "history" && styles.activeTab,
+          ]}
+          onPress={() => setSelectedTab("history")}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: selectedTab === "history" }}
+        >
+          <View className="flex-row items-center">
+            <Text
+              style={[
+                styles.tabText,
+                selectedTab === "history"
+                  ? styles.activeTabText
+                  : styles.inactiveTabText,
+              ]}
+            >
+              Wallet History
+            </Text>
+            {pendingCount > 0 && (
+              <View
+                className="items-center justify-center bg-[#205493]"
+                style={styles.tabBadge}
+              >
+                <Text className="text-white" style={styles.tabBadgeText}>
+                  {pendingCount > 99 ? "99+" : pendingCount}
+                </Text>
+              </View>
+            )}
+          </View>
         </TouchableOpacity>
       </View>
     </>
@@ -180,6 +280,7 @@ export default function Reward() {
       colors={["#4B84C4", "#6EA4D7", "#9CC6EA", "#C8E0EE", "#E7EEF3"]}
       locations={[0, 0.18, 0.35, 0.55, 1]}
       className="flex-1"
+      style={styles.container}
     >
       <View pointerEvents="none" className="absolute inset-0 z-0">
         <View style={styles.highlight} />
@@ -188,13 +289,16 @@ export default function Reward() {
         <View style={styles.circle3} />
       </View>
 
-      <View className="flex-1">
+      <View className="flex-1" style={styles.container}>
         {selectedTab === "available" ? (
           <RewardList
             ListHeaderComponent={listHeader}
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            listContentContainerStyle={{ paddingTop: topPadding, paddingBottom: bottomPadding }}
+            listContentContainerStyle={{
+              paddingTop: topPadding,
+              paddingBottom: bottomPadding,
+            }}
             onAddToCart={handleAddToCart}
             onAddHistoryItem={handleAddHistoryItem}
           />
@@ -203,8 +307,14 @@ export default function Reward() {
             ListHeaderComponent={listHeader}
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            listContentContainerStyle={{ paddingTop: topPadding, paddingBottom: bottomPadding }}
+            listContentContainerStyle={{
+              paddingTop: topPadding,
+              paddingBottom: bottomPadding,
+            }}
             history={history}
+            loading={historyLoading}
+            error={historyError}
+            onRetry={handleRetryHistory}
           />
         )}
       </View>
@@ -224,6 +334,9 @@ export default function Reward() {
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
   header: {
     marginHorizontal: scale(16),
     marginBottom: verticalScale(8),
@@ -246,14 +359,29 @@ const styles = StyleSheet.create({
   cartBadgeText: {
     fontSize: moderateScale(10),
     fontFamily: "Inter_700Bold",
+    color: "#205493",
   },
   tabs: {
     marginHorizontal: scale(16),
     borderRadius: moderateScale(12),
-    paddingHorizontal: scale(8),
+    padding: scale(4),
+    backgroundColor: "#F1F3F5",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
   tab: {
-    height: verticalScale(46),
+    height: verticalScale(42),
+    borderRadius: moderateScale(9),
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  activeTab: {
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#000",
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 2,
   },
   tabText: {
     fontSize: moderateScale(14),
@@ -261,6 +389,11 @@ const styles = StyleSheet.create({
   },
   activeTabText: {
     fontFamily: "Inter_700Bold",
+    color: "#1D1D1D",
+  },
+  inactiveTabText: {
+    fontFamily: "Inter_600SemiBold",
+    color: "#4A5568",
   },
   tabBadge: {
     marginLeft: scale(6),
@@ -268,10 +401,12 @@ const styles = StyleSheet.create({
     height: moderateScale(18),
     borderRadius: moderateScale(9),
     paddingHorizontal: scale(4),
+    backgroundColor: "#205493",
   },
   tabBadgeText: {
     fontSize: moderateScale(10),
     fontFamily: "Inter_700Bold",
+    color: "#FFFFFF",
   },
   highlight: {
     position: "absolute",

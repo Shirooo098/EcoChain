@@ -6,9 +6,12 @@ import {
   ActivityIndicator,
   Alert,
   ScrollView,
+  Platform,
+  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import QRCode from "react-native-qrcode-svg";
 import { scale } from "react-native-size-matters";
 import {
@@ -19,6 +22,7 @@ import {
   resetReusableDepositPass,
 } from "../../lib/deposit-pass";
 import { styles } from "./deposit-pass.styles";
+import { GRADIENT_COLORS, GRADIENT_LOCATIONS } from "./scan.styles";
 
 interface DepositPassViewProps {
   userId: string;
@@ -29,6 +33,7 @@ export default function DepositPassView({
   userId,
   onBack,
 }: DepositPassViewProps) {
+  const { width } = useWindowDimensions();
   const [pass, setPass] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -178,111 +183,122 @@ export default function DepositPassView({
   };
 
   return (
-    <SafeAreaView style={styles.qrSafeArea} edges={["top", "bottom"]}>
-      <ScrollView
-        contentContainerStyle={styles.qrScrollContent}
-        bounces={false}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.qrTopBar}>
-          <TouchableOpacity
-            style={styles.qrBackButton}
-            accessibilityRole="button"
-            accessibilityLabel="Back to Scan Item"
-            onPress={onBack}
-          >
-            <Ionicons name="arrow-back" size={22} color="#2563EB" />
-            <Text style={styles.qrBackButtonText}>Back to Scan Item</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.qrHeader}>
-          <Text style={styles.qrTitle}>Your Deposit Pass</Text>
-          <Text style={styles.qrSubtitle}>
-            Show this QR code at an EcoChain kiosk.
-          </Text>
-        </View>
-
-        {loading && !pass ? (
-          <View style={styles.qrCenterContainer}>
-            <ActivityIndicator size="large" color="#2563EB" />
-            <Text style={styles.qrLoadingText}>Loading your deposit pass…</Text>
-          </View>
-        ) : error && !pass ? (
-          <View style={styles.qrCenterContainer}>
-            <Ionicons name="alert-circle-outline" size={48} color="#DC2626" />
-            <Text style={styles.qrErrorText}>{error}</Text>
+    <LinearGradient
+      colors={GRADIENT_COLORS}
+      locations={GRADIENT_LOCATIONS}
+      style={styles.qrGradientContainer}
+    >
+      <SafeAreaView style={styles.qrSafeArea} edges={["top", "bottom"]}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.qrScrollContent,
+            Platform.OS === "android" && styles.qrAndroidScrollContent,
+          ]}
+          bounces={false}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.qrTopBar}>
             <TouchableOpacity
-              style={styles.qrRetryButton}
+              style={styles.qrBackButton}
               accessibilityRole="button"
-              accessibilityLabel="Retry"
-              onPress={handleRetry}
+              accessibilityLabel="Back to Scan Item"
+              onPress={onBack}
             >
-              <Text style={styles.qrRetryButtonText}>Retry</Text>
+              <Ionicons name="arrow-back" size={22} color="#101010" />
+              <Text style={styles.qrBackButtonText}>Back to Scan Item</Text>
             </TouchableOpacity>
           </View>
-        ) : pass ? (
-          <View style={styles.qrBody}>
-            <View style={styles.qrCard}>
-              <QRCode
-                value={JSON.stringify({ depositPass: pass })}
-                size={scale(220)}
-                color="#000000"
-                backgroundColor="#FFFFFF"
-              />
-            </View>
 
-            <View
-              style={[
-                styles.statusBadge,
-                resetError ? styles.statusWarningBadge : null,
-              ]}
-            >
-              <Ionicons
-                name={resetError ? "alert-circle" : "checkmark-circle"}
-                size={16}
-                color={resetError ? "#B45309" : "#047857"}
-              />
-              <Text
+          <View style={styles.qrHeader}>
+            <Text style={styles.qrTitle}>Your Deposit Pass</Text>
+            <Text style={styles.qrSubtitle}>
+              Show this QR code at an EcoChain kiosk.
+            </Text>
+          </View>
+
+          {loading && !pass ? (
+            <View style={styles.qrCenterContainer}>
+              <ActivityIndicator size="large" color="#101010" />
+              <Text style={styles.qrLoadingText}>Loading your deposit pass…</Text>
+            </View>
+          ) : error && !pass ? (
+            <View style={styles.qrCenterContainer}>
+              <View style={styles.qrErrorCard}>
+                <Ionicons name="alert-circle-outline" size={48} color="#C0392B" />
+                <Text style={styles.qrErrorText}>{error}</Text>
+              </View>
+              <TouchableOpacity
+                style={styles.qrRetryButton}
+                accessibilityRole="button"
+                accessibilityLabel="Retry"
+                onPress={handleRetry}
+              >
+                <Text style={styles.qrRetryButtonText}>Retry</Text>
+              </TouchableOpacity>
+            </View>
+          ) : pass ? (
+            <View style={styles.qrBody}>
+              <View style={styles.qrCard}>
+                <QRCode
+                  value={JSON.stringify({ depositPass: pass })}
+                  size={Math.min(220, width - scale(76) - 2)}
+                  color="#000000"
+                  backgroundColor="#FFFFFF"
+                />
+              </View>
+
+              <View
                 style={[
-                  styles.statusText,
-                  resetError ? styles.statusWarningText : null,
+                  styles.statusBadge,
+                  resetError ? styles.statusWarningBadge : null,
                 ]}
               >
-                {resetError ? "Check before use" : "Ready to reuse · No expiry"}
+                <Ionicons
+                  name={resetError ? "alert-circle" : "checkmark-circle"}
+                  size={16}
+                  color={resetError ? "#B45309" : "#18834D"}
+                />
+                <Text
+                  style={[
+                    styles.statusText,
+                    resetError ? styles.statusWarningText : null,
+                  ]}
+                >
+                  {resetError ? "Check before use" : "Ready to reuse · No expiry"}
+                </Text>
+              </View>
+
+              <Text style={styles.guidanceText}>
+                Take a screenshot to keep this pass available when your phone is
+                offline.
               </Text>
+
+              {cacheWarning ? (
+                <Text style={styles.warningText}>{cacheWarning}</Text>
+              ) : null}
+
+              {resetError ? (
+                <Text style={styles.resetErrorText}>{resetError}</Text>
+              ) : null}
+
+              <TouchableOpacity
+                style={styles.resetButton}
+                accessibilityRole="button"
+                accessibilityLabel="Reset Deposit Pass"
+                accessibilityState={{ busy: isResetting, disabled: isResetting }}
+                disabled={isResetting}
+                onPress={handleResetPress}
+              >
+                {isResetting ? (
+                  <ActivityIndicator size="small" color="#1D1D1D" />
+                ) : (
+                  <Text style={styles.resetButtonText}>Reset Deposit Pass</Text>
+                )}
+              </TouchableOpacity>
             </View>
-
-            <Text style={styles.guidanceText}>
-              Take a screenshot to keep this pass available when your phone is
-              offline.
-            </Text>
-
-            {cacheWarning ? (
-              <Text style={styles.warningText}>{cacheWarning}</Text>
-            ) : null}
-
-            {resetError ? (
-              <Text style={styles.resetErrorText}>{resetError}</Text>
-            ) : null}
-
-            <TouchableOpacity
-              style={styles.resetButton}
-              accessibilityRole="button"
-              accessibilityLabel="Reset Deposit Pass"
-              accessibilityState={{ busy: isResetting, disabled: isResetting }}
-              disabled={isResetting}
-              onPress={handleResetPress}
-            >
-              {isResetting ? (
-                <ActivityIndicator size="small" color="#64748B" />
-              ) : (
-                <Text style={styles.resetButtonText}>Reset Deposit Pass</Text>
-              )}
-            </TouchableOpacity>
-          </View>
-        ) : null}
-      </ScrollView>
-    </SafeAreaView>
+          ) : null}
+        </ScrollView>
+      </SafeAreaView>
+    </LinearGradient>
   );
 }

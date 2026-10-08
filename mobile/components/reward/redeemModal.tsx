@@ -28,7 +28,7 @@ import {
 } from "@gorhom/bottom-sheet";
 import QRCode from "react-native-qrcode-svg";
 
-import { rewardStyles, SUCCESS, MUTED, INK, ACCENT } from "./rewardStyles";
+import { rewardStyles, SUCCESS, INK, ACCENT } from "./rewardStyles";
 import {
   RedeemReward,
   RedemptionStatus,
@@ -320,7 +320,7 @@ function ConfirmStage({
 
             <Text style={rewardStyles.rewardDesc} maxFontSizeMultiplier={1.6}>
               {reward.description ??
-                "Voucher will be available immediately after confirmation."}
+                "Your claim code will be available after confirmation."}
             </Text>
           </View>
         </View>
@@ -449,10 +449,10 @@ function ConfirmStage({
             onPress={onBuyNow}
             disabled={!canProceed}
             accessibilityRole="button"
-            accessibilityLabel={`Buy ${cleanTitle} now`}
+            accessibilityLabel={`Redeem ${cleanTitle} now`}
             accessibilityState={{ disabled: !canProceed }}
           >
-            <Text style={rewardStyles.confirmBtnText}>Buy Now</Text>
+            <Text style={rewardStyles.confirmBtnText}>Redeem Now</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -664,7 +664,7 @@ const styles = StyleSheet.create({
   processingSubtitle: {
     fontSize: moderateScale(13.5),
     fontFamily: "Inter_400Regular",
-    color: MUTED,
+    color: "#4A5568",
     textAlign: "center",
     lineHeight: moderateScale(19),
   },
@@ -693,7 +693,7 @@ const styles = StyleSheet.create({
     height: moderateScale(48),
     borderRadius: moderateScale(12),
     borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.8)",
+    borderColor: INK,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: verticalScale(14),
@@ -701,14 +701,14 @@ const styles = StyleSheet.create({
 
   successIcon: {
     fontSize: moderateScale(22),
-    color: "#FFF",
+    color: INK,
     fontFamily: "Inter_700Bold",
   },
 
   successEyebrow: {
     fontSize: moderateScale(12),
     fontFamily: "Inter_700Bold",
-    color: "rgba(255,255,255,0.85)",
+    color: INK,
     letterSpacing: 0.5,
     marginBottom: verticalScale(6),
   },
@@ -716,7 +716,7 @@ const styles = StyleSheet.create({
   successHeading: {
     fontSize: moderateScale(20),
     fontFamily: "Inter_700Bold",
-    color: "#FFF",
+    color: INK,
     textAlign: "center",
   },
 
@@ -742,7 +742,7 @@ const styles = StyleSheet.create({
   successRewardSubtitle: {
     fontSize: moderateScale(12.5),
     fontFamily: "Inter_400Regular",
-    color: MUTED,
+    color: "#4A5568",
   },
 
   statusPill: {
@@ -756,7 +756,7 @@ const styles = StyleSheet.create({
   statusPillText: {
     fontSize: moderateScale(11),
     fontFamily: "Inter_700Bold",
-    color: "#B8860B",
+    color: "#8A5A00",
   },
 
   qrCard: {
@@ -781,7 +781,7 @@ const styles = StyleSheet.create({
   claimCodeLabel: {
     fontSize: moderateScale(11),
     fontFamily: "Inter_700Bold",
-    color: MUTED,
+    color: "#4A5568",
     letterSpacing: 1,
     marginBottom: verticalScale(4),
   },
@@ -797,7 +797,7 @@ const styles = StyleSheet.create({
   qrHint: {
     fontSize: moderateScale(12.5),
     fontFamily: "Inter_400Regular",
-    color: "#5A6A62",
+    color: "#374151",
     textAlign: "center",
     lineHeight: moderateScale(18),
   },
@@ -823,7 +823,7 @@ const styles = StyleSheet.create({
   doneText: {
     fontSize: moderateScale(16),
     fontFamily: "Inter_700Bold",
-    color: "#FFF",
+    color: INK,
   },
 
   confirmHeader: {

@@ -8,7 +8,6 @@ import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 export const ACCENT = "#6EA4D7";
 export const SUCCESS = "#18834d";
 export const DANGER = "#C0392B";
-export const MUTED = "#8E9892";
 export const INK = "#1D1D1D";
 
 export const rewardStyles = StyleSheet.create({
@@ -55,7 +54,7 @@ export const rewardStyles = StyleSheet.create({
   eyebrow: {
     fontSize: moderateScale(12),
     fontFamily: "Inter_700Bold",
-    color: ACCENT,
+    color: "#1B5D96",
     letterSpacing: 0.5,
     marginBottom: verticalScale(4),
   },
@@ -107,7 +106,7 @@ export const rewardStyles = StyleSheet.create({
   rewardDesc: {
     fontSize: moderateScale(12.5),
     fontFamily: "Inter_400Regular",
-    color: "#7A807C",
+    color: "#4A5568",
     lineHeight: moderateScale(17),
   },
 
@@ -147,7 +146,7 @@ export const rewardStyles = StyleSheet.create({
     width: scale(110),
     fontSize: moderateScale(13.5),
     fontFamily: "Inter_400Regular",
-    color: MUTED,
+    color: "#4A5568",
   },
 
   summaryValue: {
@@ -163,7 +162,7 @@ export const rewardStyles = StyleSheet.create({
     flex: 1,
     fontSize: moderateScale(13.5),
     fontFamily: "Inter_700Bold",
-    color: "#2F7A4C",
+    color: "#18834D",
     marginRight: scale(8),
   },
 
@@ -171,7 +170,7 @@ export const rewardStyles = StyleSheet.create({
     flexShrink: 0,
     fontSize: moderateScale(14.5),
     fontFamily: "Inter_700Bold",
-    color: "#2F7A4C",
+    color: "#18834D",
     textAlign: "right",
   },
 
@@ -182,7 +181,7 @@ export const rewardStyles = StyleSheet.create({
   },
 
   textDanger: {
-    color: SUCCESS,
+    color: DANGER,
   },
 
   // Info banner -----------------------------------------------------------
@@ -210,7 +209,7 @@ export const rewardStyles = StyleSheet.create({
     flex: 1,
     fontSize: moderateScale(12.5),
     fontFamily: "Inter_400Regular",
-    color: "#3E6E4F",
+    color: "#1B4D2E",
     lineHeight: moderateScale(18),
   },
 
@@ -232,7 +231,7 @@ export const rewardStyles = StyleSheet.create({
   },
 
   confirmBtnText: {
-    color: "#FFF",
+    color: INK,
     fontFamily: "Inter_700Bold",
     fontSize: moderateScale(16),
   },
@@ -243,7 +242,7 @@ export const rewardStyles = StyleSheet.create({
   },
 
   cancelText: {
-    color: MUTED,
+    color: "#4A5568",
     fontFamily: "Inter_600SemiBold",
     fontSize: moderateScale(14.5),
   },
@@ -253,7 +252,7 @@ export const rewardStyles = StyleSheet.create({
   secondaryBtn: {
     backgroundColor: "#FFF",
     borderWidth: 1.5,
-    borderColor: ACCENT,
+    borderColor: "#1B5D96",
     height: verticalScale(52),
     borderRadius: moderateScale(14),
     justifyContent: "center",
@@ -268,7 +267,7 @@ export const rewardStyles = StyleSheet.create({
   },
 
   secondaryBtnText: {
-    color: ACCENT,
+    color: "#1B5D96",
     fontFamily: "Inter_700Bold",
     fontSize: moderateScale(16),
   },
@@ -301,7 +300,7 @@ export const rewardStyles = StyleSheet.create({
   processingSubtitle: {
     fontSize: moderateScale(13.5),
     fontFamily: "Inter_400Regular",
-    color: MUTED,
+    color: "#4A5568",
     textAlign: "center",
     lineHeight: moderateScale(19),
   },
@@ -331,7 +330,7 @@ export const rewardStyles = StyleSheet.create({
     height: moderateScale(48),
     borderRadius: moderateScale(24),
     borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.8)",
+    borderColor: INK,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: verticalScale(14),
@@ -339,14 +338,14 @@ export const rewardStyles = StyleSheet.create({
 
   successIcon: {
     fontSize: moderateScale(22),
-    color: "#FFF",
+    color: INK,
     fontFamily: "Inter_700Bold",
   },
 
   successEyebrow: {
     fontSize: moderateScale(12),
     fontFamily: "Inter_700Bold",
-    color: "rgba(255,255,255,0.85)",
+    color: INK,
     letterSpacing: 0.5,
     marginBottom: verticalScale(6),
   },
@@ -354,7 +353,7 @@ export const rewardStyles = StyleSheet.create({
   successHeading: {
     fontSize: moderateScale(20),
     fontFamily: "Inter_700Bold",
-    color: "#FFF",
+    color: INK,
     textAlign: "center",
   },
 
