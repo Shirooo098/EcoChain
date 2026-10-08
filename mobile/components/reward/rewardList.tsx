@@ -50,7 +50,8 @@ export default function RewardList({
       setRewards(result.data);
       setStale(result.stale);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load rewards.");
+      console.error("Failed to load rewards:", err);
+      setError("Couldn't load rewards. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -80,19 +81,24 @@ export default function RewardList({
 
   const emptyComponent = loading ? (
     <View className="items-center justify-center" style={styles.stateWrap}>
-      <ActivityIndicator size="large" color="#6EA4D7" />
-      <Text className="text-center text-[#8E9892]" style={styles.stateText}>Loading rewards...</Text>
+      <ActivityIndicator size="large" color="#205493" />
+      <Text style={styles.stateText}>Loading rewards...</Text>
     </View>
   ) : error ? (
     <View className="items-center justify-center" style={styles.stateWrap}>
-      <Text className="text-center text-[#8E9892]" style={styles.stateText}>{error}</Text>
-      <TouchableOpacity className="bg-[#6EA4D7]" style={styles.retryBtn} onPress={loadRewards}>
-        <Text className="text-white" style={styles.retryText}>Retry</Text>
+      <Text style={styles.stateText}>{error}</Text>
+      <TouchableOpacity
+        style={styles.retryBtn}
+        onPress={loadRewards}
+        accessibilityRole="button"
+        accessibilityLabel="Retry loading rewards"
+      >
+        <Text style={styles.retryText}>Retry</Text>
       </TouchableOpacity>
     </View>
   ) : (
     <View className="items-center justify-center" style={styles.stateWrap}>
-      <Text className="text-center text-[#8E9892]" style={styles.stateText}>No rewards available right now.</Text>
+      <Text style={styles.stateText}>No rewards available right now.</Text>
     </View>
   );
 
@@ -112,9 +118,9 @@ export default function RewardList({
         <View className="items-center justify-center self-center overflow-hidden bg-[#F5F5F3]" style={styles.iconBox}>
           {item.image ? <Image source={{ uri: item.image }} className="h-full w-full" /> : <Text style={styles.icon}>{item.icon}</Text>}
         </View>
-        <Text className="text-[#202124]" style={styles.title} numberOfLines={2}>{item.title}</Text>
+        <Text style={styles.title} numberOfLines={2}>{item.title}</Text>
         <View className="flex-row items-center justify-between">
-          {outOfStock ? <Text className="text-[#C0392B]" style={styles.outOfStockText}>Out of stock</Text> : <><Text className="text-[#4B9462]" style={styles.points}>{item.points} pts</Text><Text style={styles.arrow}>›</Text></>}
+          {outOfStock ? <Text style={styles.outOfStockText}>Out of stock</Text> : <><Text style={styles.points}>{item.points} pts</Text><Text style={styles.arrow}>›</Text></>}
         </View>
       </TouchableOpacity>
     );
@@ -123,11 +129,19 @@ export default function RewardList({
   const listHeader = (
     <>
       <View style={styles.externalHeader}>{ListHeaderComponent}</View>
-      <View className="flex-row items-center" style={styles.header}>
-        <Text className="text-[#8E9892]" style={styles.headerTitle}>REDEEM REWARDS</Text>
-        <Text className="text-right text-[#45A16C]" style={styles.headerSubtitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Available Items (CEMO)</Text>
-        {stale && <Text className="text-right text-[#45A16C]" style={styles.headerSubtitle}>Offline data</Text>}
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>REDEEM REWARDS</Text>
+        <Text style={styles.headerSubtitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Available Items (CEMO)</Text>
       </View>
+      {stale && <Text style={styles.staleText}>Offline data</Text>}
+      {error && rewards.length > 0 && (
+        <View style={styles.refreshError}>
+          <Text style={styles.refreshErrorText}>{error}</Text>
+          <TouchableOpacity onPress={loadRewards} hitSlop={12} accessibilityRole="button" accessibilityLabel="Retry loading rewards">
+            <Text style={styles.refreshRetryText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </>
   );
   const handleRefresh = useCallback(async () => {
@@ -173,28 +187,63 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: moderateScale(15),
     fontFamily: "Inter_700Bold",
-    color: "#8E9892",
+    color: "#1D1D1D",
   },
 
   headerSubtitle: {
     flexShrink: 1,
     fontSize: moderateScale(13),
-    color: "#45A16C",
+    color: "#1D1D1D",
     fontFamily: "Inter_600SemiBold",
     textAlign: "right",
     marginLeft: scale(10),
+  },
+
+  staleText: {
+    color: "#8A5A00",
+    backgroundColor: "#FFFFFF",
+    alignSelf: "flex-end",
+    paddingHorizontal: scale(10),
+    paddingVertical: verticalScale(6),
+    borderRadius: moderateScale(10),
+    fontSize: moderateScale(12),
+    fontFamily: "Inter_600SemiBold",
+    marginBottom: verticalScale(8),
+  },
+  refreshError: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: moderateScale(12),
+    padding: moderateScale(12),
+    marginBottom: verticalScale(12),
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(12),
+  },
+  refreshErrorText: {
+    color: "#C0392B",
+    flex: 1,
+    fontSize: moderateScale(13),
+    fontFamily: "Inter_500Medium",
+  },
+  refreshRetryText: {
+    color: "#1B5D96",
+    fontSize: moderateScale(14),
+    fontFamily: "Inter_700Bold",
   },
 
   stateWrap: {
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: verticalScale(40),
+    paddingHorizontal: scale(16),
+    backgroundColor: "#FFFFFF",
+    borderRadius: moderateScale(12),
   },
 
   stateText: {
     fontSize: moderateScale(13.5),
     fontFamily: "Inter_600SemiBold",
-    color: "#8E9892",
+    color: "#4A5568",
     textAlign: "center",
     marginTop: verticalScale(10),
   },
@@ -205,22 +254,26 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(10),
     backgroundColor: "#6EA4D7",
     borderRadius: moderateScale(12),
+    minHeight: 44,
+    justifyContent: "center",
+    alignItems: "center",
   },
 
   retryText: {
-    color: "#FFF",
+    color: "#1D1D1D",
     fontFamily: "Inter_700Bold",
     fontSize: moderateScale(13.5),
   },
 
   card: {
     width: "48%",
-    height: verticalScale(170),
+    minHeight: verticalScale(190),
     backgroundColor: "#FFFFFF",
     borderRadius: moderateScale(12),
-    paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(18),
+    paddingHorizontal: scale(14),
+    paddingVertical: verticalScale(14),
     marginBottom: verticalScale(16),
+    justifyContent: "space-between",
     borderWidth: 1,
     borderColor: "#EEF1F4",
     shadowColor: "#000",
@@ -258,16 +311,17 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    marginTop: verticalScale(10),
-    fontSize: moderateScale(15),
-    lineHeight: moderateScale(20),
+    marginTop: verticalScale(8),
+    fontSize: moderateScale(14),
+    lineHeight: moderateScale(18),
     fontFamily: "Inter_700Bold",
-    color: "#202124",
-    marginBottom: verticalScale(8),
+    color: "#1D1D1D",
+    marginBottom: verticalScale(6),
+    minHeight: moderateScale(36),
   },
 
   points: {
-    color: "#4B9462",
+    color: "#18834D",
     fontFamily: "Inter_700Bold",
     fontSize: moderateScale(15),
   },
@@ -280,7 +334,7 @@ const styles = StyleSheet.create({
 
   arrow: {
     fontSize: 24,
-    color: "#C6CBD2",
+    color: "#5A6876",
     fontFamily: "Inter_700Bold",
   },
 });

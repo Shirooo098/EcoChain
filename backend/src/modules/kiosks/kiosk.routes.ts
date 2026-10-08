@@ -18,6 +18,10 @@ import {
   rejectQuarantinedReservation,
   quarantineReservation,
 } from "./kiosk-submission.controller";
+import {
+  getOrCreateUserReusableDepositPass,
+  resetUserReusableDepositPass,
+} from "./reusable-deposit-pass.controller";
 
 export const kioskRouter = Router();
 kioskRouter.post("/reservations/qr", requireKiosk, createQrReservation);
@@ -59,4 +63,14 @@ userDepositPassRouter.post(
   "/deposit-pass",
   ...requireCompletedMobileUser,
   createUserDepositPass,
+);
+userDepositPassRouter.post(
+  "/deposit-pass/reusable",
+  ...requireCompletedMobileUser,
+  getOrCreateUserReusableDepositPass,
+);
+userDepositPassRouter.post(
+  "/deposit-pass/reusable/reset",
+  ...requireCompletedMobileUser,
+  resetUserReusableDepositPass,
 );

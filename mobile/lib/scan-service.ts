@@ -99,70 +99,50 @@ export type Photo = {
 
 export type Status = "idle" | "capturing" | "classifying" | "result";
 
-// Maps material labels returned by your backend to a color + friendly copy.
+// Maps material labels returned by your backend to friendly copy.
 // These keys must match whatever labels your model actually returns.
 export const MATERIAL_META: Record<
   MaterialLabel,
-  { label: string; color: string; points: number; tip: string }
+  { label: string; tip: string }
 > = {
   pet_bottle: {
     label: "PET Bottle",
-    color: "#74B2DA",
-    points: 10,
     tip: "Rinse out any residual liquids and compress before placing in plastics bin.",
   },
   hdpe_bottle: {
     label: "HDPE Bottle",
-    color: "#4FA6D9",
-    points: 10,
     tip: "Rinse container and replace cap securely before recycling.",
   },
   hdpe: {
     label: "HDPE Container",
-    color: "#4FA6D9",
-    points: 10,
     tip: "Rinse container and replace cap securely before recycling.",
   },
   tin_can: {
     label: "Tin Can",
-    color: "#B8FF3D",
-    points: 15,
     tip: "Rinse thoroughly to remove food remains before sorting with scrap metals.",
   },
   aluminum_can: {
     label: "Aluminum Can",
-    color: "#B8FF3D",
-    points: 15,
     tip: "Empty contents completely. Crushed cans are fully recyclable!",
   },
   plastic_can: {
     label: "Plastic Can",
-    color: "#9BDB4D",
-    points: 10,
     tip: "Rinse container thoroughly before sorting with recyclable plastics.",
   },
   paper_cup: {
     label: "Paper Cup",
-    color: "#E0C56B",
-    points: 5,
     tip: "Remove plastic lid if applicable and ensure cup is completely empty and dry.",
   },
   plastic_cup: {
     label: "Plastic Cup",
-    color: "#8FD1C9",
-    points: 8,
     tip: "Rinse clear plastic cups and sort into dedicated plastics receptacle.",
   },
   cardboard: {
     label: "Cardboard",
-    color: "#D9A857",
-    points: 5,
     tip: "Flatten boxes completely and remove packaging tape.",
   },
   unknown: {
     label: "Not recognized",
-    color: "#FF6B6B",
-    points: 0,
     tip: "We did not identify recyclable materials. Please reposition the item cleanly in good light.",
   },
 };

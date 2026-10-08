@@ -8,6 +8,7 @@ import {
 } from "@/lib/token-store";
 import type { User, Session, AuthState, MobileAccess } from "@/types/auth";
 import { clearUserOffline } from "@/lib/offline-cache";
+import { clearCachedDepositPass } from "@/lib/deposit-pass";
 import { apiRequest } from "@/lib/client";
 
 interface AuthContextType extends AuthState {
@@ -94,6 +95,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     } finally {
       await removeStoredToken();
       await clearUserOffline();
+      await clearCachedDepositPass();
       queryClient.setQueryData(["session"], null);
       await refetch();
     }

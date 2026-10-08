@@ -37,7 +37,6 @@ import {
   ACCENT,
   SUCCESS,
   DANGER,
-  MUTED,
   INK,
 } from "./rewardStyles";
 import type { RedemptionResult, CartItem } from "../../types/rewards";
@@ -339,7 +338,7 @@ const Cart = forwardRef<CartRef, CartProps>(
                   disabled={!canAfford}
                   accessibilityRole="button"
                   accessibilityState={{ disabled: !canAfford }}
-                  accessibilityLabel={`Confirm order for ${selectedPoints} points`}
+                  accessibilityLabel={`Confirm redemption for ${selectedPoints} points`}
                 >
                   <Text
                     style={rewardStyles.confirmBtnText}
@@ -605,7 +604,7 @@ function ConfirmOrderStage({
           </Text>
 
           <Text style={rewardStyles.heading} maxFontSizeMultiplier={1.4}>
-            Review your order
+            Review your redemption
           </Text>
         </View>
 
@@ -635,7 +634,7 @@ function ConfirmOrderStage({
         <View style={rewardStyles.summaryBox}>
           <View style={rewardStyles.summaryRow}>
             <Text style={rewardStyles.summaryLabel} maxFontSizeMultiplier={1.5}>
-              Order total
+              Redemption total
             </Text>
             <Text style={rewardStyles.summaryValue} maxFontSizeMultiplier={1.5}>
               -{selectedPoints.toLocaleString()} pts
@@ -698,8 +697,8 @@ function ConfirmOrderStage({
             maxFontSizeMultiplier={1.6}
           >
             {canAfford
-              ? "You'll get one QR code for this whole order to show at the redemption counter. It'll also be saved to Wallet History."
-              : "You don't have enough points for this order anymore. Go back and adjust your selection."}
+              ? "You'll get one QR code for these rewards to show at the redemption counter. It'll also be saved to Wallet History."
+              : "You don't have enough points for these rewards anymore. Go back and adjust your selection."}
           </Text>
         </View>
       </BottomSheetScrollView>
@@ -716,7 +715,7 @@ function LoadingConfirmStage() {
         </View>
 
         <Text style={rewardStyles.processingTitle} maxFontSizeMultiplier={1.4}>
-          Preparing your order
+          Preparing your claim code
         </Text>
 
         <Text
@@ -824,7 +823,7 @@ function SuccessStage({
           <Text style={styles.claimCode}>{result?.claimCode ?? "------"}</Text>
           <Text style={styles.qrHint}>
             Show this one QR code—or provide the claim code—to the redemption
-            counter to claim every item in this order.
+            counter to claim every reward in this redemption.
           </Text>
         </View>
 
@@ -840,7 +839,7 @@ function SuccessStage({
         <View style={rewardStyles.infoBanner}>
           <Text style={rewardStyles.infoIcon}>ℹ️</Text>
           <Text style={rewardStyles.infoText}>
-            This order is saved as one entry in Wallet History — tap it there
+            This redemption is saved as one entry in Wallet History — tap it there
             anytime to see the full breakdown and this QR code again.
           </Text>
         </View>
@@ -938,7 +937,7 @@ function CartItemCard({
       <TouchableOpacity
         onPress={onToggle}
         style={styles.checkboxTouch}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: selected }}
         accessibilityLabel={`${selected ? "Deselect" : "Select"} ${cleanTitle}`}
@@ -981,6 +980,7 @@ function CartItemCard({
             <TouchableOpacity
               style={styles.qtyBtn}
               onPress={onDecrement}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               accessibilityRole="button"
               accessibilityLabel={`Decrease quantity of ${cleanTitle}`}
             >
@@ -994,6 +994,7 @@ function CartItemCard({
             <TouchableOpacity
               style={[styles.qtyBtn, atMax && styles.qtyBtnDisabled]}
               onPress={onIncrement}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               disabled={atMax}
               accessibilityRole="button"
               accessibilityLabel={`Increase quantity of ${cleanTitle}`}
@@ -1006,6 +1007,7 @@ function CartItemCard({
           <TouchableOpacity
             style={styles.deleteBtn}
             onPress={onRemove}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityRole="button"
             accessibilityLabel={`Remove ${cleanTitle} from cart`}
           >
@@ -1054,7 +1056,7 @@ const styles = StyleSheet.create({
   selectedCountText: {
     fontSize: moderateScale(12),
     fontFamily: "Inter_600SemiBold",
-    color: MUTED,
+    color: "#4A5568",
   },
 
   cartCard: {
@@ -1109,7 +1111,7 @@ const styles = StyleSheet.create({
   emptySubtitle: {
     fontSize: moderateScale(13.5),
     fontFamily: "Inter_400Regular",
-    color: MUTED,
+    color: "#4A5568",
     textAlign: "center",
     lineHeight: moderateScale(19),
   },
@@ -1190,7 +1192,7 @@ const styles = StyleSheet.create({
   claimCodeLabel: {
     fontSize: moderateScale(11),
     fontFamily: "Inter_700Bold",
-    color: MUTED,
+    color: "#4A5568",
     letterSpacing: 1,
     marginBottom: verticalScale(4),
   },
@@ -1206,7 +1208,7 @@ const styles = StyleSheet.create({
   qrHint: {
     fontSize: moderateScale(12.5),
     fontFamily: "Inter_400Regular",
-    color: "#5A6A62",
+    color: "#374151",
     textAlign: "center",
     lineHeight: moderateScale(18),
   },
@@ -1234,7 +1236,7 @@ const styles = StyleSheet.create({
   plainLabel: {
     fontSize: moderateScale(13.5),
     fontFamily: "Inter_400Regular",
-    color: MUTED,
+    color: "#4A5568",
   },
 
   plainValue: {
@@ -1252,7 +1254,7 @@ const styles = StyleSheet.create({
   hintText: {
     fontSize: moderateScale(12.5),
     fontFamily: "Inter_400Regular",
-    color: MUTED,
+    color: "#4A5568",
     marginBottom: verticalScale(8),
   },
 

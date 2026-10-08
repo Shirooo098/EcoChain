@@ -1,76 +1,154 @@
 import React, { useRef, useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, Alert, KeyboardAvoidingView, Platform, ScrollView } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
+
+import RegistrationProgress from "@/components/registration-progress";
+import { useAuth } from "@/hooks/use-auth";
 import { authClient } from "@/lib/auth-client";
+import { setStoredToken } from "@/lib/token-store";
 import {
   normalizePhoneNumber,
-  registrationStartSchema,
   otpSchema,
+  registrationStartSchema,
 } from "@/utils/validation";
-import { setStoredToken } from "@/lib/token-store";
-import { useAuth } from "@/hooks/use-auth";
-import RegistrationProgress from "@/components/registration-progress";
+
+const EMPTY_CODE = () => Array<string>(6).fill("");
+
+const authErrorMessage = (error: unknown): string | null => {
+  if (typeof error === "string") return error;
+  if (!error || typeof error !== "object") return null;
+  const value = error as { error?: unknown; message?: unknown };
+  if (typeof value.error === "string" && value.error) return value.error;
+  return typeof value.message === "string" && value.message
+    ? value.message
+    : null;
+};
 
 export default function SignUp() {
   const router = useRouter();
-  const { continueRegistration, phoneNumber: expectedPhone } = useLocalSearchParams<{ continueRegistration?: string; phoneNumber?: string }>();
+  const { continueRegistration, phoneNumber: expectedPhone } =
+    useLocalSearchParams<{
+      continueRegistration?: string;
+      phoneNumber?: string;
+    }>();
   const { refetchSession } = useAuth();
+  const isContinuation = continueRegistration === "1";
   const [phone, setPhone] = useState(expectedPhone ?? "");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [verifiedPhone, setVerifiedPhone] = useState("");
-  const [digits, setDigits] = useState<string[]>(Array(6).fill(""));
+  const [digits, setDigits] = useState<string[]>(EMPTY_CODE);
   const [focusedIndex, setFocusedIndex] = useState(-1);
   const inputs = useRef<(TextInput | null)[]>([]);
+
+  const startFreshRegistration = () => {
+    if (busy) return;
+    setPhone("");
+    setSent(false);
+    setVerifiedPhone("");
+    setDigits(EMPTY_CODE());
+    router.replace("/(auth)/sign-up?continueRegistration=0" as never);
+  };
+
   const submit = async () => {
     const phoneNumber = normalizePhoneNumber(phone);
-    const input = registrationStartSchema.safeParse({ phoneNumber });
-    if (!input.success) {
-      return Alert.alert(
-        "Invalid phone",
-        "Enter a valid Philippine mobile number.",
+    if (!registrationStartSchema.safeParse({ phoneNumber }).success) {
+      Alert.alert("Invalid phone", "Enter a valid Philippine mobile number.");
+      return;
+    }
+    if (
+      isContinuation &&
+      expectedPhone &&
+      phoneNumber !== normalizePhoneNumber(expectedPhone)
+    ) {
+      Alert.alert(
+        "Use the same phone",
+        "Resume registration with the phone number you verified before.",
       );
+      return;
     }
-    if (continueRegistration === "1" && expectedPhone && phoneNumber !== normalizePhoneNumber(expectedPhone)) {
-      return Alert.alert("Use the same phone", "Continue registration with the phone number you verified before.");
-    }
+
     setBusy(true);
     try {
       const result = await authClient.phoneNumber.sendOtp({
         phoneNumber,
-        fetchOptions: { headers: {
-          "X-EcoChain-Flow": "registration",
-          ...(continueRegistration === "1" ? { "X-EcoChain-Continue-Registration": "1" } : {}),
-        } },
+        fetchOptions: {
+          headers: {
+            "X-EcoChain-Flow": "registration",
+            ...(isContinuation
+              ? { "X-EcoChain-Continue-Registration": "1" }
+              : {}),
+          },
+        },
       });
-      if (result?.error) throw new Error(result.error.message);
+      if (result?.error) {
+        throw new Error(
+          authErrorMessage(result.error) ?? "Unable to send verification code.",
+        );
+      }
       setVerifiedPhone(phoneNumber);
       setSent(true);
-    } catch (error: any) {
-      Alert.alert("Unable to send code", error?.message ?? "Try again later.");
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : "Please try again later.";
+      if (isContinuation && message.includes("continuation is unavailable")) {
+        Alert.alert(
+          "No unfinished registration",
+          "We couldn't find an incomplete account for that phone number.",
+          [
+            { text: "Try another number", style: "cancel" },
+            { text: "Start new account", onPress: startFreshRegistration },
+          ],
+        );
+      } else {
+        Alert.alert("Unable to send code", message);
+      }
     } finally {
       setBusy(false);
     }
   };
+
   const verify = async () => {
     const code = digits.join("");
-    if (!otpSchema.safeParse(code).success) return;
+    if (!otpSchema.safeParse(code).success) {
+      Alert.alert("Enter the code", "Enter all six digits to continue.");
+      return;
+    }
+
     setBusy(true);
     try {
       const result = await authClient.phoneNumber.verify({
         phoneNumber: verifiedPhone,
         code,
         disableSession: false,
-        fetchOptions: { headers: {
-          "X-EcoChain-Flow": "registration",
-          ...(continueRegistration === "1" ? { "X-EcoChain-Continue-Registration": "1" } : {}),
-        } },
+        fetchOptions: {
+          headers: {
+            "X-EcoChain-Flow": "registration",
+            ...(isContinuation
+              ? { "X-EcoChain-Continue-Registration": "1" }
+              : {}),
+          },
+        },
       });
-      if (result.error) throw new Error(result.error.message);
+      if (result.error) {
+        throw new Error(
+          authErrorMessage(result.error) ?? "Unable to verify the code.",
+        );
+      }
       if (result.data?.token) await setStoredToken(result.data.token);
       await refetchSession();
-      router.replace("/(auth)/register" as any);
+      router.replace("/(auth)/register" as never);
     } catch (error: unknown) {
       Alert.alert(
         "Verification failed",
@@ -80,74 +158,152 @@ export default function SignUp() {
       setBusy(false);
     }
   };
+
+  const updateDigit = (value: string, index: number) => {
+    const values = value.replace(/\D/g, "");
+    const next = [...digits];
+    if (!values) next[index] = "";
+    values
+      .slice(0, 6 - index)
+      .split("")
+      .forEach((item, offset) => {
+        next[index + offset] = item;
+      });
+    setDigits(next);
+    if (values) inputs.current[Math.min(index + values.length, 5)]?.focus();
+  };
+
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: 24, paddingVertical: 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-      <RegistrationProgress step={1} />
-      <Text className="text-3xl font-bold text-primary mb-2">
-        {continueRegistration === "1" ? "Continue registration" : "Create account"}
-      </Text>
-      <Text className="text-gray-600 mb-6">
-        Verify your phone first. You will finish your profile next.
-      </Text>
-      <TextInput
-        className="bg-white border border-gray-300 rounded-xl p-4 mb-4"
-        placeholder="09171234567"
-        keyboardType="phone-pad"
-        value={phone}
-        onChangeText={setPhone}
-        editable={!sent && !(continueRegistration === "1" && !!expectedPhone)}
-      />
-      {sent ? (
-        <>
-          <Text className="text-gray-600 mb-4">Enter the six-digit code sent to {verifiedPhone}.</Text>
-          <View className="flex-row justify-between mb-5">
-            {digits.map((digit, index) => (
-              <TextInput
-                key={index}
-                ref={(input) => { inputs.current[index] = input; }}
-                className={`h-14 w-12 rounded-xl border bg-white text-center text-2xl font-bold ${focusedIndex === index ? "border-primary" : "border-gray-300"}`}
-                keyboardType="number-pad"
-                inputMode="numeric"
-                accessibilityLabel={`Verification code digit ${index + 1} of 6`}
-                textContentType={index === 0 ? "oneTimeCode" : "none"}
-                value={digit}
-                onFocus={() => setFocusedIndex(index)}
-                onBlur={() => setFocusedIndex(-1)}
-                onKeyPress={({ nativeEvent }) => {
-                  if (nativeEvent.key === "Backspace" && !digits[index] && index > 0) {
-                    const next = [...digits]; next[index - 1] = ""; setDigits(next); inputs.current[index - 1]?.focus();
-                  }
-                }}
-                onChangeText={(value) => {
-                  const values = value.replace(/\D/g, "");
-                  const next = [...digits];
-                  if (!values) next[index] = "";
-                  values.slice(0, 6 - index).split("").forEach((item, offset) => { next[index + offset] = item; });
-                  setDigits(next); inputs.current[Math.min(index + values.length, 5)]?.focus();
-                }}
-              />
-            ))}
-          </View>
-          <TouchableOpacity className="bg-primary p-4 rounded-xl items-center" style={{ minHeight: 48, minWidth: 48 }} accessibilityRole="button" accessibilityLabel={busy ? "Checking" : "Verify phone"} accessibilityState={{ busy, disabled: busy }} onPress={verify} disabled={busy}>
-            <Text className="text-white font-bold">{busy ? "Checking…" : "Verify"}</Text>
-          </TouchableOpacity>
-        </>
-      ) : (
-        <TouchableOpacity className="bg-primary p-4 rounded-xl items-center" style={{ minHeight: 48, minWidth: 48 }} accessibilityRole="button" accessibilityLabel={busy ? "Sending" : "Send verification code"} accessibilityState={{ busy, disabled: busy }} onPress={submit} disabled={busy}>
-          <Text className="text-white font-bold">{busy ? "Sending…" : "Send verification code"}</Text>
-        </TouchableOpacity>
-      )}
-      <TouchableOpacity
-        className="items-center mt-6"
-        style={{ minHeight: 48, minWidth: 48 }}
-        accessibilityRole="button"
-        accessibilityLabel="Use login instead"
-        onPress={() => router.replace("/(auth)/login" as any)}
+    <SafeAreaView className="flex-1 bg-[#F9FAFB]" edges={["top", "bottom"]}>
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <Text className="text-primary font-bold">Use login instead</Text>
-      </TouchableOpacity>
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="flex-grow justify-center px-6 py-8"
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View className="w-full max-w-[480px] self-center">
+            <RegistrationProgress step={1} />
+            <Text className="text-[#111827] text-[30px] font-bold mt-7">
+              {isContinuation ? "Resume registration" : "Create your account"}
+            </Text>
+            <Text className="text-[#4B5563] text-base leading-6 mt-2 mb-7">
+              {isContinuation
+                ? "Enter the phone number used for your unfinished registration."
+                : "Verify your phone first, then complete your account details."}
+            </Text>
+
+            <View className="mb-5">
+              <Text className="text-[#111827] text-sm font-semibold mb-2">Mobile number</Text>
+              <TextInput
+                className={`min-h-[52px] border rounded-xl px-4 text-base ${sent ? "bg-[#E5E7EB] border-[#D1D5DB] text-[#4B5563]" : "bg-white border-[#D1D5DB] text-[#111827]"}`}
+                placeholder="0917 123 4567"
+                placeholderTextColor="#6B7280"
+                keyboardType="phone-pad"
+                textContentType="telephoneNumber"
+                autoComplete="tel"
+                value={phone}
+                onChangeText={setPhone}
+                editable={!sent && !(isContinuation && Boolean(expectedPhone))}
+                accessibilityLabel="Mobile number"
+              />
+            </View>
+
+            {sent ? (
+              <>
+                <Text className="text-[#4B5563] text-sm leading-5 mb-3.5">
+                  Enter the six-digit code sent to {verifiedPhone}.
+                </Text>
+                <View className="flex-row gap-2 mb-6">
+                  {digits.map((digit, index) => (
+                    <TextInput
+                      key={index}
+                      ref={(input) => {
+                        inputs.current[index] = input;
+                      }}
+                      className={`flex-1 min-w-[40px] max-w-[58px] h-14 rounded-xl bg-white text-[#111827] text-center text-[22px] font-bold ${
+                        focusedIndex === index
+                          ? "border-2 border-[#6EA4D7]"
+                          : "border border-[#D1D5DB]"
+                      }`}
+                      keyboardType="number-pad"
+                      inputMode="numeric"
+                      accessibilityLabel={`Verification code digit ${index + 1} of 6`}
+                      textContentType={index === 0 ? "oneTimeCode" : "none"}
+                      value={digit}
+                      onFocus={() => setFocusedIndex(index)}
+                      onBlur={() => setFocusedIndex(-1)}
+                      onKeyPress={({ nativeEvent }) => {
+                        if (
+                          nativeEvent.key === "Backspace" &&
+                          !digits[index] &&
+                          index > 0
+                        ) {
+                          const next = [...digits];
+                          next[index - 1] = "";
+                          setDigits(next);
+                          inputs.current[index - 1]?.focus();
+                        }
+                      }}
+                      onChangeText={(value) => updateDigit(value, index)}
+                    />
+                  ))}
+                </View>
+              </>
+            ) : null}
+
+            <TouchableOpacity
+              className={`min-h-[52px] items-center justify-center rounded-xl bg-[#6EA4D7] ${busy ? "opacity-60" : ""}`}
+              accessibilityRole="button"
+              accessibilityLabel={
+                sent
+                  ? busy
+                    ? "Checking"
+                    : "Verify phone"
+                  : busy
+                    ? "Sending"
+                    : "Send verification code"
+              }
+              accessibilityState={{ busy, disabled: busy }}
+              onPress={sent ? verify : submit}
+              disabled={busy}
+              activeOpacity={0.85}
+            >
+              {busy ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text className="text-white text-base font-bold">
+                  {sent ? "Verify phone" : "Send verification code"}
+                </Text>
+              )}
+            </TouchableOpacity>
+
+            {isContinuation ? (
+              <TouchableOpacity
+                className={`min-h-[48px] items-center justify-center mt-1 ${busy ? "opacity-60" : ""}`}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: busy }}
+                disabled={busy}
+                onPress={startFreshRegistration}
+              >
+                <Text className="text-[#4C82B4] text-sm font-semibold">
+                  Start a new account instead
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+            <TouchableOpacity
+              className={`min-h-[48px] items-center justify-center mt-1 ${busy ? "opacity-60" : ""}`}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: busy }}
+              disabled={busy}
+              onPress={() => router.replace("/(auth)/login" as never)}
+            >
+              <Text className="text-[#4C82B4] text-sm font-semibold">Back to sign in</Text>
+            </TouchableOpacity>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

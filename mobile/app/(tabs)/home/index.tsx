@@ -5,8 +5,6 @@ import {
   Platform,
   RefreshControl,
   View,
-  TouchableOpacity,
-  Text,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,10 +17,8 @@ import Analytics from "../../../components/home/analyticsCard";
 import ImpactCard from "../../../components/home/impactCard";
 import LocationCard from "../../../components/home/locationCard";
 import RecentTransaction from "../../../components/home/recentTransaction";
-import { useRouter } from "expo-router";
 
 export default function Home() {
-  const router = useRouter();
   const { state, actions } = useProfile();
   const { profile, refreshing } = state;
   const { onRefresh } = actions;
@@ -62,17 +58,6 @@ export default function Home() {
             userName={profile?.name}
             avatarUri={profile?.image ?? undefined}
           />
-          <TouchableOpacity
-            className="mx-4 rounded-2xl bg-white px-5 py-4 shadow-sm"
-            onPress={() => router.push("/(tabs)/home/kiosk-pass" as any)}
-            accessibilityRole="button"
-            accessibilityLabel="Create kiosk pass"
-            accessibilityHint="Opens the kiosk pass creation screen"
-          >
-            <Text className="text-center font-bold text-primary">
-              Create kiosk pass
-            </Text>
-          </TouchableOpacity>
           <PointsCard />
           <LocationCard />
           <Analytics />
