@@ -312,3 +312,83 @@ export const listProcessedRedemptions = async (req: Request, res: Response) => {
     res.status(500).json({ error: "Failed to fetch processed redemptions." });
   }
 };
+
+
+export const listAllRedemptions = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    const rows = await db
+      .select({
+        id: redemption.id,
+        claimCode: redemption.claimCode,
+        userId: redemption.userId,
+        userName: user.name,
+        userEmail: user.email,
+        userPhone: user.phoneNumber,
+        totalPoints: redemption.totalPoints,
+        status: redemption.status,
+        pickupLocation: redemption.pickupLocation,
+        redeemedAt: redemption.redeemedAt,
+        expiresAt: redemption.expiresAt,
+        processedBy: redemption.processedBy,
+        processedByName: redemption.processedByName,
+        processedAt: redemption.processedAt,
+      })
+      .from(redemption)
+      .innerJoin(user, eq(redemption.userId, user.id))
+      .orderBy(desc(redemption.redeemedAt));
+
+    const ids = rows.map((r) => r.id);
+
+    const items = ids.length
+      ? await db
+          .select()
+          .from(redemptionItem)
+          .where(inArray(redemptionItem.redemptionId, ids))
+      : [];
+
+    const itemsByRedemption = new Map<
+      string,
+      typeof items
+    >();
+
+    for (const item of items) {
+      const existing =
+        itemsByRedemption.get(item.redemptionId) ?? [];
+
+      existing.push(item);
+      itemsByRedemption.set(item.redemptionId, existing);
+    }
+
+    const data = rows.map((r) => ({
+      ...r,
+      redeemedAt: r.redeemedAt.toISOString(),
+      expiresAt: r.expiresAt?.toISOString() ?? null,
+      processedAt: r.processedAt?.toISOString() ?? null,
+      items: (itemsByRedemption.get(r.id) ?? []).map(
+        (item) => ({
+          id: item.id,
+          rewardId: item.rewardId,
+          title: item.title,
+          category: item.category,
+          points: item.points,
+          quantity: item.quantity,
+          image: item.image,
+        })
+      ),
+    }));
+
+    return res.status(200).json({
+      data,
+    });
+  } catch (error) {
+    console.error("Failed to fetch all redemptions:", error);
+
+    return res.status(500).json({
+      error: "Failed to fetch redemption records.",
+    });
+  }
+};
+
