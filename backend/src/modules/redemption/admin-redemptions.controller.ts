@@ -1,10 +1,17 @@
 import { Request, Response } from "express";
 import { eq, and, inArray, desc, ne, or, isNull, gt } from "drizzle-orm";
 import { db } from "../../lib/db";
-import { redemption, redemptionItem, reward, user } from "../../lib/schema";
+import {
+  redemption,
+  redemptionItem,
+  reward,
+  user,
+  userNotification,
+} from "../../lib/schema";
 import { credit } from "../../lib/points-ledger";
 import { computeStockStatus } from "../rewards/rewards.controller";
 import { z } from "zod";
+import { randomUUID } from "crypto";
 
 const redemptionId = z.string().uuid();
 
@@ -187,6 +194,38 @@ export const rejectRedemption = async (req: Request, res: Response) => {
         reason: "redemption_rejected_refund",
         referenceId: redemptionRow.id,
       });
+
+      // Automatically save a notification after the refund.
+const rewardNames = items
+  .map((item) => item.title)
+  .filter(Boolean)
+  .join(", ");
+
+const refundedPoints = redemptionRow.totalPoints;
+
+await tx.insert(userNotification).values({
+  id: randomUUID(),
+
+  userId: redemptionRow.userId,
+
+  redemptionId: redemptionRow.id,
+
+  type: "redemption_cancelled",
+
+  title: "Reward Redemption Cancelled",
+
+  message:
+    `Your redemption request for ${
+      rewardNames || "your selected rewards"
+    } has been cancelled following an administrative review.\n\n` +
+    `${refundedPoints.toLocaleString()} Eco Points have been ` +
+    `refunded to your account. Please refresh your account ` +
+    `to view your updated points balance.\n\n` +
+    `We sincerely apologize for the inconvenience ` +
+    `and appreciate your understanding.`,
+
+  isRead: false,
+});
 
       const [updated] = await tx
         .update(redemption)

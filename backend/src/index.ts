@@ -36,6 +36,8 @@ import { announcementsRouter } from "./modules/announcements/announcement.routes
 
 import { securityRouter } from "./modules/security/security.route";
 
+import { notificationsRouter } from "./modules/notifications/notifications.routes";
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -120,6 +122,8 @@ app.use("/api/v1/about", aboutRouter);
 app.use("/api/v1/privacy-settings", privacySettingsRouter);
 
 app.use("/api/v1/announcements", announcementsRouter);
+
+app.use("/api/v1/notifications", notificationsRouter);
 
 app.use("/api/v1/security", securityRouter);
 
