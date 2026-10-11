@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import cloudinary from "../../lib/cloudinary";
+import { auth } from "../../lib/auth"; // adjust if your betterAuth instance lives elsewhere
 
 export function uploadToCloudinary(
   buffer: Buffer,
@@ -11,6 +12,7 @@ export function uploadToCloudinary(
         folder: "ecochain/avatars",
         public_id: `user_${userId}`,
         overwrite: true,
+        invalidate: true,
         resource_type: "image",
       },
       (err, result) => {
@@ -41,7 +43,12 @@ export const uploadAvatar = async (
       res.status(401).json({ error: "Unauthorized" });
       return;
     }
+
     const url = await uploadToCloudinary(req.file.buffer, userId);
+
+    // Save the image on the user row directly
+    const ctx = await auth.$context;
+    await ctx.internalAdapter.updateUser(userId, { image: url });
 
     res.json({ url });
   } catch (err) {

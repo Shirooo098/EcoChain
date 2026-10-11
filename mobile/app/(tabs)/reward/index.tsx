@@ -1,22 +1,22 @@
-import React, { useRef, useState, useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  StyleSheet,
+  Alert,
   Platform,
+  StyleSheet,
   Text,
   TouchableOpacity,
   View,
-  useWindowDimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 
 import PointsCard from "../../../components/home/pointsCard";
 import RewardList from "../../../components/reward/rewardList";
 import WalletHistory from "../../../components/reward/walletHistory";
-import Cart, { CartRef } from "../../../components/reward/cart";
-import {
+import Cart, { type CartRef } from "../../../components/reward/cart";
+import type {
   RedeemReward,
   RedemptionResult,
   CartItem,
@@ -30,63 +30,90 @@ import {
 } from "../../../lib/cart";
 import { redeemItems, fetchRedemptionHistory } from "../../../lib/redemptions";
 
-export default function Reward() {
-  const { width } = useWindowDimensions();
-  const isSmallScreen = width < 360;
-  const insets = useSafeAreaInsets();
-  const bottomPadding =
-    Platform.OS === "ios"
-      ? insets.bottom + 20
-      : Math.max(88, verticalScale(50) + insets.bottom + verticalScale(16));
-  const topPadding = Math.max(
-    verticalScale(45),
-    insets.top + verticalScale(12),
-  );
-  const { balance, refresh: refreshBalance } = usePointsBalance();
+const ACCENT = "#2F5D8A";
+const INK = "#1A2230";
+const MUTED = "#6B7A90";
+type Tab = "available" | "history";
 
+export default function Reward() {
+  const insets = useSafeAreaInsets();
+  const { balance, refresh: refreshBalance } = usePointsBalance();
   const cartRef = useRef<CartRef>(null);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [history, setHistory] = useState<RedemptionResult[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState<string | null>(null);
-  const [selectedTab, setSelectedTab] = useState<"available" | "history">(
-    "available",
-  );
+  const [selectedTab, setSelectedTab] = useState<Tab>("available");
   const [refreshing, setRefreshing] = useState(false);
 
-  const loadCart = useCallback(() => {
-    return fetchCart()
-      .then(setCartItems)
-      .catch((err) => console.error("Failed to load cart:", err));
+  const bottomPadding =
+    Platform.OS === "ios"
+      ? insets.bottom + verticalScale(90)
+      : Math.max(verticalScale(110), insets.bottom + verticalScale(90));
+  const topPadding = insets.top + verticalScale(10);
+
+  const loadCart = useCallback(async () => {
+    try {
+      const data = await fetchCart();
+      setCartItems(data);
+    } catch (err) {
+      console.error("Failed to load cart:", err);
+    }
   }, []);
 
-  const loadHistory = useCallback(() => {
-    return fetchRedemptionHistory()
-      .then((data) => {
-        setHistory(data);
+  const loadHistory = useCallback(async () => {
+    try {
+      const data = await fetchRedemptionHistory();
+      setHistory(data);
+      setHistoryError(null);
+    } catch (err) {
+      console.error("Failed to load redemption history:", err);
+      setHistoryError(
+        "Couldn't load redemption history. Check your connection and try again.",
+      );
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
+
+  // Initial requests are started inside the effect; state updates happen after await.
+  useEffect(() => {
+    let cancelled = false;
+    const initialize = async () => {
+      const [cartResult, historyResult] = await Promise.allSettled([
+        fetchCart(),
+        fetchRedemptionHistory(),
+      ]);
+      if (cancelled) return;
+      if (cartResult.status === "fulfilled") {
+        setCartItems(cartResult.value);
+      } else {
+        console.error("Failed to load cart:", cartResult.reason);
+      }
+      if (historyResult.status === "fulfilled") {
+        setHistory(historyResult.value);
         setHistoryError(null);
-      })
-      .catch((err) => {
-        console.error("Failed to load redemption history:", err);
-        setHistoryError("Couldn't load redemption history. Check your connection and try again.");
-      })
-      .finally(() => {
-        setHistoryLoading(false);
-      });
+      } else {
+        console.error(
+          "Failed to load redemption history:",
+          historyResult.reason,
+        );
+        setHistoryError(
+          "Couldn't load redemption history. Check your connection and try again.",
+        );
+      }
+      setHistoryLoading(false);
+    };
+    void initialize();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const handleRetryHistory = useCallback(() => {
+  const handleRetryHistory = useCallback(async () => {
     setHistoryLoading(true);
     setHistoryError(null);
-    loadHistory();
-  }, [loadHistory]);
-
-  useEffect(() => {
-    loadCart();
-  }, [loadCart]);
-
-  useEffect(() => {
-    loadHistory();
+    await loadHistory();
   }, [loadHistory]);
 
   const handleRefresh = useCallback(async () => {
@@ -103,16 +130,20 @@ export default function Reward() {
       setCartItems(await addToCart(reward.id, 1));
     } catch (err) {
       console.error("Failed to add to cart:", err);
+      Alert.alert("Unable to add reward", "Please try again.");
     }
   }, []);
 
   const handleAddHistoryItem = useCallback((item: RedemptionResult) => {
-    setHistory((prev) => [item, ...prev]);
+    setHistory((prev) => [
+      item,
+      ...prev.filter((entry) => entry.id !== item.id),
+    ]);
   }, []);
 
   const handleIncrement = useCallback(
     async (id: string) => {
-      const current = cartItems.find((i) => i.id === id);
+      const current = cartItems.find((item) => item.id === id);
       if (!current) return;
       try {
         setCartItems(await updateCartItemQuantity(id, current.quantity + 1));
@@ -125,7 +156,7 @@ export default function Reward() {
 
   const handleDecrement = useCallback(
     async (id: string) => {
-      const current = cartItems.find((i) => i.id === id);
+      const current = cartItems.find((item) => item.id === id);
       if (!current) return;
       try {
         setCartItems(
@@ -156,169 +187,156 @@ export default function Reward() {
           quantity: item.quantity,
         })),
       );
-
       await refreshBalance();
-      setHistory((prev) => [result, ...prev]);
+      setHistory((prev) => [
+        result,
+        ...prev.filter((entry) => entry.id !== result.id),
+      ]);
       setCartItems((prev) =>
-        prev.filter((item) => !selectedItems.some((si) => si.id === item.id)),
+        prev.filter(
+          (item) => !selectedItems.some((selected) => selected.id === item.id),
+        ),
       );
-
       return result;
     },
     [refreshBalance],
   );
 
-  const cartCount = cartItems.length;
   const pendingCount = history.filter(
     (item) => item.status === "pending_pickup",
   ).length;
+  const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+
   const listHeader = (
-    <>
-      <View
-        className="flex-row items-center justify-between"
-        style={styles.header}
-      >
-        <Text className="font-bold text-[#111111]" style={styles.title}>
-          Rewards
-        </Text>
+    <View>
+      <View style={styles.header}>
+        <View style={styles.headingGroup}>
+          <Text style={styles.heading}>Rewards</Text>
+          <Text style={styles.subtitle}>Redeem points for useful items</Text>
+        </View>
         <TouchableOpacity
-          className="items-center justify-center bg-transparent"
-          style={[
-            styles.cartButton,
-            { width: 48, height: 48, borderRadius: 24 },
-          ]}
+          style={styles.cartButton}
           onPress={() => cartRef.current?.open()}
           accessibilityRole="button"
-          accessibilityLabel="Open cart"
-          activeOpacity={0.8}
+          accessibilityLabel={`Open reward cart, ${cartCount} items`}
+          activeOpacity={0.75}
         >
           <Ionicons
             name="cart-outline"
-            size={moderateScale(isSmallScreen ? 30 : 34)}
-            color="#333"
+            size={moderateScale(22)}
+            color={ACCENT}
           />
           {cartCount > 0 && (
-            <View
-              className="absolute items-center justify-center bg-white rounded-full"
-              style={styles.cartBadge}
-            >
-              <Text
-                className="font-bold"
-                style={styles.cartBadgeText}
-              >
-                {cartCount}
+            <View style={styles.cartBadge}>
+              <Text style={styles.cartBadgeText}>
+                {cartCount > 99 ? "99+" : cartCount}
               </Text>
             </View>
           )}
         </TouchableOpacity>
       </View>
-      <PointsCard title="Available Balance" showButton={false} />
-      <View
-        className="flex-row items-center border border-[#E3EAF0] bg-[#F4F7F9] mt-4"
-        style={styles.tabs}
-      >
+
+      <View style={styles.balanceContainer}>
+        <PointsCard title="Available Balance" showButton={false} />
+      </View>
+
+      <View style={styles.tabs} accessibilityRole="tablist">
         <TouchableOpacity
-          className="items-center justify-center flex-1"
-          style={[
-            styles.tab,
-            selectedTab === "available" && styles.activeTab,
-          ]}
+          style={styles.tab}
           onPress={() => setSelectedTab("available")}
           accessibilityRole="tab"
           accessibilityState={{ selected: selectedTab === "available" }}
+          activeOpacity={0.75}
         >
           <Text
             style={[
               styles.tabText,
-              selectedTab === "available"
-                ? styles.activeTabText
-                : styles.inactiveTabText,
+              selectedTab === "available" && styles.tabTextActive,
             ]}
           >
-            Available
+            Available Rewards
           </Text>
+          <View
+            style={[
+              styles.tabUnderline,
+              selectedTab === "available" && styles.tabUnderlineActive,
+            ]}
+          />
         </TouchableOpacity>
         <TouchableOpacity
-          className="items-center justify-center flex-1"
-          style={[
-            styles.tab,
-            selectedTab === "history" && styles.activeTab,
-          ]}
+          style={styles.tab}
           onPress={() => setSelectedTab("history")}
           accessibilityRole="tab"
           accessibilityState={{ selected: selectedTab === "history" }}
+          activeOpacity={0.75}
         >
-          <View className="flex-row items-center">
+          <View style={styles.tabLabelRow}>
             <Text
               style={[
                 styles.tabText,
-                selectedTab === "history"
-                  ? styles.activeTabText
-                  : styles.inactiveTabText,
+                selectedTab === "history" && styles.tabTextActive,
               ]}
             >
-              Wallet History
+              Transaction
             </Text>
             {pendingCount > 0 && (
-              <View
-                className="items-center justify-center bg-[#205493]"
-                style={styles.tabBadge}
-              >
-                <Text className="text-white" style={styles.tabBadgeText}>
+              <View style={styles.historyBadge}>
+                <Text style={styles.historyBadgeText}>
                   {pendingCount > 99 ? "99+" : pendingCount}
                 </Text>
               </View>
             )}
           </View>
+          <View
+            style={[
+              styles.tabUnderline,
+              selectedTab === "history" && styles.tabUnderlineActive,
+            ]}
+          />
         </TouchableOpacity>
       </View>
-    </>
+    </View>
   );
 
   return (
     <LinearGradient
       colors={["#4B84C4", "#6EA4D7", "#9CC6EA", "#C8E0EE", "#E7EEF3"]}
       locations={[0, 0.18, 0.35, 0.55, 1]}
-      className="flex-1"
       style={styles.container}
     >
-      <View pointerEvents="none" className="absolute inset-0 z-0">
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <View style={styles.highlight} />
         <View style={styles.circle1} />
         <View style={styles.circle2} />
         <View style={styles.circle3} />
       </View>
-
-      <View className="flex-1" style={styles.container}>
-        {selectedTab === "available" ? (
-          <RewardList
-            ListHeaderComponent={listHeader}
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            listContentContainerStyle={{
-              paddingTop: topPadding,
-              paddingBottom: bottomPadding,
-            }}
-            onAddToCart={handleAddToCart}
-            onAddHistoryItem={handleAddHistoryItem}
-          />
-        ) : (
-          <WalletHistory
-            ListHeaderComponent={listHeader}
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            listContentContainerStyle={{
-              paddingTop: topPadding,
-              paddingBottom: bottomPadding,
-            }}
-            history={history}
-            loading={historyLoading}
-            error={historyError}
-            onRetry={handleRetryHistory}
-          />
-        )}
-      </View>
-
+      {selectedTab === "available" ? (
+        <RewardList
+          ListHeaderComponent={listHeader}
+          refreshing={refreshing}
+          onRefresh={handleRefresh}
+          listContentContainerStyle={{
+            paddingTop: topPadding,
+            paddingBottom: bottomPadding,
+          }}
+          onAddToCart={handleAddToCart}
+          onAddHistoryItem={handleAddHistoryItem}
+        />
+      ) : (
+        <WalletHistory
+          ListHeaderComponent={listHeader}
+          refreshing={refreshing}
+          onRefresh={handleRefresh}
+          listContentContainerStyle={{
+            paddingTop: topPadding,
+            paddingBottom: bottomPadding,
+          }}
+          history={history}
+          loading={historyLoading}
+          error={historyError}
+          onRetry={handleRetryHistory}
+        />
+      )}
       <Cart
         ref={cartRef}
         items={cartItems}
@@ -334,80 +352,7 @@ export default function Reward() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  header: {
-    marginHorizontal: scale(16),
-    marginBottom: verticalScale(8),
-  },
-  title: {
-    fontSize: moderateScale(30),
-    fontFamily: "Inter_700Bold",
-  },
-  cartButton: {
-    marginRight: scale(6),
-  },
-  cartBadge: {
-    top: moderateScale(1),
-    right: moderateScale(1),
-    minWidth: moderateScale(18),
-    height: moderateScale(18),
-    borderRadius: moderateScale(8),
-    paddingHorizontal: scale(3),
-  },
-  cartBadgeText: {
-    fontSize: moderateScale(10),
-    fontFamily: "Inter_700Bold",
-    color: "#205493",
-  },
-  tabs: {
-    marginHorizontal: scale(16),
-    borderRadius: moderateScale(12),
-    padding: scale(4),
-    backgroundColor: "#F1F3F5",
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-  },
-  tab: {
-    height: verticalScale(42),
-    borderRadius: moderateScale(9),
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  activeTab: {
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 2,
-  },
-  tabText: {
-    fontSize: moderateScale(14),
-    fontFamily: "Inter_600SemiBold",
-  },
-  activeTabText: {
-    fontFamily: "Inter_700Bold",
-    color: "#1D1D1D",
-  },
-  inactiveTabText: {
-    fontFamily: "Inter_600SemiBold",
-    color: "#4A5568",
-  },
-  tabBadge: {
-    marginLeft: scale(6),
-    minWidth: moderateScale(18),
-    height: moderateScale(18),
-    borderRadius: moderateScale(9),
-    paddingHorizontal: scale(4),
-    backgroundColor: "#205493",
-  },
-  tabBadgeText: {
-    fontSize: moderateScale(10),
-    fontFamily: "Inter_700Bold",
-    color: "#FFFFFF",
-  },
+  container: { flex: 1 },
   highlight: {
     position: "absolute",
     width: scale(420),
@@ -444,5 +389,114 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.12)",
     top: verticalScale(120),
     right: scale(110),
+  },
+header: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+  paddingHorizontal: scale(16),
+  minHeight: 56,
+  marginBottom: verticalScale(16),
+},
+  headingGroup: { flex: 1, paddingRight: scale(12) },
+  heading: { fontSize: moderateScale(21), fontWeight: "700", color: INK },
+  subtitle: {
+    fontSize: moderateScale(11),
+    color: MUTED,
+    marginTop: verticalScale(4),
+  },
+cartButton: {
+  width: 48,
+  height: 48,
+  borderRadius: 14,
+
+  backgroundColor: "#FFFFFF",
+
+  borderWidth: 1,
+  borderColor: "#DDE4EE",
+
+  justifyContent: "center",
+  alignItems: "center",
+
+  shadowColor: "#1A2230",
+  shadowOpacity: 0.08,
+  shadowRadius: 8,
+  shadowOffset: {
+    width: 0,
+    height: 3,
+  },
+  elevation: 3,
+},
+  cartBadge: {
+    position: "absolute",
+    top: -scale(5),
+    right: -scale(5),
+    minWidth: scale(18),
+    height: scale(18),
+    borderRadius: scale(9),
+    paddingHorizontal: scale(3),
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: ACCENT,
+    borderWidth: 1.5,
+    borderColor: "#EAF0F8",
+  },
+  cartBadgeText: {
+    color: "#FFFFFF",
+    fontSize: moderateScale(9),
+    fontWeight: "700",
+  },
+balanceContainer: {
+  marginHorizontal: 0,
+  marginBottom: verticalScale(8),
+},
+tabs: {
+  flexDirection: "row",
+  marginHorizontal: scale(16),
+  borderBottomWidth: 1,
+  borderBottomColor: "#DDE4EE",
+  paddingBottom: verticalScale(8), // Space between blue and white lines
+  marginBottom: verticalScale(4),
+},
+  tab: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "flex-end",
+    paddingTop: verticalScale(8),
+  },
+  tabLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(6),
+    minHeight: verticalScale(22),
+  },
+  tabText: {
+    fontSize: moderateScale(12),
+    fontWeight: "500",
+    color: MUTED,
+    textAlign: "center",
+  },
+  tabTextActive: { fontWeight: "700", color: ACCENT },
+tabUnderline: {
+  height: verticalScale(3),
+  width: "100%",
+  marginTop: verticalScale(8),
+  backgroundColor: "transparent",
+  borderRadius: scale(3),
+},
+  tabUnderlineActive: { backgroundColor: ACCENT },
+  historyBadge: {
+    minWidth: scale(18),
+    height: scale(18),
+    borderRadius: scale(9),
+    backgroundColor: "#DCE6F4",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: scale(4),
+  },
+  historyBadgeText: {
+    fontSize: moderateScale(9),
+    fontWeight: "700",
+    color: ACCENT,
   },
 });

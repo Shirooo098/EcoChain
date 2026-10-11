@@ -1,108 +1,317 @@
-import React from "react";
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from "react-native";
+
+import React, { useMemo, useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ActivityIndicator,
+  Image,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { scale, verticalScale, moderateScale } from "react-native-size-matters";
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+} from "react-native-size-matters";
 
-const transactions = [
-  {
-    title: "K-123 Sto. Nino",
-    subtitle: "Glass Bottles · 2.1kg",
-    points: "+45",
-    time: "2 hours ago",
-  },
-  {
-    title: "K-123 Sto. Nino",
-    subtitle: "Paper, Cardboard · 2.5kg",
-    points: "+20",
-    time: "4 days ago",
-  },
-  {
-    title: "K-123 Sto. Nino",
-    subtitle: "Glass Bottles · 3.1kg",
-    points: "+60",
-    time: "7 days ago",
-  },
-];
+import type {
+  RedemptionResult,
+  RedemptionStatus,
+} from "../../types/rewards";
 
-export default function RecentTransaction() {
-  const handleViewAll = () => {
-    Alert.alert(
-      "No history yet",
-      "You don't have any transaction history yet.",
+import { Receipt } from "../reward/walletHistory";
+import { typography } from "../../utils/typography";
+
+const NAVY = "#2F5D8A";
+const INK = "#1A2230";
+const MUTED = "#6B7A90";
+const BORDER = "#DDE4EE";
+const MAX_ITEMS = 3;
+
+const STATUS: Record<
+  RedemptionStatus,
+  {
+    label: string;
+    color: string;
+    bg: string;
+    icon: keyof typeof Ionicons.glyphMap;
+  }
+> = {
+  pending_pickup: {
+    label: "Pending pickup",
+    color: NAVY,
+    bg: "#E6EFF9",
+    icon: "time-outline",
+  },
+  collected: {
+    label: "Completed",
+    color: "#287954",
+    bg: "#E7F5ED",
+    icon: "checkmark-circle-outline",
+  },
+  expired: {
+    label: "Expired",
+    color: "#667085",
+    bg: "#EEF0F3",
+    icon: "hourglass-outline",
+  },
+  cancelled: {
+    label: "Cancelled",
+    color: "#B45353",
+    bg: "#FBEAEA",
+    icon: "close-circle-outline",
+  },
+};
+
+const formatDate = (iso: string) => {
+  const date = new Date(iso);
+
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
+
+const getRewardTitle = (item: RedemptionResult) => {
+  const lines = item.items ?? [];
+
+  if (lines.length > 0) {
+    const firstName = lines[0].title
+      .replace(/\n/g, " ")
+      .trim();
+
+    return lines.length > 1
+      ? `${firstName} +${lines.length - 1} more`
+      : firstName;
+  }
+
+  return item.reward.title
+    .replace(/\n/g, " ")
+    .trim();
+};
+
+const getPoints = (item: RedemptionResult) => {
+  const lines = item.items ?? [];
+
+  if (lines.length > 0) {
+    return lines.reduce(
+      (total, line) =>
+        total + line.quantity * line.points,
+      0,
     );
+  }
+
+  return item.reward.points;
+};
+
+interface RecentTransactionProps {
+  history?: RedemptionResult[];
+  loading?: boolean;
+  onViewAll?: () => void;
+  onItemPress?: (item: RedemptionResult) => void;
+}
+
+export default function RecentTransaction({
+  history = [],
+  loading = false,
+  onViewAll,
+  onItemPress,
+}: RecentTransactionProps) {
+  // Selected transaction for the receipt modal
+  const [selected, setSelected] =
+    useState<RedemptionResult | null>(null);
+
+  // Display the three most recent transactions
+  const recent = useMemo(() => {
+    return [...history]
+      .sort(
+        (a, b) =>
+          new Date(b.redeemedAt).getTime() -
+          new Date(a.redeemedAt).getTime(),
+      )
+      .slice(0, MAX_ITEMS);
+  }, [history]);
+
+  // Open receipt without navigating away
+  const handleTransactionPress = (
+    item: RedemptionResult,
+  ) => {
+    setSelected(item);
   };
 
-  const handleCardPress = () => {
-    Alert.alert(
-      "No transaction details yet",
-      "Transaction details are not available yet.",
-    );
+  // Close receipt
+  const handleCloseReceipt = () => {
+    setSelected(null);
   };
 
   return (
-    <View style={styles.container}>
-      <View className="flex-row items-center justify-between" style={styles.header}>
-        <Text className="text-[#111827]" style={styles.title}>Deposit transactions</Text>
+    <>
+      <View style={styles.container}>
+        {/* HEADER */}
+        <View style={styles.header}>
+          <Text style={styles.title}>
+            Recent transactions
+          </Text>
 
-        <TouchableOpacity
-          onPress={handleViewAll}
-          style={styles.viewAllButton}
-          accessibilityRole="button"
-          accessibilityLabel="View all deposit transactions"
-        >
-          <Text className="text-[#6FA8DC]" style={styles.viewAll}>View all</Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            onPress={onViewAll}
+            disabled={!onViewAll}
+            style={styles.viewAllButton}
+            accessibilityRole="button"
+            accessibilityLabel="View all transactions"
+          >
+            <Text style={styles.viewAll}>
+              View all
+            </Text>
+
+            <Ionicons
+              name="chevron-forward"
+              size={moderateScale(14)}
+              color="#6FA8DC"
+            />
+          </TouchableOpacity>
+        </View>
+
+        {/* LOADING / EMPTY STATE */}
+        {loading && recent.length === 0 ? (
+          <View style={styles.empty}>
+            <ActivityIndicator color={NAVY} />
+          </View>
+        ) : recent.length === 0 ? (
+          <View style={styles.empty}>
+            <Ionicons
+              name="receipt-outline"
+              size={moderateScale(30)}
+              color={NAVY}
+            />
+
+            <Text style={styles.emptyTitle}>
+              No redemptions yet
+            </Text>
+
+            <Text style={styles.emptyText}>
+              Your redeemed rewards will appear here.
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.list}>
+            {recent.map((item) => {
+              const meta = STATUS[item.status];
+              const first =
+                item.items?.[0] ?? item.reward;
+
+              const title = getRewardTitle(item);
+              const points = getPoints(item);
+
+              return (
+                <TouchableOpacity
+                  key={item.id}
+                  style={styles.card}
+                  activeOpacity={0.75}
+                  onPress={() =>
+                    handleTransactionPress(item)
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={`View receipt for ${title}, ${meta.label}, ${points} points`}
+                >
+                  {/* REWARD IMAGE */}
+                  <View style={styles.imageContainer}>
+                    {first.image ? (
+                      <Image
+                        source={{ uri: first.image }}
+                        style={styles.rewardImage}
+                        resizeMode="contain"
+                      />
+                    ) : first.icon ? (
+                      <Text style={styles.emoji}>
+                        {first.icon}
+                      </Text>
+                    ) : (
+                      <Ionicons
+                        name="gift-outline"
+                        size={moderateScale(25)}
+                        color={NAVY}
+                      />
+                    )}
+                  </View>
+
+                  {/* REWARD INFORMATION */}
+                  <View style={styles.middleSection}>
+                    <Text
+                      style={styles.rewardName}
+                      numberOfLines={2}
+                      ellipsizeMode="tail"
+                    >
+                      {title}
+                    </Text>
+
+                    <Text style={styles.date}>
+                      {formatDate(item.redeemedAt)}
+                    </Text>
+
+                    {/* STATUS BADGE */}
+                    <View
+                      style={[
+                        styles.statusBadge,
+                        {
+                          backgroundColor: meta.bg,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name={meta.icon}
+                        size={moderateScale(11)}
+                        color={meta.color}
+                      />
+
+                      <Text
+                        style={[
+                          styles.statusText,
+                          {
+                            color: meta.color,
+                          },
+                        ]}
+                      >
+                        {meta.label}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* POINTS AND ARROW */}
+                  <View style={styles.rightSection}>
+                    <Text
+                      style={styles.points}
+                      numberOfLines={1}
+                    >
+                      -{points.toLocaleString()} pts
+                    </Text>
+
+                    <Ionicons
+                      name="chevron-forward"
+                      size={moderateScale(19)}
+                      color={NAVY}
+                    />
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
       </View>
 
-      {transactions.map((item, index) => (
-        <TouchableOpacity
-          key={index}
-          className="bg-white"
-          style={styles.card}
-          activeOpacity={0.8}
-          onPress={handleCardPress}
-          accessibilityRole="button"
-          accessibilityLabel={`${item.title}, ${item.subtitle}, ${item.points} points, ${item.time}`}
-          accessibilityHint="Opens transaction details"
-        >
-          <View className="flex-1 flex-row items-center" style={styles.leftSection}>
-            <View style={styles.iconContainer}>
-              <Ionicons
-                name="location-outline"
-                size={moderateScale(20)}
-                color="#6c71bb"
-              />
-            </View>
-
-            <View style={styles.textContainer}>
-              <Text
-                className="text-[#111827]"
-                style={styles.location}
-                numberOfLines={1}
-                ellipsizeMode="tail"
-              >
-                {item.title}
-              </Text>
-
-              <Text
-                className="text-[#8A8A8A]"
-                style={styles.subtitle}
-                numberOfLines={1}
-                ellipsizeMode="tail"
-              >
-                {item.subtitle}
-              </Text>
-            </View>
-          </View>
-
-          <View className="items-end justify-center" style={styles.rightSection}>
-            <Text className="text-[#6FA8DC]" style={styles.points}>{item.points}</Text>
-
-            <Text className="text-[#A0A0A0]" style={styles.time}>{item.time}</Text>
-          </View>
-        </TouchableOpacity>
-      ))}
-    </View>
+      {/* TRANSACTION RECEIPT BOTTOM SHEET */}
+      <Receipt
+        visible={selected !== null}
+        result={selected}
+        onClose={handleCloseReceipt}
+      />
+    </>
   );
 }
 
@@ -110,111 +319,152 @@ const styles = StyleSheet.create({
   container: {
     marginHorizontal: scale(16),
     marginTop: verticalScale(16),
-    marginBottom: verticalScale(14),
+    marginBottom: verticalScale(50),
   },
 
   header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: verticalScale(14),
   },
 
   title: {
-    fontSize: moderateScale(22),
-    color: "#111827",
+    fontSize: moderateScale(20),
+    color: INK,
     fontFamily: "Inter_700Bold",
   },
 
+  viewAllButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(3),
+    minHeight: 44,
+    paddingLeft: scale(8),
+  },
+
   viewAll: {
-    fontSize: moderateScale(14),
+    fontSize: moderateScale(13),
     color: "#6FA8DC",
     fontFamily: "Inter_500Medium",
   },
 
-  viewAllButton: {
-    minHeight: 48,
-    justifyContent: "center",
-    paddingHorizontal: scale(8),
+  list: {
+    gap: verticalScale(10),
   },
 
   card: {
+    flexDirection: "row",
+    alignItems: "center",
     backgroundColor: "#FFFFFF",
+    borderRadius: moderateScale(16),
+    borderWidth: 1,
+    borderColor: BORDER,
+    paddingHorizontal: scale(12),
+    paddingVertical: verticalScale(13),
 
-    borderRadius: moderateScale(20),
-
-    padding: moderateScale(16),
-
-    marginBottom: verticalScale(12),
-
-    shadowColor: "#000",
+    shadowColor: "#1A2230",
     shadowOffset: {
       width: 0,
-      height: 4,
+      height: 3,
     },
-
-    shadowOpacity: 0.15,
-    shadowRadius: moderateScale(6),
-
-    elevation: 6,
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
   },
 
-  leftSection: {
-    flex: 1,
-    minWidth: 0,
-
-    paddingRight: scale(8),
-  },
-
-  iconContainer: {
-    width: moderateScale(52),
-    height: moderateScale(52),
-
-    borderRadius: moderateScale(16),
-
-    justifyContent: "center",
+  imageContainer: {
+    width: scale(58),
+    height: scale(58),
+    borderRadius: moderateScale(12),
+backgroundColor: "transparent",
     alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    marginRight: scale(11),
   },
 
-  textContainer: {
+  rewardImage: {
+    width: "88%",
+    height: "88%",
+  },
+
+  emoji: {
+    fontSize: moderateScale(29),
+  },
+
+  middleSection: {
     flex: 1,
     minWidth: 0,
-
-    marginRight: scale(8),
+    justifyContent: "center",
   },
 
-  location: {
-    fontSize: moderateScale(16),
-    color: "#111827",
+  rewardName: {
+    fontSize: moderateScale(12),
+    lineHeight: moderateScale(17),
+    color: INK,
     fontFamily: "Inter_700Bold",
   },
 
-  subtitle: {
-    marginTop: verticalScale(2),
-
-    fontSize: moderateScale(13),
-
-    color: "#8A8A8A",
-
+  date: {
+    fontSize: moderateScale(10),
+    color: MUTED,
     fontFamily: "Inter_400Regular",
+    marginTop: verticalScale(4),
+  },
+
+  statusBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: scale(4),
+    paddingHorizontal: scale(8),
+    paddingVertical: verticalScale(4),
+    borderRadius: moderateScale(7),
+    marginTop: verticalScale(7),
+  },
+
+  statusText: {
+    fontSize: moderateScale(9),
+    fontFamily: "Inter_600SemiBold",
   },
 
   rightSection: {
-    flexShrink: 0,
-
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    alignSelf: "stretch",
+    paddingVertical: verticalScale(5),
     marginLeft: scale(8),
+    minWidth: scale(56),
   },
 
   points: {
-    fontSize: moderateScale(18),
-    color: "#6FA8DC",
+    fontSize: moderateScale(12),
+    color: NAVY,
     fontFamily: "Inter_700Bold",
   },
 
-  time: {
-    marginTop: verticalScale(4),
+  empty: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: moderateScale(16),
+    padding: moderateScale(24),
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: BORDER,
+  },
 
-    fontSize: moderateScale(12),
+  emptyTitle: {
+    marginTop: verticalScale(10),
+    fontSize: moderateScale(14),
+    color: INK,
+    fontFamily: "Inter_700Bold",
+  },
 
-    color: "#A0A0A0",
-
+  emptyText: {
+    marginTop: verticalScale(5),
+    fontSize: moderateScale(11),
+    color: MUTED,
     fontFamily: "Inter_400Regular",
+    textAlign: "center",
   },
 });

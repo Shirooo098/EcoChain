@@ -1,6 +1,8 @@
+import { Alert } from "react-native";
 import { useRouter } from "expo-router";
+
 import ContactSupportScreen, {
-  ContactSupportSubmission,
+  type ContactSupportSubmission,
 } from "../../../components/profile/helpSupport/ContactSupportScreen";
 
 export default function ContactSupportRoute() {
@@ -9,12 +11,13 @@ export default function ContactSupportRoute() {
   return (
     <ContactSupportScreen
       onBack={() => router.back()}
-      // onOpenLiveChat={() => { /* TODO: open chat widget/screen */ }}
-      // onAttachFile={async () => { /* TODO: launch image picker, return uri */ }}
       onSubmit={async (data: ContactSupportSubmission) => {
-        // TODO: POST to a support-tickets endpoint once one exists.
-        console.log("Support request submitted:", data);
-        router.back();
+        console.log("Support request (development only):", data);
+
+        Alert.alert(
+          "Development Mode",
+          "Support ticket submission is not available yet.",
+        );
       }}
     />
   );

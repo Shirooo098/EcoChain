@@ -37,8 +37,8 @@ export default function TabsLayout() {
 
           ...(Platform.OS === "android"
             ? {
-              position: "absolute",
-            }
+                position: "absolute",
+              }
             : {}),
         },
 
@@ -66,7 +66,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="notification"
         options={{
-          href: null,          
+          href: null,
           headerShown: false,
         }}
       />
@@ -141,11 +141,11 @@ export default function TabsLayout() {
       />
 
       <Tabs.Screen
-  name="home/kiosk-pass"
-  options={{
-    href: null,
-  }}
-/>
+        name="home/kiosk-pass"
+        options={{
+          href: null,
+        }}
+      />
 
       <Tabs.Screen
         name="profile"
@@ -167,7 +167,5 @@ export default function TabsLayout() {
         })}
       />
     </Tabs>
-
-    
   );
 }

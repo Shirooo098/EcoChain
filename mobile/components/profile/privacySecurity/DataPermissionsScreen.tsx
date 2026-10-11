@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Platform,
   Switch,
   Alert,
   AppState,
@@ -17,10 +16,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Location from "expo-location";
 import { useCameraPermissions } from "expo-camera";
 
-const ACCENT = "#6FA8DC";
-const INFO_ACCENT = "#4F82B3";
-const INFO_LIGHT = "#DCEEFF";
-const INFO_ICON_BG = "#C7E3FF";
+const ACCENT = "#2F5D8A";
 
 interface PermissionRow {
   key: string;
@@ -85,9 +81,21 @@ export default function DataPermissionsScreen({
     onLocationChange?.(granted);
   }, [onLocationChange]);
 
+  // Initial check on mount. The state update happens in a promise callback
+  // (not synchronously in the effect body), and `cancelled` guards against
+  // updating after unmount.
   useEffect(() => {
-    refreshLocationPermission();
-  }, [refreshLocationPermission]);
+    let cancelled = false;
+    Location.getForegroundPermissionsAsync().then(({ status }) => {
+      if (cancelled) return;
+      const granted = status === "granted";
+      setLocationGranted(granted);
+      onLocationChange?.(granted);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [onLocationChange]);
 
   // Re-check both permissions whenever the app comes back to the
   // foreground — this is what picks up a change the user just made in the
@@ -190,113 +198,123 @@ export default function DataPermissionsScreen({
 
   return (
     <ScrollView
-      className="flex-1 bg-[#F5F6F5]"
+      style={styles.root}
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: insets.top,
+          paddingTop: insets.top + verticalScale(6),
           paddingBottom: bottomClearance + verticalScale(48),
         },
       ]}
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View className="flex-row items-center" style={styles.header}>
+      <View style={styles.header}>
         <TouchableOpacity
-          className="items-center justify-center" style={styles.backButton}
+          style={styles.backButton}
           onPress={onBack}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
         >
-          <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
+          <Ionicons name="arrow-back" size={moderateScale(20)} color="#1A2230" />
         </TouchableOpacity>
         <View>
-          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Data & Permissions</Text>
-          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>What EcoChain can access</Text>
+          <Text style={styles.headerTitle}>Data & permissions</Text>
+          <Text style={styles.headerSubtitle}>What EcoChain can access</Text>
         </View>
       </View>
 
       {/* App permissions */}
-      <Text className="ml-1 text-xs font-semibold tracking-wide text-[#9CA3AF]" style={styles.sectionTitle}>APP PERMISSIONS</Text>
-      <View className="rounded-xl bg-white px-1" style={styles.card}>
-        {permissionRows.map((row, i) => (
-          <View
-            key={row.key}
-            className={`${i !== permissionRows.length - 1 ? "border-b border-[#F1F2F4] " : ""}flex-row items-center px-3`}
-          >
-            <View className="items-center justify-center rounded-xl bg-[#F3F4F6]" style={styles.iconWrap}>
-              <Ionicons name={row.icon} size={moderateScale(18)} color="#374151" />
+      <Text style={styles.sectionLabel}>App permissions</Text>
+      <View style={styles.card}>
+        {permissionRows.map((row, i) => {
+          const isLast = i === permissionRows.length - 1;
+          return (
+            <View
+              key={row.key}
+              style={[styles.menuItem, !isLast && styles.menuItemBorder]}
+            >
+              <Ionicons
+                name={row.icon}
+                size={moderateScale(18)}
+                color="#3C4350"
+                style={styles.menuIcon}
+              />
+              <View style={styles.textContainer}>
+                <Text style={styles.menuLabel}>{row.label}</Text>
+                <Text style={styles.menuSubtitle} numberOfLines={2}>
+                  {row.subtitle}
+                </Text>
+              </View>
+              <Switch
+                value={row.value}
+                onValueChange={row.onChange}
+                trackColor={{ false: "#D5DCE7", true: ACCENT }}
+                thumbColor="#FFFFFF"
+              />
             </View>
-
-            <View className="mr-2 flex-1" style={styles.rowTextWrap}>
-              <Text className="font-medium text-[#1D1D1D]" style={styles.rowLabel}>{row.label}</Text>
-              <Text className="text-[#9CA3AF]" style={styles.rowSubtitle} numberOfLines={2}>
-                {row.subtitle}
-              </Text>
-            </View>
-
-            <Switch
-              value={row.value}
-              onValueChange={row.onChange}
-              trackColor={{ false: "#E5E7EB", true: ACCENT }}
-              thumbColor="#fff"
-            />
-          </View>
-        ))}
+          );
+        })}
       </View>
 
       {/* Your data */}
-      <Text className="ml-1 text-xs font-semibold tracking-wide text-[#9CA3AF]" style={styles.sectionTitle}>YOUR DATA</Text>
-      <View className="rounded-xl bg-white px-1" style={styles.card}>
-        {dataRows.map((row, i) => (
-          <TouchableOpacity
-            key={row.key}
-            className={`${i !== dataRows.length - 1 ? "border-b border-[#F1F2F4] " : ""}flex-row items-center px-3`}
-            onPress={row.onPress}
-            activeOpacity={row.onPress ? 0.6 : 1}
-            disabled={!row.onPress}
-          >
-            <View className="items-center justify-center rounded-xl bg-[#F3F4F6]" style={styles.iconWrap}>
-              <Ionicons name={row.icon} size={moderateScale(18)} color="#374151" />
-            </View>
-
-            <View className="mr-2 flex-1" style={styles.rowTextWrap}>
-              <Text className="font-medium text-[#1D1D1D]" style={styles.rowLabel}>{row.label}</Text>
-              {!!row.subtitle && (
-                <Text className="text-[#9CA3AF]" style={styles.rowSubtitle} numberOfLines={2}>
-                  {row.subtitle}
-                </Text>
-              )}
-            </View>
-
-            {row.rightText && (
-              <Text style={styles.rowRightText}>{row.rightText}</Text>
-            )}
-            {row.showChevron && (
+      <Text style={[styles.sectionLabel, styles.sectionGap]}>Your data</Text>
+      <View style={styles.card}>
+        {dataRows.map((row, i) => {
+          const isLast = i === dataRows.length - 1;
+          return (
+            <TouchableOpacity
+              key={row.key}
+              style={[styles.menuItem, !isLast && styles.menuItemBorder]}
+              onPress={row.onPress}
+              activeOpacity={row.onPress ? 0.6 : 1}
+              disabled={!row.onPress}
+            >
               <Ionicons
-                name="chevron-forward"
+                name={row.icon}
                 size={moderateScale(18)}
-                color="#B0B6BE"
+                color="#3C4350"
+                style={styles.menuIcon}
               />
-            )}
-          </TouchableOpacity>
-        ))}
+              <View style={styles.textContainer}>
+                <Text style={styles.menuLabel}>{row.label}</Text>
+                {!!row.subtitle && (
+                  <Text style={styles.menuSubtitle} numberOfLines={2}>
+                    {row.subtitle}
+                  </Text>
+                )}
+              </View>
+              {!!row.rightText && (
+                <Text style={styles.rightText}>{row.rightText}</Text>
+              )}
+              {row.showChevron && (
+                <Ionicons
+                  name="chevron-forward"
+                  size={moderateScale(16)}
+                  color="#B8BEC8"
+                />
+              )}
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
       {/* Info banner */}
-      <View className="flex-row rounded-xl" style={styles.infoBanner}>
-        <View className="items-center justify-center rounded-xl bg-[#C7E3FF]" style={styles.infoIconWrap}>
+      <View style={styles.infoBanner}>
+        <View style={styles.infoIconWrap}>
           <Ionicons
             name="shield-checkmark-outline"
             size={moderateScale(18)}
-            color={INFO_ACCENT}
+            color={ACCENT}
           />
         </View>
-        <View className="flex-1" style={styles.infoTextWrap}>
-          <Text className="font-bold" style={styles.infoTitle}>How your data is used</Text>
-          <Text className="text-[#4B78A8]" style={styles.infoBody}>
-            Deposit records are shared with the City Environmental
-            Management Office for environmental reporting. Personal details
-            are never sold to third parties.
+        <View style={styles.infoTextWrap}>
+          <Text style={styles.infoTitle}>How your data is used</Text>
+          <Text style={styles.infoBody}>
+            Deposit records are shared with the City Environmental Management
+            Office for environmental reporting. Personal details are never sold
+            to third parties.
           </Text>
         </View>
       </View>
@@ -305,141 +323,99 @@ export default function DataPermissionsScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F5F6F5",
-  },
-
-  content: {
-    paddingHorizontal: scale(20),
-  },
+  root: { flex: 1, backgroundColor: "#EAF0F8" },
+  content: { paddingHorizontal: scale(16) },
 
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: verticalScale(14),
+    paddingVertical: verticalScale(10),
+    marginBottom: verticalScale(6),
   },
-
   backButton: {
-    width: scale(36),
-    height: scale(36),
-    borderRadius: scale(12),
+    width: scale(32),
+    height: scale(32),
     alignItems: "center",
     justifyContent: "center",
-    marginRight: scale(12),
+    marginRight: scale(8),
   },
-
-  headerTitle: {
-    fontSize: moderateScale(18),
-    fontWeight: "700",
-    color: "#1D1D1D",
-  },
-
+  headerTitle: { fontSize: moderateScale(16), fontWeight: "700", color: "#1A2230" },
   headerSubtitle: {
-    fontSize: moderateScale(13),
-    color: "#9CA3AF",
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
     marginTop: verticalScale(2),
   },
 
-  sectionTitle: {
-    fontSize: moderateScale(12),
-    fontWeight: "600",
-    color: "#9CA3AF",
-    letterSpacing: 0.5,
-    marginTop: verticalScale(8),
-    marginBottom: verticalScale(8),
+  sectionLabel: {
+    fontSize: moderateScale(11),
+    fontWeight: "500",
+    color: "#6B7A90",
     marginLeft: scale(4),
+    marginBottom: verticalScale(6),
   },
+  sectionGap: { marginTop: verticalScale(18) },
 
   card: {
-    backgroundColor: "#fff",
-    borderRadius: scale(12),
-    paddingHorizontal: scale(4),
-    marginBottom: verticalScale(20),
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 2 },
-      },
-      android: { elevation: 1 },
-    }),
+    backgroundColor: "#FFFFFF",
+    borderRadius: scale(14),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#DDE4EE",
+    overflow: "hidden",
   },
-
-  row: {
+  menuItem: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: verticalScale(14),
-    paddingHorizontal: scale(12),
+    paddingVertical: verticalScale(11),
+    paddingHorizontal: scale(14),
   },
-
-
-  iconWrap: {
-    width: scale(36),
-    height: scale(36),
-    borderRadius: scale(12),
-    backgroundColor: "#F3F4F6",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: scale(12),
+  menuItemBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E3E8EF",
   },
-
-  rowTextWrap: {
-    flex: 1,
-    marginRight: scale(8),
+  menuIcon: { width: scale(22), marginRight: scale(10) },
+  textContainer: { flex: 1, paddingRight: scale(8) },
+  menuLabel: { fontSize: moderateScale(13), fontWeight: "600", color: "#1A2230" },
+  menuSubtitle: {
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
+    marginTop: verticalScale(2),
   },
-
-  rowLabel: {
-    fontSize: moderateScale(15),
-    fontWeight: "500",
-    color: "#1D1D1D",
-    marginBottom: verticalScale(2),
-  },
-
-  rowSubtitle: {
-    fontSize: moderateScale(12.5),
-    color: "#9CA3AF",
-  },
-
-  rowRightText: {
-    fontSize: moderateScale(13),
-    color: "#9CA3AF",
+  rightText: {
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
     marginRight: scale(6),
   },
 
   infoBanner: {
     flexDirection: "row",
-    backgroundColor: INFO_LIGHT,
-    borderRadius: scale(12),
-    padding: scale(16),
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: scale(14),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#DDE4EE",
+    padding: scale(14),
+    marginTop: verticalScale(18),
     marginBottom: verticalScale(34),
   },
-
   infoIconWrap: {
-    width: scale(32),
-    height: scale(32),
-    borderRadius: scale(12),
-    backgroundColor: INFO_ICON_BG,
+    width: scale(34),
+    height: scale(34),
+    borderRadius: scale(9),
+    backgroundColor: "#DCE6F4",
     alignItems: "center",
     justifyContent: "center",
     marginRight: scale(12),
   },
-
-  infoTextWrap: {
-    flex: 1,
-  },
-
+  infoTextWrap: { flex: 1 },
   infoTitle: {
-    fontSize: moderateScale(14.5),
-    fontWeight: "700",
-    color: INFO_ACCENT,
-    marginBottom: verticalScale(4),
-  },
-
-  infoBody: {
     fontSize: moderateScale(13),
-    color: "#4B78A8",
-    lineHeight: moderateScale(19),
+    fontWeight: "700",
+    color: "#1A2230",
+    marginBottom: verticalScale(2),
+  },
+  infoBody: {
+    fontSize: moderateScale(11),
+    lineHeight: moderateScale(16),
+    color: "#6B7A90",
   },
 });

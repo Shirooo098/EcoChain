@@ -1,14 +1,17 @@
-import React, { useMemo, useState } from "react";
+
+import React, { useState } from "react";
 import {
   View,
   Text,
   Image,
   TouchableOpacity,
   StyleSheet,
-  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { scale, verticalScale, moderateScale } from "react-native-size-matters";
+import {
+  scale,
+  moderateScale,
+} from "react-native-size-matters";
 import { router } from "expo-router";
 
 export interface HeaderProps {
@@ -16,17 +19,16 @@ export interface HeaderProps {
   avatarUri?: string | null;
 }
 
-export default function Header({ userName, avatarUri }: HeaderProps = {}) {
-  const { width } = useWindowDimensions();
-  const isSmallScreen = width < 360;
-  const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
+export default function Header({
+  userName,
+  avatarUri,
+}: HeaderProps) {
   const [hasUnread, setHasUnread] = useState(true);
 
   return (
-    <View className="flex-row items-center justify-between" style={styles.container}>
-      {/* Left Side */}
+    <View style={styles.container}>
+      {/* LEFT SIDE - PROFILE */}
       <TouchableOpacity
-        className="flex-1 flex-row items-center"
         style={styles.leftContainer}
         accessibilityRole="button"
         accessibilityLabel="Open profile"
@@ -34,9 +36,12 @@ export default function Header({ userName, avatarUri }: HeaderProps = {}) {
         onPress={() => router.push("/profile")}
       >
         {avatarUri ? (
-          <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
+          <Image
+            source={{ uri: avatarUri }}
+            style={styles.avatarImage}
+          />
         ) : (
-          <View className="items-center justify-center bg-[#E5E7EB]" style={styles.avatar}>
+          <View style={styles.avatar}>
             <Ionicons
               name="person"
               size={moderateScale(24)}
@@ -47,66 +52,89 @@ export default function Header({ userName, avatarUri }: HeaderProps = {}) {
 
         <View style={styles.textContainer}>
           <Text
-            className="text-[#eee7e7]"
             style={styles.welcome}
             numberOfLines={1}
-            ellipsizeMode="tail"
           >
             Welcome back,
           </Text>
 
           <Text
-            className="text-white"
             style={styles.name}
             numberOfLines={1}
-            ellipsizeMode="tail"
           >
             {userName || "Guest"}
           </Text>
         </View>
       </TouchableOpacity>
 
-      {/* Right Side */}
-      <View className="flex-row items-center" style={styles.rightContainer}>
-        <TouchableOpacity
-          className="items-center justify-center bg-white"
-          style={styles.notificationButton}
-          accessibilityRole="button"
-          accessibilityLabel={hasUnread ? "Open notifications, unread" : "Open notifications"}
-          onPress={() => {
+      {/* RIGHT SIDE - NOTIFICATION */}
+      <TouchableOpacity
+        style={styles.notificationButton}
+        accessibilityRole="button"
+        accessibilityLabel={
+          hasUnread
+            ? "Open notifications, unread"
+            : "Open notifications"
+        }
+        activeOpacity={0.75}
+        onPress={() => {
           setHasUnread(false);
-           router.push("/notification" as any);
+          router.push("/notification" as any);
         }}
-          activeOpacity={0.7}
-        >
-          <Ionicons
-            name="notifications-outline"
-            size={moderateScale(isSmallScreen ? 20 : 22)}
-            color="#333"
-          />
+      >
+        <Ionicons
+          name="notifications-outline"
+          size={moderateScale(22)}
+          color="#2F5D8A"
+        />
 
-          {hasUnread && <View className="absolute border border-white bg-[#EF4444]" style={styles.redDot} />}
-        </TouchableOpacity>
-      </View>
+        {hasUnread && (
+          <View style={styles.redDot} />
+        )}
+      </TouchableOpacity>
     </View>
   );
 }
 
-const createStyles = (isSmallScreen: boolean) => StyleSheet.create({
+const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: isSmallScreen ? scale(14) : scale(20),
-    paddingTop: verticalScale(40),
-    paddingBottom: verticalScale(10),
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
 
+    paddingHorizontal: scale(16),
 
-    borderBottomLeftRadius: moderateScale(18),
-    borderBottomRightRadius: moderateScale(18),
+    // Same header height as Rewards
+    minHeight: 56,
+
+    paddingTop: 0,
+    paddingBottom: 0,
   },
 
   leftContainer: {
     flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
     minWidth: 0,
-    minHeight: 48,
+    paddingRight: scale(12),
+  },
+
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "#E5E7EB",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: scale(12),
+  },
+
+  avatarImage: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    marginRight: scale(12),
+    backgroundColor: "#E5E7EB",
   },
 
   textContainer: {
@@ -114,79 +142,54 @@ const createStyles = (isSmallScreen: boolean) => StyleSheet.create({
     minWidth: 0,
   },
 
-  avatar: {
-    width: moderateScale(isSmallScreen ? 42 : 48),
-    height: moderateScale(isSmallScreen ? 42 : 48),
-    borderRadius: moderateScale(isSmallScreen ? 21 : 24),
-
-    backgroundColor: "#E5E7EB",
-
-    justifyContent: "center",
-    alignItems: "center",
-
-    marginRight: scale(12),
-  },
-
-  avatarImage: {
-    width: moderateScale(isSmallScreen ? 42 : 48),
-    height: moderateScale(isSmallScreen ? 42 : 48),
-    borderRadius: moderateScale(isSmallScreen ? 21 : 24),
-    marginRight: scale(12),
-    backgroundColor: "#E5E7EB", // shows while the image loads
-  },
-
   welcome: {
-    fontSize: moderateScale(isSmallScreen ? 12 : 14),
-    color: "#eee7e7",
+    fontSize: moderateScale(14),
+    color: "#EEE7E7",
     fontFamily: "Inter_500Medium",
   },
 
   name: {
-    fontSize: moderateScale(isSmallScreen ? 18 : 22),
+    fontSize: moderateScale(22),
     color: "#FFFFFF",
     fontFamily: "Inter_700Bold",
-  },
-
-  rightContainer: {
-    flexShrink: 0,
   },
 
   notificationButton: {
     width: 48,
     height: 48,
-    borderRadius: 24,
+    borderRadius: 14,
 
     backgroundColor: "#FFFFFF",
+
+    borderWidth: 1,
+    borderColor: "#DDE4EE",
 
     justifyContent: "center",
     alignItems: "center",
 
-    shadowColor: "#000",
+    shadowColor: "#1A2230",
     shadowOpacity: 0.08,
-    shadowRadius: moderateScale(10),
-
+    shadowRadius: 8,
     shadowOffset: {
       width: 0,
       height: 3,
     },
-
-    elevation: 4,
+    elevation: 3,
   },
 
-  redDot: {
-    position: "absolute",
+redDot: {
+  position: "absolute",
 
-    top: moderateScale(isSmallScreen ? 8 : 10),
-    right: moderateScale(isSmallScreen ? 8 : 10),
+  top: 12,
+  right: 13,
 
-    width: moderateScale(isSmallScreen ? 7 : 8),
-    height: moderateScale(isSmallScreen ? 7 : 8),
+  width: 8,
+  height: 8,
+  borderRadius: 4,
 
-    borderRadius: moderateScale(4),
+  backgroundColor: "#EF4444",
 
-    backgroundColor: "#EF4444",
-
-    borderWidth: 1.5,
-    borderColor: "#FFFFFF",
-  },
+  borderWidth: 1.5,
+  borderColor: "#FFFFFF",
+},
 });

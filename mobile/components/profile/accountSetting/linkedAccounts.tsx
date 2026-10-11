@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
@@ -38,79 +37,113 @@ export default function LinkedAccountsScreen({
 
   return (
     <ScrollView
-      className="flex-1 bg-[#F5F6F5]"
+      style={styles.root}
       contentContainerStyle={[
         styles.content,
-        { paddingTop: insets.top, paddingBottom: insets.bottom + verticalScale(24) },
+        {
+          paddingTop: insets.top + verticalScale(6),
+          paddingBottom: insets.bottom + verticalScale(24),
+        },
       ]}
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View className="flex-row items-center" style={styles.header}>
-        <TouchableOpacity className="items-center justify-center" style={styles.backButton} onPress={onBack} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
+      <View style={styles.header}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={onBack}
+          activeOpacity={0.6}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
+          <Ionicons name="arrow-back" size={moderateScale(20)} color="#1A2230" />
         </TouchableOpacity>
         <View>
-          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Linked Accounts</Text>
-          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Faster sign-in options</Text>
+          <Text style={styles.headerTitle}>Linked accounts</Text>
+          <Text style={styles.headerSubtitle}>Faster sign-in options</Text>
         </View>
       </View>
 
       {/* Info banner */}
-      <View className="flex-row items-start rounded-xl" style={styles.infoBanner}>
-        <Ionicons name="link" size={moderateScale(16)} color="#3B82F6" style={styles.infoIcon} />
-        <Text className="flex-1 text-[#2F6FAE]" style={styles.infoText}>
-          Linking an account lets you sign in without a password. Your EcoChain points and
-          history stay the same.
+      <View style={styles.infoBanner}>
+        <View style={styles.infoIconWrap}>
+          <Ionicons name="link" size={moderateScale(16)} color="#2F5D8A" />
+        </View>
+        <Text style={styles.infoText}>
+          Linking an account lets you sign in without a password. Your EcoChain
+          points and history stay the same.
         </Text>
       </View>
 
-      {error && (
+      {!!error && (
         <View style={styles.errorBanner}>
+          <Ionicons
+            name="alert-circle-outline"
+            size={moderateScale(15)}
+            color="#D93A3A"
+            style={{ marginRight: scale(8) }}
+          />
           <Text style={styles.errorText}>{error}</Text>
         </View>
       )}
 
-      {/* Google */}
-      <View style={styles.providerList}>
-        <View className="flex-row items-center rounded-2xl bg-white" style={styles.providerRow}>
-          <View className="items-center justify-center rounded-full" style={[styles.providerIconWrap, { backgroundColor: "#F3F4F6" }]}>
-            <Ionicons name="logo-google" size={moderateScale(20)} color="#4285F4" />
-          </View>
-
-          <View className="flex-1" style={styles.providerTextWrap}>
-            <Text className="font-bold text-[#1D1D1D]" style={styles.providerLabel}>Google</Text>
-            <Text className="text-[#9CA3AF]" style={styles.providerDetail}>
-              {loading ? "Checking..." : googleConnected ? googleEmail : "Not connected"}
-            </Text>
-          </View>
-
-          <TouchableOpacity
-            className={`rounded-lg ${googleConnected ? "bg-[#F3F4F6]" : "bg-[#1D1D1D]"}`}
-            style={styles.actionBtn}
-            onPress={googleConnected ? onDisconnectGoogle : onConnectGoogle}
-            disabled={connecting || loading}
-            activeOpacity={0.7}
-          >
-            <Text
-              className={`text-[13px] font-bold ${googleConnected ? "text-[#374151]" : "text-white"}`}
-            >
-              {connecting ? "..." : googleConnected ? "Disconnect" : "Connect"}
-            </Text>
-          </TouchableOpacity>
+      {/* Providers */}
+      <Text style={styles.sectionLabel}>Connected accounts</Text>
+      <View style={[styles.card, styles.row]}>
+        <View style={styles.iconBox}>
+          <Ionicons name="logo-google" size={moderateScale(18)} color="#4285F4" />
         </View>
+
+        <View style={styles.textWrap}>
+          <Text style={styles.label}>Google</Text>
+          <Text style={styles.detail} numberOfLines={1}>
+            {loading
+              ? "Checking..."
+              : googleConnected
+                ? googleEmail
+                : "Not connected"}
+          </Text>
+        </View>
+
+        <TouchableOpacity
+          style={[
+            styles.actionBtn,
+            googleConnected ? styles.actionBtnOutline : styles.actionBtnDark,
+            (connecting || loading) && { opacity: 0.6 },
+          ]}
+          onPress={googleConnected ? onDisconnectGoogle : onConnectGoogle}
+          disabled={connecting || loading}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel={
+            googleConnected ? "Disconnect Google" : "Connect Google"
+          }
+        >
+          <Text
+            style={[
+              styles.actionText,
+              { color: googleConnected ? "#3C4350" : "#FFFFFF" },
+            ]}
+          >
+            {connecting ? "..." : googleConnected ? "Disconnect" : "Connect"}
+          </Text>
+        </TouchableOpacity>
       </View>
 
       {/* Primary sign-in */}
-      <Text className="ml-1 text-xs font-semibold tracking-wide text-[#9CA3AF]" style={styles.sectionTitle}>PRIMARY SIGN-IN</Text>
-      <View className="flex-row items-center rounded-2xl bg-white" style={styles.primaryRow}>
-        <View style={styles.primaryIconWrap}>
-          <Ionicons name="at" size={moderateScale(18)} color="#6B7280" />
+      <Text style={[styles.sectionLabel, styles.sectionGap]}>Primary sign-in</Text>
+      <View style={[styles.card, styles.row]}>
+        <View style={styles.iconBox}>
+          <Ionicons name="at" size={moderateScale(18)} color="#3C4350" />
         </View>
 
-        <View style={styles.providerTextWrap}>
-          <Text style={styles.providerLabel}>Email &amp; Password</Text>
-          {!!primaryEmail && <Text style={styles.providerDetail}>{primaryEmail}</Text>}
+        <View style={styles.textWrap}>
+          <Text style={styles.label}>Email & password</Text>
+          {!!primaryEmail && (
+            <Text style={styles.detail} numberOfLines={1}>
+              {primaryEmail}
+            </Text>
+          )}
         </View>
 
         <View style={styles.primaryBadge}>
@@ -123,61 +156,128 @@ export default function LinkedAccountsScreen({
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: scale(20) },
-  header: { flexDirection: "row", alignItems: "center", paddingVertical: verticalScale(14) },
+  root: { flex: 1, backgroundColor: "#EAF0F8" },
+  content: { paddingHorizontal: scale(16) },
+
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: verticalScale(10),
+    marginBottom: verticalScale(6),
+  },
   backButton: {
-    width: scale(36), height: scale(36), borderRadius: scale(18),
-    alignItems: "center", justifyContent: "center", marginRight: scale(12),
+    width: scale(32),
+    height: scale(32),
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: scale(8),
   },
-  headerTitle: { fontSize: moderateScale(18), fontWeight: "700", color: "#1D1D1D" },
-  headerSubtitle: { fontSize: moderateScale(13), color: "#9CA3AF", marginTop: verticalScale(2) },
+  headerTitle: { fontSize: moderateScale(16), fontWeight: "700", color: "#1A2230" },
+  headerSubtitle: {
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
+    marginTop: verticalScale(2),
+  },
+
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: scale(14),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#DDE4EE",
+  },
+
   infoBanner: {
-    flexDirection: "row", alignItems: "flex-start", backgroundColor: "#EAF2FC",
-    borderRadius: scale(14), padding: scale(14), marginTop: verticalScale(8), marginBottom: verticalScale(14),
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: scale(14),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#DDE4EE",
+    padding: scale(14),
+    marginBottom: verticalScale(18),
   },
-  infoIcon: { marginRight: scale(8), marginTop: verticalScale(1) },
-  infoText: { flex: 1, fontSize: moderateScale(13), color: "#2F6FAE", lineHeight: moderateScale(18) },
+  infoIconWrap: {
+    width: scale(34),
+    height: scale(34),
+    borderRadius: scale(9),
+    backgroundColor: "#DCE6F4",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: scale(12),
+  },
+  infoText: {
+    flex: 1,
+    fontSize: moderateScale(11),
+    lineHeight: moderateScale(16),
+    color: "#6B7A90",
+  },
+
   errorBanner: {
-    backgroundColor: "#FDEDEC", borderRadius: scale(14), padding: scale(12), marginBottom: verticalScale(14),
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FDEDEC",
+    borderRadius: scale(14),
+    padding: scale(12),
+    marginBottom: verticalScale(14),
   },
-  errorText: { fontSize: moderateScale(13), color: "#C0392B" },
-  providerList: { marginBottom: verticalScale(20), gap: verticalScale(10) },
-  providerRow: {
-    flexDirection: "row", alignItems: "center", backgroundColor: "#fff",
-    borderRadius: scale(16), padding: scale(14),
-    ...Platform.select({
-      ios: { shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
-      android: { elevation: 1 },
-    }),
+  errorText: { flex: 1, fontSize: moderateScale(12), color: "#C0392B" },
+
+  sectionLabel: {
+    fontSize: moderateScale(11),
+    fontWeight: "500",
+    color: "#6B7A90",
+    marginLeft: scale(4),
+    marginBottom: verticalScale(6),
   },
-  providerIconWrap: {
-    width: scale(40), height: scale(40), borderRadius: scale(20),
-    alignItems: "center", justifyContent: "center", marginRight: scale(12),
+  sectionGap: { marginTop: verticalScale(18) },
+
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: verticalScale(12),
+    paddingHorizontal: scale(14),
   },
-  providerTextWrap: { flex: 1 },
-  providerLabel: { fontSize: moderateScale(15), fontWeight: "700", color: "#1D1D1D", marginBottom: verticalScale(2) },
-  providerDetail: { fontSize: moderateScale(12.5), color: "#9CA3AF" },
-  actionBtn: { paddingHorizontal: scale(16), paddingVertical: verticalScale(8), borderRadius: scale(10) },
-  sectionTitle: {
-    fontSize: moderateScale(12), fontWeight: "600", color: "#9CA3AF",
-    letterSpacing: 0.5, marginBottom: verticalScale(8), marginLeft: scale(4),
+  iconBox: {
+    width: scale(34),
+    height: scale(34),
+    borderRadius: scale(9),
+    backgroundColor: "#F2F5FA",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: scale(12),
   },
-  primaryRow: {
-    flexDirection: "row", alignItems: "center", backgroundColor: "#fff",
-    borderRadius: scale(16), padding: scale(14),
-    ...Platform.select({
-      ios: { shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
-      android: { elevation: 1 },
-    }),
+  textWrap: { flex: 1, paddingRight: scale(8) },
+  label: { fontSize: moderateScale(13), fontWeight: "600", color: "#1A2230" },
+  detail: {
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
+    marginTop: verticalScale(2),
   },
-  primaryIconWrap: {
-    width: scale(40), height: scale(40), borderRadius: scale(20),
-    backgroundColor: "#F3F4F6", alignItems: "center", justifyContent: "center", marginRight: scale(12),
+
+  actionBtn: {
+    borderRadius: 999,
+    paddingHorizontal: scale(14),
+    paddingVertical: verticalScale(7),
   },
+  actionBtnDark: { backgroundColor: "#141D2B" },
+  actionBtnOutline: {
+    backgroundColor: "#FFFFFF",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#C9D2DF",
+  },
+  actionText: { fontSize: moderateScale(12), fontWeight: "600" },
+
   primaryBadge: {
-    backgroundColor: "#EAFBF0", borderRadius: scale(10),
-    paddingVertical: verticalScale(4), paddingHorizontal: scale(8), marginRight: scale(8),
+    backgroundColor: "#DCE6F4",
+    borderRadius: 999,
+    paddingVertical: verticalScale(3),
+    paddingHorizontal: scale(8),
+    marginRight: scale(8),
   },
-  primaryBadgeText: { fontSize: moderateScale(11.5), fontWeight: "700", color: "#16A34A" },
-  activeText: { fontSize: moderateScale(12.5), color: "#9CA3AF" },
+  primaryBadgeText: {
+    fontSize: moderateScale(10.5),
+    fontWeight: "600",
+    color: "#2F5D8A",
+  },
+  activeText: { fontSize: moderateScale(11), color: "#6B7A90" },
 });

@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Platform,
   Linking,
   ActivityIndicator,
 } from "react-native";
@@ -14,9 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
-const ACCENT = "#3DBD79";
-const ACCENT_TEXT = "#15803D";
-const ACCENT_LIGHT = "#EAFBF0";
+const ACCENT = "#2F5D8A";
 
 // Generalized to what actually happens inside the phone app — the app
 // doesn't have its own kiosk-hardware or pickup-scheduling functions, so
@@ -39,7 +36,7 @@ interface ContactChannel {
 }
 
 const PROBLEM_TYPES: ProblemTypeOption[] = [
-  { key: "wrong-points", label: "Wrong points", icon: "bug-outline" },
+  { key: "wrong-points", label: "Wrong points", icon: "star-outline" },
   { key: "app-bug", label: "App bug", icon: "bug-outline" },
   { key: "account-issue", label: "Account issue", icon: "person-outline" },
   { key: "other", label: "Other", icon: "help-circle-outline" },
@@ -83,14 +80,14 @@ export default function ContactSupportScreen({
   const channels: ContactChannel[] = [
     {
       key: "email",
-      label: "Email Support",
+      label: "Email support",
       detail: emailAddress,
       icon: "mail-outline",
       onPress: () => Linking.openURL(`mailto:${emailAddress}`),
     },
     {
       key: "hotline",
-      label: "CEMO Hotline",
+      label: "CEMO hotline",
       detail: hotlineNumber,
       icon: "call-outline",
       onPress: () =>
@@ -119,11 +116,11 @@ export default function ContactSupportScreen({
 
   return (
     <ScrollView
-      className="flex-1 bg-[#F5F6F5]"
+      style={styles.root}
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: insets.top,
+          paddingTop: insets.top + verticalScale(6),
           paddingBottom: bottomClearance + verticalScale(48),
         },
       ]}
@@ -131,45 +128,59 @@ export default function ContactSupportScreen({
       keyboardShouldPersistTaps="handled"
     >
       {/* Header */}
-      <View className="flex-row items-center" style={styles.header}>
+      <View style={styles.header}>
         <TouchableOpacity
-          className="items-center justify-center" style={styles.backButton}
+          style={styles.backButton}
           onPress={onBack}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
         >
-          <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
+          <Ionicons name="arrow-back" size={moderateScale(20)} color="#1A2230" />
         </TouchableOpacity>
         <View>
-          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Contact Support</Text>
-          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>
+          <Text style={styles.headerTitle}>Contact support</Text>
+          <Text style={styles.headerSubtitle}>
             Reach us directly, or tell us whats wrong
           </Text>
         </View>
       </View>
 
       {/* Quick contact channels */}
-      <View style={styles.channelList}>
-        {channels.map((channel) => (
-          <TouchableOpacity
-            key={channel.key}
-            style={styles.channelCard}
-            onPress={channel.onPress}
-            activeOpacity={0.7}
-          >
-            <View style={styles.channelIconWrap}>
-              <Ionicons name={channel.icon} size={moderateScale(20)} color={ACCENT_TEXT} />
-            </View>
-            <View style={styles.channelTextWrap}>
-              <Text style={styles.channelLabel}>{channel.label}</Text>
-              <Text style={styles.channelDetail}>{channel.detail}</Text>
-            </View>
-          </TouchableOpacity>
-        ))}
+      <Text style={styles.sectionLabel}>Reach us directly</Text>
+      <View style={styles.card}>
+        {channels.map((channel, i) => {
+          const isLast = i === channels.length - 1;
+          return (
+            <TouchableOpacity
+              key={channel.key}
+              style={[styles.menuItem, !isLast && styles.menuItemBorder]}
+              onPress={channel.onPress}
+              activeOpacity={0.6}
+            >
+              <Ionicons
+                name={channel.icon}
+                size={moderateScale(18)}
+                color="#3C4350"
+                style={styles.menuIcon}
+              />
+              <View style={styles.textContainer}>
+                <Text style={styles.menuLabel}>{channel.label}</Text>
+                <Text style={styles.menuSubtitle}>{channel.detail}</Text>
+              </View>
+              <Ionicons
+                name="chevron-forward"
+                size={moderateScale(16)}
+                color="#B8BEC8"
+              />
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
-      {/* Unified problem type + message form */}
-      <View style={styles.formCard}>
-        <Text style={styles.sectionTitle}>WHATS THIS ABOUT?</Text>
+      {/* Problem type + message form */}
+      <Text style={[styles.sectionLabel, styles.sectionGap]}>Whats this about?</Text>
+      <View style={[styles.card, styles.formCard]}>
         <View style={styles.problemGrid}>
           {PROBLEM_TYPES.map((option) => {
             const isSelected = problemType === option.key;
@@ -179,11 +190,13 @@ export default function ContactSupportScreen({
                 style={[styles.problemCard, isSelected && styles.problemCardSelected]}
                 onPress={() => setProblemType(option.key)}
                 activeOpacity={0.7}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: isSelected }}
               >
                 <Ionicons
                   name={option.icon}
                   size={moderateScale(18)}
-                  color={isSelected ? ACCENT_TEXT : "#9CA3AF"}
+                  color={isSelected ? ACCENT : "#8892A2"}
                 />
                 <Text
                   style={[
@@ -198,12 +211,12 @@ export default function ContactSupportScreen({
           })}
         </View>
 
-        <Text style={[styles.sectionTitle, styles.fieldSpacing]}>MESSAGE</Text>
+        <Text style={[styles.fieldLabel, styles.fieldSpacing]}>Message</Text>
         <TextInput
           value={message}
           onChangeText={setMessage}
           placeholder="Describe your concern or what happened..."
-          placeholderTextColor="#9CA3AF"
+          placeholderTextColor="#A3ADBB"
           style={styles.textArea}
           multiline
           textAlignVertical="top"
@@ -214,8 +227,14 @@ export default function ContactSupportScreen({
           onPress={handleAttach}
           activeOpacity={0.6}
         >
-          <Ionicons name="add" size={moderateScale(16)} color="#9CA3AF" />
-          <Text style={styles.attachButtonText}>
+          <Ionicons
+            name={attachmentUri ? "checkmark-circle-outline" : "add"}
+            size={moderateScale(16)}
+            color={attachmentUri ? ACCENT : "#8892A2"}
+          />
+          <Text
+            style={[styles.attachButtonText, !!attachmentUri && { color: ACCENT }]}
+          >
             {attachmentUri ? "Screenshot attached" : "Attach a screenshot or photo"}
           </Text>
         </TouchableOpacity>
@@ -223,18 +242,21 @@ export default function ContactSupportScreen({
 
       {/* Submit */}
       <TouchableOpacity
-        style={[styles.submitButton, !canSubmit && { backgroundColor: "#E5E7EB" }]}
+        style={[styles.submitButton, !canSubmit && styles.submitButtonDisabled]}
         onPress={handleSubmit}
         disabled={!canSubmit}
         activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel="Send message"
+        accessibilityState={{ disabled: !canSubmit }}
       >
         {submitting ? (
           <ActivityIndicator color="#fff" />
         ) : (
           <Text
-            style={[styles.submitButtonText, !canSubmit && { color: "#9CA3AF" }]}
+            style={[styles.submitButtonText, !canSubmit && styles.submitButtonTextDisabled]}
           >
-            Send Message
+            Send message
           </Text>
         )}
       </TouchableOpacity>
@@ -243,147 +265,112 @@ export default function ContactSupportScreen({
 }
 
 const styles = StyleSheet.create({
-
-  content: {
-    paddingHorizontal: scale(20),
-  },
+  root: { flex: 1, backgroundColor: "#EAF0F8" },
+  content: { paddingHorizontal: scale(16) },
 
   header: {
-    paddingVertical: verticalScale(14),
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: verticalScale(10),
+    marginBottom: verticalScale(6),
   },
-
   backButton: {
-    width: scale(36),
-    height: scale(36),
-    borderRadius: scale(12),
-    marginRight: scale(12),
+    width: scale(32),
+    height: scale(32),
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: scale(8),
   },
-
-  headerTitle: {
-    fontSize: moderateScale(18),
-  },
-
+  headerTitle: { fontSize: moderateScale(16), fontWeight: "700", color: "#1A2230" },
   headerSubtitle: {
-    fontSize: moderateScale(13),
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
     marginTop: verticalScale(2),
   },
 
-  channelList: {
-    gap: verticalScale(12),
-    marginTop: verticalScale(8),
-    marginBottom: verticalScale(20),
+  sectionLabel: {
+    fontSize: moderateScale(11),
+    fontWeight: "500",
+    color: "#6B7A90",
+    marginLeft: scale(4),
+    marginBottom: verticalScale(6),
   },
+  sectionGap: { marginTop: verticalScale(18) },
 
-  channelCard: {
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: scale(14),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#DDE4EE",
+    overflow: "hidden",
+  },
+  menuItem: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fff",
-    borderRadius: scale(12),
-    padding: scale(14),
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 2 },
-      },
-      android: { elevation: 1 },
-    }),
+    paddingVertical: verticalScale(11),
+    paddingHorizontal: scale(14),
   },
-
-  channelIconWrap: {
-    width: scale(40),
-    height: scale(40),
-    borderRadius: scale(12),
-    backgroundColor: ACCENT_LIGHT,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: scale(14),
+  menuItemBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E3E8EF",
   },
-
-  channelTextWrap: {
-    flex: 1,
-  },
-
-  channelLabel: {
-    fontSize: moderateScale(15),
-    fontWeight: "700",
-    color: "#1D1D1D",
-  },
-
-  channelDetail: {
-    fontSize: moderateScale(12.5),
-    color: "#9CA3AF",
-    marginTop: verticalScale(3),
+  menuIcon: { width: scale(22), marginRight: scale(10) },
+  textContainer: { flex: 1, paddingRight: scale(8) },
+  menuLabel: { fontSize: moderateScale(13), fontWeight: "600", color: "#1A2230" },
+  menuSubtitle: {
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
+    marginTop: verticalScale(2),
   },
 
   formCard: {
-    backgroundColor: "#fff",
-    borderRadius: scale(12),
-    padding: scale(16),
-    marginBottom: verticalScale(20),
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 2 },
-      },
-      android: { elevation: 1 },
-    }),
+    padding: scale(14),
+    marginBottom: verticalScale(18),
   },
-
-  sectionTitle: {
-    fontSize: moderateScale(12),
-    fontWeight: "600",
-    color: "#9CA3AF",
-    letterSpacing: 0.5,
-    marginBottom: verticalScale(10),
+  fieldLabel: {
+    fontSize: moderateScale(11),
+    fontWeight: "500",
+    color: "#6B7A90",
+    marginBottom: verticalScale(6),
+    marginLeft: scale(2),
   },
-
-  fieldSpacing: {
-    marginTop: verticalScale(18),
-  },
+  fieldSpacing: { marginTop: verticalScale(16) },
 
   problemGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: scale(10),
   },
-
   problemCard: {
     width: "47%",
     borderRadius: scale(12),
-    borderWidth: 1.5,
-    borderColor: "#F1F2F4",
-    backgroundColor: "#fff",
-    paddingVertical: verticalScale(14),
+    borderWidth: 1,
+    borderColor: "#DDE4EE",
+    backgroundColor: "#FFFFFF",
+    paddingVertical: verticalScale(12),
     paddingHorizontal: scale(12),
   },
-
   problemCardSelected: {
     borderColor: ACCENT,
-    backgroundColor: ACCENT_LIGHT,
+    backgroundColor: "#EEF3FA",
   },
-
   problemLabel: {
-    fontSize: moderateScale(13.5),
-    fontWeight: "700",
-    color: "#1D1D1D",
+    fontSize: moderateScale(12.5),
+    fontWeight: "600",
+    color: "#1A2230",
     marginTop: verticalScale(8),
   },
-
-  problemLabelSelected: {
-    color: ACCENT_TEXT,
-  },
+  problemLabelSelected: { color: ACCENT },
 
   textArea: {
-    backgroundColor: "#1D1D1D",
-    borderRadius: scale(12),
-    paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(14),
-    fontSize: moderateScale(14),
-    color: "#fff",
+    backgroundColor: "#F3F6FB",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#DDE4EE",
+    borderRadius: scale(10),
+    paddingHorizontal: scale(12),
+    paddingVertical: verticalScale(11),
+    fontSize: moderateScale(13),
+    color: "#1A2230",
     minHeight: verticalScale(90),
   },
 
@@ -393,33 +380,27 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1,
     borderStyle: "dashed",
-    borderColor: "#D1D5DB",
-    borderRadius: scale(12),
-    paddingVertical: verticalScale(14),
-    marginTop: verticalScale(14),
+    borderColor: "#C9D2DF",
+    borderRadius: scale(10),
+    paddingVertical: verticalScale(12),
+    marginTop: verticalScale(12),
     gap: scale(6),
   },
-
   attachButtonText: {
-    fontSize: moderateScale(13),
-    color: "#9CA3AF",
+    fontSize: moderateScale(12),
+    color: "#6B7A90",
     fontWeight: "500",
   },
 
   submitButton: {
-    backgroundColor: ACCENT,
-    borderRadius: scale(12),
-    paddingVertical: verticalScale(16),
+    backgroundColor: "#141D2B",
+    borderRadius: 12,
+    paddingVertical: verticalScale(14),
     alignItems: "center",
     justifyContent: "center",
     marginBottom: verticalScale(34),
   },
-
-
-  submitButtonText: {
-    fontSize: moderateScale(15.5),
-    fontWeight: "700",
-    color: "#fff",
-  },
-
+  submitButtonDisabled: { backgroundColor: "#D5DCE7" },
+  submitButtonText: { fontSize: moderateScale(14), fontWeight: "600", color: "#FFFFFF" },
+  submitButtonTextDisabled: { color: "#8892A2" },
 });

@@ -1,3 +1,4 @@
+
 import React from "react";
 import {
   View,
@@ -5,11 +6,16 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { scale, verticalScale, moderateScale } from "react-native-size-matters";
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+} from "react-native-size-matters";
 import Ionicons from "@expo/vector-icons/Ionicons";
+
+const ACCENT = "#2F5D8A";
 
 interface PolicySection {
   key: string;
@@ -68,145 +74,209 @@ export default function PrivacyPolicyScreen({
 
   return (
     <ScrollView
-      className="flex-1 bg-[#F5F6F5]"
+      style={styles.root}
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: insets.top,
+          paddingTop: insets.top + verticalScale(6),
           paddingBottom: bottomClearance + verticalScale(48),
         },
       ]}
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View className="flex-row items-center" style={styles.header}>
+      <View style={styles.header}>
         <TouchableOpacity
-          className="items-center justify-center" style={styles.backButton}
+          style={styles.backButton}
           onPress={onBack}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
         >
-          <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
-        </TouchableOpacity>
-        <View>
-          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Privacy Policy</Text>
-          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Last updated: {lastUpdated}</Text>
-        </View>
-      </View>
-
-      {/* Highlighted intro banner */}
-      <View className="flex-row bg-[#DCEEFF]" style={styles.banner}>
-        <View className="items-center justify-center bg-[#C7E3FF]" style={styles.bannerIconWrap}>
           <Ionicons
-            name="shield-checkmark-outline"
-            size={moderateScale(18)}
-            color="#16A34A"
+            name="arrow-back"
+            size={moderateScale(20)}
+            color="#1A2230"
           />
-        </View>
-        <View className="flex-1">
-          <Text className="font-bold text-[#2563EB]" style={styles.bannerTitle}>Your privacy matters</Text>
-          <Text className="text-[#4B78A8]" style={styles.bannerBody}>
-            We collect only what is needed to operate the recycling program
-            and never sell personal data.
+        </TouchableOpacity>
+
+        <View>
+          <Text style={styles.headerTitle}>
+            Privacy policy
+          </Text>
+
+          <Text style={styles.headerSubtitle}>
+            Last updated: {lastUpdated}
           </Text>
         </View>
       </View>
 
-      {/* Sections — static, all shown at once (not collapsible) */}
-      <View className="bg-white" style={styles.card}>
-        {sections.map((section, i) => (
-          <View
-            key={section.key}
-            className={i !== sections.length - 1 ? "border-b border-[#F1F2F4]" : ""}
-            style={styles.section}
-          >
-            <Text className="font-bold text-[#1D1D1D]" style={styles.sectionTitle}>{section.title}</Text>
-            <Text className="text-[#6B7280]" style={styles.sectionBody}>{section.body}</Text>
-          </View>
-        ))}
+      {/* Privacy introduction banner */}
+      <View style={styles.banner}>
+        <View style={styles.bannerIconWrap}>
+          <Ionicons
+            name="shield-checkmark-outline"
+            size={moderateScale(20)}
+            color={ACCENT}
+          />
+        </View>
+
+        <View style={styles.bannerTextWrap}>
+          <Text style={styles.bannerTitle}>
+            Your privacy matters
+          </Text>
+
+          <Text style={styles.bannerBody}>
+            We collect only what is needed to operate the
+            recycling program and never sell personal data.
+          </Text>
+        </View>
+      </View>
+
+      {/* Privacy policy sections */}
+      <Text style={styles.sectionLabel}>
+        Privacy information
+      </Text>
+
+      <View style={styles.card}>
+        {sections.map((section, i) => {
+          const isLast = i === sections.length - 1;
+
+          return (
+            <View
+              key={section.key}
+              style={[
+                styles.section,
+                !isLast && styles.sectionBorder,
+              ]}
+            >
+              <Text style={styles.sectionTitle}>
+                {section.title}
+              </Text>
+
+              <Text style={styles.sectionBody}>
+                {section.body}
+              </Text>
+            </View>
+          );
+        })}
       </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: "#EAF0F8",
+  },
 
   content: {
-    paddingHorizontal: scale(20),
+    paddingHorizontal: scale(16),
   },
 
   header: {
-    paddingVertical: verticalScale(14),
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: verticalScale(10),
+    marginBottom: verticalScale(6),
   },
 
   backButton: {
-    width: scale(36),
-    height: scale(36),
-    borderRadius: scale(12),
-    marginRight: scale(12),
+    width: scale(32),
+    height: scale(32),
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: scale(8),
   },
 
   headerTitle: {
-    fontSize: moderateScale(18),
+    fontSize: moderateScale(16),
+    fontWeight: "700",
+    color: "#1A2230",
   },
 
   headerSubtitle: {
-    fontSize: moderateScale(13),
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
     marginTop: verticalScale(2),
   },
 
-banner: {
-  
-  borderRadius: scale(12),
-  padding: scale(16),
-  marginTop: verticalScale(8),
-  marginBottom: verticalScale(20),
+card: {
+  backgroundColor: "#FFFFFF",
+  borderRadius: scale(14),
+  borderWidth: StyleSheet.hairlineWidth,
+  borderColor: "#DDE4EE",
+  overflow: "hidden",
+  marginBottom: verticalScale(30),
 },
 
-bannerIconWrap: {
-  width: scale(32),
-  height: scale(32),
-  borderRadius: scale(12),
-  marginRight: scale(12),
-},
-
-bannerTitle: {
-  fontSize: moderateScale(14.5),
-  marginBottom: verticalScale(4),
-},
-
-bannerBody: {
-  fontSize: moderateScale(13),
-  lineHeight: moderateScale(19),
-},
-
-  card: {
+  banner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    backgroundColor: "#FFFFFF",
     borderRadius: scale(12),
-    paddingHorizontal: scale(16),
-    paddingBottom: verticalScale(8),
-    marginBottom: verticalScale(28),
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 2 },
-      },
-      android: { elevation: 1 },
-    }),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#DDE4EE",
+    padding: scale(16),
+    marginBottom: verticalScale(20),
   },
 
-  section: {
-    paddingVertical: verticalScale(16),
+  bannerIconWrap: {
+    width: scale(40),
+    height: scale(40),
+    borderRadius: scale(12),
+    backgroundColor: "#DCE6F4",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: scale(12),
   },
 
+  bannerTextWrap: {
+    flex: 1,
+  },
 
-  sectionTitle: {
-    fontSize: moderateScale(15),
+  bannerTitle: {
+    fontSize: moderateScale(13),
+    fontWeight: "700",
+    color: "#1A2230",
+    marginBottom: verticalScale(6),
+  },
+
+  bannerBody: {
+    fontSize: moderateScale(12),
+    lineHeight: moderateScale(19),
+    color: "#6B7A90",
+  },
+
+  sectionLabel: {
+    fontSize: moderateScale(11),
+    fontWeight: "500",
+    color: "#6B7A90",
+    marginLeft: scale(4),
     marginBottom: verticalScale(8),
   },
 
+  section: {
+    paddingVertical: verticalScale(18),
+    paddingHorizontal: scale(16),
+  },
+
+  sectionBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E3E8EF",
+  },
+
+  sectionTitle: {
+    fontSize: moderateScale(13),
+    fontWeight: "700",
+    color: "#1A2230",
+    marginBottom: verticalScale(10),
+  },
+
   sectionBody: {
-    fontSize: moderateScale(13.5),
+    fontSize: moderateScale(12),
     lineHeight: moderateScale(20),
+    color: "#6B7A90",
   },
 });
