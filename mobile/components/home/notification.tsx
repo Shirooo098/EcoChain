@@ -1,32 +1,19 @@
-
-import React, {
-  useCallback,
-  useEffect,
-  useState,
-} from "react";
-
+import React, { useCallback, useState } from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  FlatList,
   ActivityIndicator,
+  FlatList,
   Modal,
+  RefreshControl,
   ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
-
-import { router } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-import {
-  scale,
-  verticalScale,
-  moderateScale,
-} from "react-native-size-matters";
-
 import Ionicons from "@expo/vector-icons/Ionicons";
-
+import { router, useFocusEffect } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { moderateScale, scale, verticalScale } from "react-native-size-matters";
 import {
   fetchMyAnnouncements,
   getReadIds,
@@ -34,507 +21,322 @@ import {
   timeAgo,
   type RawAnnouncement,
 } from "../../lib/announcements";
-
+import {
+  fetchMyNotifications,
+  markNotificationAsRead,
+  type UserNotification,
+} from "../../lib/notifications";
 import { useAuth } from "../../hooks/use-auth";
 
-const ACCENT = "#2F5D8A";
-
-type NotificationType = "alert" | "info" | "reminder";
-
-type NotificationItemData = {
+const NAVY = "#2F5D8A";
+const INK = "#1A2230";
+const MUTED = "#6B7A90";
+const BORDER = "#DDE4EE";
+type Kind = "alert" | "info" | "reminder" | "cancelled";
+type Entry = {
+  key: string;
+  source: "announcement" | "personal";
   id: string;
-  type: NotificationType;
+  kind: Kind;
   title: string;
   description: string;
-  timeAgo: string;
+  createdAt: string;
   unread: boolean;
 };
-
-const ICON_CONFIG: Record<
-  NotificationType,
-  {
-    name: keyof typeof Ionicons.glyphMap;
-    bg: string;
-    color: string;
-  }
+const ICONS: Record<
+  Kind,
+  { name: keyof typeof Ionicons.glyphMap; color: string; bg: string }
 > = {
-  alert: {
-    name: "warning-outline",
-    bg: "#FDF0D5",
-    color: "#C58A28",
-  },
-  info: {
-    name: "information-circle-outline",
-    bg: "#DCE6F4",
-    color: ACCENT,
-  },
-  reminder: {
-    name: "notifications-outline",
-    bg: "#E8EDF4",
-    color: "#6B7A90",
-  },
+  alert: { name: "warning-outline", color: "#B7791F", bg: "#FDF0D5" },
+  info: { name: "information-circle-outline", color: NAVY, bg: "#DCE6F4" },
+  reminder: { name: "notifications-outline", color: MUTED, bg: "#E8EDF4" },
+  cancelled: { name: "close-circle-outline", color: "#B45353", bg: "#FBEAEA" },
 };
+const priorityKind = (priority: RawAnnouncement["priority"]): Kind =>
+  priority === "high" ? "alert" : priority === "low" ? "reminder" : "info";
 
-function priorityToType(
-  priority: RawAnnouncement["priority"],
-): NotificationType {
-  if (priority === "high") return "alert";
-  if (priority === "low") return "reminder";
-  return "info";
-}
-
-// Notification card
-function NotificationCard({
-  item,
-  onPress,
-}: {
-  item: NotificationItemData;
-  onPress: () => void;
-}) {
-  const icon = ICON_CONFIG[item.type];
-
-  return (
-    <TouchableOpacity
-      style={[
-        styles.card,
-        item.unread && styles.cardUnread,
-      ]}
-      activeOpacity={0.7}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${item.title}, ${
-        item.unread ? "unread" : "read"
-      }`}
-    >
-      {item.unread && (
-        <View style={styles.accentBar} />
-      )}
-
-      <View
-        style={[
-          styles.iconWrap,
-          { backgroundColor: icon.bg },
-        ]}
-      >
-        <Ionicons
-          name={icon.name}
-          size={moderateScale(20)}
-          color={icon.color}
-        />
-      </View>
-
-      <View style={styles.cardBody}>
-        <View style={styles.titleRow}>
-          <Text style={styles.cardTitle}>
-            {item.title}
-          </Text>
-
-          {item.unread && (
-            <View style={styles.unreadDot} />
-          )}
-        </View>
-
-        <Text
-          style={styles.cardDescription}
-          numberOfLines={3}
-        >
-          {item.description}
-        </Text>
-
-        <View style={styles.timeRow}>
-          <Ionicons
-            name="time-outline"
-            size={moderateScale(12)}
-            color="#6B7A90"
-          />
-
-          <Text style={styles.cardTime}>
-            {item.timeAgo}
-          </Text>
-
-          <View style={styles.readMoreWrap}>
-            <Text style={styles.readMoreText}>
-              Read more
-            </Text>
-
-            <Ionicons
-              name="chevron-forward"
-              size={moderateScale(12)}
-              color={ACCENT}
-            />
-          </View>
-        </View>
-      </View>
-    </TouchableOpacity>
-  );
-}
-
-// Main notification screen
 export default function Notification() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const userId = user?.id;
-
-  const [items, setItems] = useState<
-    NotificationItemData[]
-  >([]);
-
+  const [items, setItems] = useState<Entry[]>([]);
+  const [selected, setSelected] = useState<Entry | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [offline, setOffline] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [stale, setStale] = useState(false);
+  const [personalError, setPersonalError] = useState(false);
 
-  const [
-    selectedNotification,
-    setSelectedNotification,
-  ] = useState<NotificationItemData | null>(null);
-
-  // Refresh notifications
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const [result, readIds] = await Promise.all([
-        fetchMyAnnouncements(),
-        getReadIds(userId),
-      ]);
-
-      setStale(result.stale);
-
-      setItems(
-        result.data.map((a) => ({
-          id: a.id,
-          type: priorityToType(a.priority),
-          title: a.title,
-          description: a.description,
-          timeAgo: timeAgo(a.sentAt),
-          unread: !readIds.has(a.id),
-        })),
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Failed to load notifications.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [userId]);
-
-  // Initial fetch
-  useEffect(() => {
-    let cancelled = false;
-
-    const fetchNotifications = async () => {
+  const load = useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
+      setError(null);
       try {
-        const [result, readIds] = await Promise.all([
-          fetchMyAnnouncements(),
-          getReadIds(userId),
-        ]);
-
-        if (cancelled) return;
-
-        setStale(result.stale);
-
-        setItems(
-          result.data.map((a) => ({
-            id: a.id,
-            type: priorityToType(a.priority),
-            title: a.title,
-            description: a.description,
-            timeAgo: timeAgo(a.sentAt),
-            unread: !readIds.has(a.id),
-          })),
+        // Allow announcements to load even if the personal notification API is temporarily unavailable.
+        const [announcementResult, readResult, personalResult] =
+          await Promise.allSettled([
+            fetchMyAnnouncements(),
+            getReadIds(userId),
+            fetchMyNotifications(),
+          ]);
+        const announcements =
+          announcementResult.status === "fulfilled"
+            ? announcementResult.value
+            : null;
+        const readIds =
+          readResult.status === "fulfilled"
+            ? readResult.value
+            : new Set<string>();
+        const personal =
+          personalResult.status === "fulfilled" ? personalResult.value : [];
+        setOffline(Boolean(announcements?.stale));
+        setPersonalError(personalResult.status === "rejected");
+        if (!announcements && personalResult.status === "rejected") {
+          throw new Error("Unable to load notifications. Please try again.");
+        }
+        const combined: Entry[] = [
+          ...(announcements?.data ?? []).map(
+            (a): Entry => ({
+              key: `announcement:${a.id}`,
+              source: "announcement",
+              id: a.id,
+              kind: priorityKind(a.priority),
+              title: a.title,
+              description: a.description,
+              createdAt: a.sentAt,
+              unread: !readIds.has(a.id),
+            }),
+          ),
+          ...personal.map(
+            (n: UserNotification): Entry => ({
+              key: `personal:${n.id}`,
+              source: "personal",
+              id: n.id,
+              kind: n.type === "redemption_cancelled" ? "cancelled" : "info",
+              title: n.title,
+              description: n.message,
+              createdAt: n.createdAt,
+              unread: !n.isRead,
+            }),
+          ),
+        ].sort(
+          (a, b) =>
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
         );
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Failed to load notifications.",
-          );
-        }
+        setItems(combined);
+      } catch (e) {
+        setError(
+          e instanceof Error ? e.message : "Unable to load notifications.",
+        );
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        setLoading(false);
+        setRefreshing(false);
       }
-    };
+    },
+    [userId],
+  );
 
-    void fetchNotifications();
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
 
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
-
-  // Open announcement popup
-  const handlePress = async (
-    item: NotificationItemData,
-  ) => {
-    // Open popup immediately
-    setSelectedNotification(item);
-
-    // Already read
+  const openItem = async (item: Entry) => {
+    setSelected(item);
     if (!item.unread) return;
-
     try {
-      await markAsRead(item.id, userId);
-
+      if (item.source === "personal") await markNotificationAsRead(item.id);
+      else await markAsRead(item.id, userId);
       setItems((prev) =>
-        prev.map((n) =>
-          n.id === item.id
-            ? { ...n, unread: false }
-            : n,
-        ),
+        prev.map((n) => (n.key === item.key ? { ...n, unread: false } : n)),
       );
-    } catch (err) {
-      console.warn(
-        "Failed to mark notification as read:",
-        err,
+      setSelected((prev) =>
+        prev?.key === item.key ? { ...prev, unread: false } : prev,
       );
+    } catch (e) {
+      console.warn("Unable to mark notification as read:", e);
     }
   };
 
-  const closeModal = () => {
-    setSelectedNotification(null);
-  };
-
-  const unreadCount = items.filter(
-    (item) => item.unread,
-  ).length;
-
+  const unreadCount = items.filter((n) => n.unread).length;
   return (
     <View style={styles.root}>
-      {/* Header */}
       <View
-        style={[
-          styles.header,
-          {
-            paddingTop:
-              insets.top + verticalScale(6),
-          },
-        ]}
+        style={[styles.header, { paddingTop: insets.top + verticalScale(6) }]}
       >
         <TouchableOpacity
-          style={styles.backButton}
           onPress={() => router.back()}
-          activeOpacity={0.6}
-          accessibilityRole="button"
+          style={styles.back}
           accessibilityLabel="Go back"
         >
-          <Ionicons
-            name="arrow-back"
-            size={moderateScale(20)}
-            color="#1A2230"
-          />
+          <Ionicons name="arrow-back" size={moderateScale(21)} color={INK} />
         </TouchableOpacity>
+       <View style={styles.headerText}>
+  <Text style={styles.headerTitle}>
+    Notifications
+  </Text>
 
-        <View style={styles.headerText}>
-          <Text style={styles.headerTitle}>
-            Notifications
-          </Text>
-
-          <Text style={styles.headerSubtitle}>
-            Stay updated with EcoChain
-          </Text>
-        </View>
-
-        {stale && (
-          <View style={styles.offlineBadge}>
-            <Text style={styles.offlineText}>
-              Offline
-            </Text>
-          </View>
+  <Text style={styles.headerSubtitle}>
+    Stay updated with EcoChain
+  </Text>
+</View>
+        {offline && <Text style={styles.offline}>Offline</Text>}
+      </View>
+      <View style={styles.summary}>
+        <Text style={styles.summaryText}>Recent notifications</Text>
+        {unreadCount > 0 && (
+          <Text style={styles.unreadBadge}>{unreadCount} unread</Text>
         )}
       </View>
-
-      {/* Notification summary */}
-      {!loading && !error && (
-        <View style={styles.summaryRow}>
-          <Text style={styles.sectionLabel}>
-            Recent notifications
-          </Text>
-
-          {unreadCount > 0 && (
-            <View style={styles.unreadBadge}>
-              <Text style={styles.unreadBadgeText}>
-                {unreadCount} unread
-              </Text>
-            </View>
-          )}
-        </View>
+      {personalError && !loading && (
+        <Text style={styles.warning}>
+          Personal notifications couldnt load. Pull down to retry.
+        </Text>
       )}
-
-      {/* Main content */}
-      {loading ? (
-        <View style={styles.centerContent}>
-          <ActivityIndicator
-            size="large"
-            color={ACCENT}
-          />
-
-          <Text style={styles.loadingText}>
-            Loading notifications...
-          </Text>
+      {loading && items.length === 0 ? (
+        <View style={styles.center}>
+          <ActivityIndicator color={NAVY} size="large" />
+          <Text style={styles.subtitle}>Loading notifications...</Text>
         </View>
-      ) : error ? (
-        <View style={styles.centerContent}>
-          <Ionicons
-            name="alert-circle-outline"
-            size={moderateScale(42)}
-            color="#B45353"
-          />
-
-          <Text style={styles.stateText}>
-            {error}
-          </Text>
-
-          <TouchableOpacity
-            style={styles.retryBtn}
-            onPress={() => void load()}
-          >
-            <Text style={styles.retryText}>
-              Try again
-            </Text>
+      ) : error && items.length === 0 ? (
+        <View style={styles.center}>
+          <Text style={styles.subtitle}>{error}</Text>
+          <TouchableOpacity onPress={() => void load()} style={styles.action}>
+            <Text style={styles.actionText}>Try again</Text>
           </TouchableOpacity>
-        </View>
-      ) : items.length === 0 ? (
-        <View style={styles.centerContent}>
-          <View style={styles.emptyIconWrap}>
-            <Ionicons
-              name="notifications-outline"
-              size={moderateScale(34)}
-              color={ACCENT}
-            />
-          </View>
-
-          <Text style={styles.emptyTitle}>
-            No notifications yet
-          </Text>
-
-          <Text style={styles.stateText}>
-            Youre all caught up! New announcements
-            and updates will appear here.
-          </Text>
         </View>
       ) : (
         <FlatList
           data={items}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <NotificationCard
-              item={item}
-              onPress={() => void handlePress(item)}
+          keyExtractor={(item) => item.key}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => void load(true)}
+              tintColor={NAVY}
             />
-          )}
-          showsVerticalScrollIndicator={false}
+          }
           contentContainerStyle={[
-            styles.listContent,
-            {
-              paddingBottom:
-                insets.bottom + verticalScale(100),
-            },
+            styles.list,
+            { paddingBottom: insets.bottom + verticalScale(45) },
           ]}
+          ListEmptyComponent={
+            <View style={styles.center}>
+              <Ionicons
+                name="notifications-outline"
+                color={NAVY}
+                size={moderateScale(38)}
+              />
+              <Text style={styles.emptyTitle}>No notifications yet</Text>
+              <Text style={styles.subtitle}>
+                Announcements and reward updates will appear here.
+              </Text>
+            </View>
+          }
+          renderItem={({ item }) => {
+            const icon = ICONS[item.kind];
+            return (
+              <TouchableOpacity
+                style={[styles.card, item.unread && styles.cardUnread]}
+                activeOpacity={0.75}
+                onPress={() => void openItem(item)}
+              >
+                {item.unread && <View style={styles.accent} />}
+                <View style={[styles.iconBox, { backgroundColor: icon.bg }]}>
+                  <Ionicons
+                    name={icon.name}
+                    size={moderateScale(21)}
+                    color={icon.color}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <View style={styles.titleRow}>
+                    <Text style={styles.cardTitle}>{item.title}</Text>
+                    {item.unread && <View style={styles.dot} />}
+                  </View>
+                  <Text style={styles.description} numberOfLines={3}>
+                    {item.description}
+                  </Text>
+                  <View style={styles.bottomRow}>
+                    <Ionicons
+                      name="time-outline"
+                      size={moderateScale(12)}
+                      color={MUTED}
+                    />
+                    <Text style={styles.time}>{timeAgo(item.createdAt)}</Text>
+                    <Text style={styles.readMore}>Read more ›</Text>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            );
+          }}
         />
       )}
-
-      {/* Announcement details modal */}
       <Modal
-        visible={selectedNotification !== null}
+        visible={selected !== null}
         transparent
         animationType="fade"
+        onRequestClose={() => setSelected(null)}
         statusBarTranslucent
-        onRequestClose={closeModal}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContainer}>
-            {selectedNotification && (
+        <View style={styles.overlay}>
+          <View style={styles.modal}>
+            {selected && (
               <>
-                {/* Modal header */}
                 <View style={styles.modalHeader}>
                   <View
                     style={[
-                      styles.modalIconWrap,
-                      {
-                        backgroundColor:
-                          ICON_CONFIG[
-                            selectedNotification.type
-                          ].bg,
-                      },
+                      styles.iconBox,
+                      { backgroundColor: ICONS[selected.kind].bg },
                     ]}
                   >
                     <Ionicons
-                      name={
-                        ICON_CONFIG[
-                          selectedNotification.type
-                        ].name
-                      }
+                      name={ICONS[selected.kind].name}
                       size={moderateScale(24)}
-                      color={
-                        ICON_CONFIG[
-                          selectedNotification.type
-                        ].color
-                      }
+                      color={ICONS[selected.kind].color}
                     />
                   </View>
-
                   <TouchableOpacity
-                    style={styles.modalCloseButton}
-                    onPress={closeModal}
-                    accessibilityRole="button"
-                    accessibilityLabel="Close announcement"
+                    onPress={() => setSelected(null)}
+                    style={styles.close}
                   >
                     <Ionicons
                       name="close"
-                      size={moderateScale(22)}
-                      color="#6B7A90"
+                      size={moderateScale(23)}
+                      color={MUTED}
                     />
                   </TouchableOpacity>
                 </View>
-
-                {/* Announcement title */}
-                <Text style={styles.modalTitle}>
-                  {selectedNotification.title}
-                </Text>
-
-                {/* Announcement time */}
-                <View style={styles.modalTimeRow}>
-                  <Ionicons
-                    name="time-outline"
-                    size={moderateScale(14)}
-                    color="#6B7A90"
-                  />
-
-                  <Text style={styles.modalTime}>
-                    {selectedNotification.timeAgo}
-                  </Text>
-                </View>
-
-                {/* Divider */}
-                <View style={styles.modalDivider} />
-
-                {/* Full announcement */}
+                <Text style={styles.modalTitle}>{selected.title}</Text>
+                <Text style={styles.time}>{timeAgo(selected.createdAt)}</Text>
+                <View style={styles.rule} />
                 <ScrollView
                   style={styles.modalScroll}
                   showsVerticalScrollIndicator={false}
-                  nestedScrollEnabled
                 >
                   <Text style={styles.modalDescription}>
-                    {selectedNotification.description}
+                    {selected.description}
                   </Text>
                 </ScrollView>
-
-                {/* Close action */}
+                {selected.kind === "cancelled" && (
+                  <View style={styles.refundBanner}>
+                    <Ionicons
+                      name="checkmark-circle-outline"
+                      color="#287954"
+                      size={moderateScale(19)}
+                    />
+                    <Text style={styles.refundText}>
+                      Points refunded to your account
+                    </Text>
+                  </View>
+                )}
                 <TouchableOpacity
-                  style={styles.modalButton}
-                  onPress={closeModal}
-                  activeOpacity={0.8}
+                  style={styles.action}
+                  onPress={() => setSelected(null)}
                 >
-                  <Text style={styles.modalButtonText}>
-                    Got it
-                  </Text>
+                  <Text style={styles.actionText}>Got it</Text>
                 </TouchableOpacity>
               </>
             )}
@@ -546,116 +348,87 @@ export default function Notification() {
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: "#EAF0F8",
-  },
-
-  // Header
+  root: { flex: 1, backgroundColor: "#EAF0F8" },
   header: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: scale(16),
-    paddingBottom: verticalScale(16),
+    paddingBottom: verticalScale(17),
   },
-
-  backButton: {
-    width: scale(32),
-    height: scale(32),
-    alignItems: "center",
+  back: {
+    width: scale(35),
+    height: scale(35),
     justifyContent: "center",
     marginRight: scale(8),
   },
-
   headerText: {
-    flex: 1,
-  },
+  flex: 1,
+  alignItems: "flex-start",
+  justifyContent: "center",
+},
 
-  headerTitle: {
-    fontSize: moderateScale(16),
-    fontWeight: "700",
-    color: "#1A2230",
+headerTitle: {
+  fontSize: moderateScale(20),
+  fontWeight: "700",
+  color: "#1A2230",
+  textAlign: "left",
+},
+headerSubtitle: {
+  fontSize: moderateScale(11),
+  color: "#6B7A90",
+  marginTop: verticalScale(4),
+  textAlign: "left",
+},
+  subtitle: {
+    fontSize: moderateScale(12),
+    color: MUTED,
+    marginTop: verticalScale(4),
+    textAlign: "center",
   },
-
-  headerSubtitle: {
-    fontSize: moderateScale(11),
-    color: "#6B7A90",
-    marginTop: verticalScale(2),
-  },
-
-  offlineBadge: {
-    backgroundColor: "#FDF0D5",
-    paddingHorizontal: scale(10),
-    paddingVertical: verticalScale(5),
-    borderRadius: scale(8),
-  },
-
-  offlineText: {
-    fontSize: moderateScale(10),
-    fontWeight: "600",
-    color: "#B7791F",
-  },
-
-  // Summary
-  summaryRow: {
+  summary: {
     flexDirection: "row",
-    alignItems: "center",
     justifyContent: "space-between",
+    alignItems: "center",
     paddingHorizontal: scale(20),
     marginBottom: verticalScale(12),
   },
-
-  sectionLabel: {
-    fontSize: moderateScale(11),
-    fontWeight: "500",
-    color: "#6B7A90",
-  },
-
+  summaryText: { color: MUTED, fontSize: moderateScale(11) },
   unreadBadge: {
+    color: NAVY,
     backgroundColor: "#DCE6F4",
+    borderRadius: scale(20),
     paddingHorizontal: scale(10),
     paddingVertical: verticalScale(5),
-    borderRadius: scale(20),
-  },
-
-  unreadBadgeText: {
     fontSize: moderateScale(10),
     fontWeight: "700",
-    color: ACCENT,
   },
-
-  // Notification list
-  listContent: {
-    paddingHorizontal: scale(16),
-    gap: verticalScale(12),
+  offline: { color: "#B7791F", fontSize: moderateScale(11) },
+  warning: {
+    marginHorizontal: scale(16),
+    marginBottom: verticalScale(10),
+    color: "#B7791F",
+    fontSize: moderateScale(11),
   },
-
+  list: { paddingHorizontal: scale(16), gap: verticalScale(12), flexGrow: 1 },
   card: {
     flexDirection: "row",
-    alignItems: "flex-start",
     backgroundColor: "#FFFFFF",
     borderRadius: scale(14),
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "#DDE4EE",
-    padding: scale(16),
+    borderWidth: 1,
+    borderColor: BORDER,
+    padding: scale(15),
     overflow: "hidden",
   },
-
-  cardUnread: {
-    backgroundColor: "#F8FBFF",
-    borderColor: "#B8CDE5",
-  },
-
-  accentBar: {
+  cardUnread: { backgroundColor: "#F8FBFF", borderColor: "#B8CDE5" },
+  accent: {
     position: "absolute",
     left: 0,
     top: 0,
     bottom: 0,
     width: scale(4),
-    backgroundColor: ACCENT,
+    backgroundColor: NAVY,
   },
-
-  iconWrap: {
+  iconBox: {
     width: scale(42),
     height: scale(42),
     borderRadius: scale(12),
@@ -663,207 +436,121 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: scale(12),
   },
-
-  cardBody: {
-    flex: 1,
-  },
-
   titleRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: verticalScale(6),
   },
-
   cardTitle: {
     flex: 1,
     fontSize: moderateScale(13),
     fontWeight: "700",
-    color: "#1A2230",
+    color: INK,
   },
-
-  unreadDot: {
+  dot: {
     width: scale(7),
     height: scale(7),
     borderRadius: scale(4),
-    backgroundColor: ACCENT,
+    backgroundColor: NAVY,
     marginLeft: scale(8),
   },
-
-  cardDescription: {
+  description: {
     fontSize: moderateScale(12),
     lineHeight: moderateScale(19),
-    color: "#6B7A90",
+    color: MUTED,
   },
-
-  timeRow: {
+  bottomRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: scale(5),
-    marginTop: verticalScale(10),
+    marginTop: verticalScale(11),
   },
-
-  cardTime: {
-    fontSize: moderateScale(11),
-    color: "#6B7A90",
-  },
-
-  readMoreWrap: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: scale(2),
+  time: { fontSize: moderateScale(11), color: MUTED },
+  readMore: {
     marginLeft: "auto",
-  },
-
-  readMoreText: {
-    fontSize: moderateScale(10),
+    fontSize: moderateScale(11),
+    color: NAVY,
     fontWeight: "600",
-    color: ACCENT,
   },
-
-  // Loading and empty states
-  centerContent: {
+  center: {
     flex: 1,
+    minHeight: verticalScale(230),
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: scale(28),
+    padding: scale(28),
   },
-
-  loadingText: {
-    fontSize: moderateScale(12),
-    color: "#6B7A90",
-    marginTop: verticalScale(14),
-  },
-
-  stateText: {
-    fontSize: moderateScale(12),
-    lineHeight: moderateScale(19),
-    color: "#6B7A90",
-    textAlign: "center",
-    marginTop: verticalScale(12),
-  },
-
-  emptyIconWrap: {
-    width: scale(72),
-    height: scale(72),
-    borderRadius: scale(18),
-    backgroundColor: "#DCE6F4",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: verticalScale(16),
-  },
-
   emptyTitle: {
-    fontSize: moderateScale(15),
+    marginTop: verticalScale(12),
+    color: INK,
     fontWeight: "700",
-    color: "#1A2230",
+    fontSize: moderateScale(14),
   },
-
-  retryBtn: {
-    backgroundColor: ACCENT,
-    paddingHorizontal: scale(24),
-    paddingVertical: verticalScale(12),
-    borderRadius: scale(12),
-    marginTop: verticalScale(20),
-  },
-
-  retryText: {
-    fontSize: moderateScale(12),
-    fontWeight: "700",
-    color: "#FFFFFF",
-  },
-
-  // Announcement popup
-  modalOverlay: {
+  overlay: {
     flex: 1,
-    backgroundColor: "rgba(15, 23, 42, 0.55)",
-    justifyContent: "center",
+    backgroundColor: "rgba(15,25,40,0.5)",
     alignItems: "center",
-    paddingHorizontal: scale(20),
+    justifyContent: "center",
+    padding: scale(20),
   },
-
-  modalContainer: {
+  modal: {
     width: "100%",
-    maxWidth: 420,
-    maxHeight: "80%",
+    maxHeight: "78%",
     backgroundColor: "#FFFFFF",
-    borderRadius: scale(20),
-    padding: scale(22),
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "#DDE4EE",
+    borderRadius: scale(18),
+    padding: scale(20),
   },
-
   modalHeader: {
     flexDirection: "row",
-    alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: verticalScale(18),
-  },
-
-  modalIconWrap: {
-    width: scale(50),
-    height: scale(50),
-    borderRadius: scale(14),
     alignItems: "center",
-    justifyContent: "center",
-  },
-
-  modalCloseButton: {
-    width: scale(32),
-    height: scale(32),
-    borderRadius: scale(10),
-    backgroundColor: "#EAF0F8",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  modalTitle: {
-    fontSize: moderateScale(18),
-    fontWeight: "700",
-    color: "#1A2230",
-    lineHeight: moderateScale(25),
     marginBottom: verticalScale(10),
   },
-
-  modalTimeRow: {
+  close: { padding: scale(5) },
+  modalTitle: {
+    color: INK,
+    fontSize: moderateScale(18),
+    fontWeight: "700",
+    marginBottom: verticalScale(8),
+  },
+  rule: {
+    height: 1,
+    backgroundColor: BORDER,
+    marginVertical: verticalScale(15),
+  },
+  modalScroll: { flexGrow: 0, marginBottom: verticalScale(15) },
+  modalDescription: {
+    color: INK,
+    fontSize: moderateScale(13),
+    lineHeight: moderateScale(21),
+  },
+  refundBanner: {
     flexDirection: "row",
     alignItems: "center",
-    gap: scale(6),
+    gap: scale(8),
+    backgroundColor: "#E7F5ED",
+    padding: scale(12),
+    borderRadius: scale(10),
+    marginBottom: verticalScale(14),
   },
-
-  modalTime: {
-    fontSize: moderateScale(11),
-    color: "#6B7A90",
+  refundText: {
+    color: "#287954",
+    fontSize: moderateScale(12),
+    fontWeight: "600",
+    flex: 1,
   },
-
-  modalDivider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: "#E3E8EF",
-    marginVertical: verticalScale(18),
-  },
-
-  modalScroll: {
-    flexShrink: 1,
-    marginBottom: verticalScale(20),
-  },
-
-  modalDescription: {
-    fontSize: moderateScale(13),
-    lineHeight: moderateScale(22),
-    color: "#6B7A90",
-  },
-
-  modalButton: {
-    backgroundColor: ACCENT,
-    borderRadius: scale(12),
-    paddingVertical: verticalScale(15),
+  action: {
+    backgroundColor: "#141D2B",
+    borderRadius: scale(11),
     alignItems: "center",
-    justifyContent: "center",
+    paddingVertical: verticalScale(13),
+    paddingHorizontal: scale(20),
+    marginTop: verticalScale(10),
   },
-
-  modalButtonText: {
-    fontSize: moderateScale(13),
-    fontWeight: "700",
+  actionText: {
     color: "#FFFFFF",
+    fontWeight: "700",
+    fontSize: moderateScale(12),
   },
+  
 });

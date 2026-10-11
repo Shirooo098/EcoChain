@@ -14,6 +14,7 @@ import {
   Modal,
   Pressable,
   StyleSheet,
+  ScrollView,
   Text,
   TouchableOpacity,
   View,
@@ -33,13 +34,10 @@ import * as Clipboard from "expo-clipboard";
 import { captureRef } from "react-native-view-shot";
 import * as MediaLibrary from "expo-media-library";
 import type { RedemptionResult, RedemptionStatus } from "../../types/rewards";
-
-
 const NAVY = "#2F5D8A";
 const INK = "#1A2230";
 const MUTED = "#6B7A90";
 const BORDER = "#DDE4EE";
-
 type FilterKey =
   | "all"
   | "pending_pickup"
@@ -109,7 +107,6 @@ const formatTimestamp = (iso: string) => {
         minute: "2-digit",
       });
 };
-
 export function Receipt({
   visible,
   result,
@@ -122,10 +119,51 @@ export function Receipt({
   const sheet = useRef<BottomSheetModal>(null);
   const qrRef = useRef<View>(null);
   const snapPoints = useMemo(() => ["85%"], []);
+  const [now, setNow] = useState(() => Date.now());
+  const isPending = result?.status === "pending_pickup";
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
+  const redeemedAtMs = result?.redeemedAt
+    ? new Date(result.redeemedAt).getTime()
+    : NaN;
+
+  const expiresAtMs = result?.expiresAt
+    ? new Date(result.expiresAt).getTime()
+    : NaN;
+
+  // Always enforce a maximum deadline of 24 hours after redemption.
+  const deadline = Number.isFinite(redeemedAtMs)
+    ? Math.min(
+        redeemedAtMs + DAY_MS,
+        Number.isFinite(expiresAtMs) ? expiresAtMs : Infinity,
+      )
+    : expiresAtMs;
+
+  const secondsLeft = Number.isFinite(deadline)
+    ? Math.max(0, Math.ceil((deadline - now) / 1000))
+    : null;
+  const canShowCode = isPending && secondsLeft !== null && secondsLeft > 0;
+
+
+  useEffect(() => {
+    if (!visible || !isPending) return;
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, [visible, isPending, result?.id]);
+
+  const countdownText = (seconds: number) => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+    return [hours, minutes, secs]
+      .map((n) => String(n).padStart(2, "0"))
+      .join(":");
+  };
+
   useEffect(() => {
     if (visible && result) sheet.current?.present();
     else sheet.current?.dismiss();
-  }, [visible, result]);
+  }, [visible, result?.id]);
   const backdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
       <BottomSheetBackdrop
@@ -168,7 +206,14 @@ export function Receipt({
     }
   };
   if (!result) return null;
-  const meta = STATUS[result.status];
+  const hasExpired =
+    result.status === "pending_pickup" &&
+    secondsLeft !== null &&
+    secondsLeft <= 0;
+
+  const displayStatus = hasExpired ? "expired" : result.status;
+
+  const meta = STATUS[displayStatus];
   const lines = result.items ?? [];
   const bulk = lines.length > 0;
   return (
@@ -188,19 +233,42 @@ export function Receipt({
         showsVerticalScrollIndicator={false}
       >
         <View style={s.receiptTop}>
-          <View style={[s.receiptStatusIcon, { backgroundColor: meta.bg }]}>
-            <Ionicons
-              name={meta.icon}
-              size={moderateScale(26)}
-              color={meta.color}
-            />
+          <View
+            style={[
+              s.receiptStatusIcon,
+              isPending && s.receiptTimerBox,
+              { backgroundColor: meta.bg },
+            ]}
+          >
+            {isPending && secondsLeft !== null ? (
+              <>
+                <Ionicons
+                  name="timer-outline"
+                  size={moderateScale(22)}
+                  color={meta.color}
+                />
+                <Text
+                  style={s.iconCountdown}
+                  adjustsFontSizeToFit
+                  numberOfLines={1}
+                >
+                  {countdownText(secondsLeft)}
+                </Text>
+              </>
+            ) : (
+              <Ionicons
+                name={meta.icon}
+                size={moderateScale(26)}
+                color={meta.color}
+              />
+            )}
           </View>
           <Text style={s.receiptHeading}>
-            {result.status === "collected"
+            {displayStatus === "collected"
               ? "Reward collected"
-              : result.status === "pending_pickup"
-                ? "Ready for pickup"
-                : result.status === "expired"
+              : displayStatus === "pending_pickup"
+                ? "Ready for claim"
+                : displayStatus === "expired"
                   ? "Redemption expired"
                   : "Redemption cancelled"}
           </Text>
@@ -247,55 +315,98 @@ export function Receipt({
             </View>
           ))}
         </View>
-        <View style={s.qrPanel}>
-          <Text style={s.sectionEyebrow}>PICKUP QR CODE</Text>
-          <View ref={qrRef} collapsable={false} style={s.qrFrame}>
-            <QRCode value={result.qrValue} size={moderateScale(164)} />
+        {displayStatus !== "pending_pickup" && (
+          <View style={[s.statusMessage, { backgroundColor: meta.bg }]}>
+            <Ionicons
+              name={meta.icon}
+              size={moderateScale(22)}
+              color={meta.color}
+            />
+            <View style={s.flex}>
+              <Text style={[s.statusMessageTitle, { color: meta.color }]}>
+                {result.status === "collected"
+                  ? "Reward collected"
+                  : result.status === "cancelled"
+                    ? "Redemption cancelled"
+                    : "Redemption expired"}
+              </Text>
+              <Text style={s.statusMessageBody}>
+                {result.status === "collected"
+                  ? "Your reward has been collected. The pickup code is no longer active."
+                  : result.status === "cancelled"
+                    ? "Your redemption was cancelled. The pickup code is no longer valid. Check your Eco-Points balance for your refund."
+                    : "The pickup deadline has passed. The pickup code is no longer valid."}
+              </Text>
+            </View>
           </View>
-          <Text style={s.codeLabel}>CLAIM CODE</Text>
-          <Text style={s.claimCode} selectable>
-            {result.claimCode}
-          </Text>
-          <Text style={s.qrHint}>
-            Present this QR code or claim code at the redemption counter.
-          </Text>
-        </View>
-        <View style={s.actions}>
-          <TouchableOpacity
-            style={s.secondaryButton}
-            onPress={() => void copyCode()}
-          >
-            <Ionicons
-              name="copy-outline"
-              size={moderateScale(16)}
-              color={NAVY}
-            />
-            <Text style={s.secondaryButtonText}>Copy code</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={s.primaryButton}
-            onPress={() => void saveQR()}
-          >
-            <Ionicons
-              name="download-outline"
-              size={moderateScale(16)}
-              color="#FFFFFF"
-            />
-            <Text style={s.primaryButtonText}>Save QR</Text>
-          </TouchableOpacity>
-        </View>
+        )}
+        {canShowCode && (
+          <>
+            <View style={s.qrPanel}>
+              <Text style={s.sectionEyebrow}>PICKUP QR CODE</Text>
+              <View ref={qrRef} collapsable={false} style={s.qrFrame}>
+                <QRCode value={result.qrValue} size={moderateScale(164)} />
+              </View>
+              <Text style={s.codeLabel}>CLAIM CODE</Text>
+              <Text style={s.claimCode} selectable>
+                {result.claimCode}
+              </Text>
+              <Text style={s.qrHint}>
+                Present this QR code or claim code at the redemption counter.
+              </Text>
+            </View>
+            <View style={s.actions}>
+              <TouchableOpacity
+                style={s.secondaryButton}
+                onPress={() => void copyCode()}
+              >
+                <Ionicons
+                  name="copy-outline"
+                  size={moderateScale(16)}
+                  color={NAVY}
+                />
+                <Text style={s.secondaryButtonText}>Copy code</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={s.primaryButton}
+                onPress={() => void saveQR()}
+              >
+                <Ionicons
+                  name="download-outline"
+                  size={moderateScale(16)}
+                  color="#FFFFFF"
+                />
+                <Text style={s.primaryButtonText}>Save QR</Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        )}
         <View style={s.detailsCard}>
-          <Detail label="Redemption ID" value={result.id} />
-          <Detail label="Redeemed" value={formatTimestamp(result.redeemedAt)} />
-          {result.expiresAt && (
+          <Detail label="Redemption ID" value={result.id} horizontalScroll />
+          <Detail
+            label="Redeemed on"
+            value={formatTimestamp(result.redeemedAt)}
+          />
+          {isPending && result.expiresAt && (
             <Detail
-              label="Pickup by"
+              label="Claim before"
               value={formatTimestamp(result.expiresAt)}
             />
           )}
-          {result.pickupLocation && (
+          {isPending && result.pickupLocation && (
             <Detail label="Pickup location" value={result.pickupLocation} />
           )}
+          <Detail
+            label="Total points"
+            value={`${(lines.length
+              ? lines.reduce(
+                  (sum, item) => sum + item.quantity * item.points,
+                  0,
+                )
+              : result.reward.points
+            ).toLocaleString()} pts`}
+          />
+          <Detail label="Status" value={meta.label} />
         </View>
         <TouchableOpacity
           style={s.doneButton}
@@ -307,17 +418,38 @@ export function Receipt({
     </BottomSheetModal>
   );
 }
-function Detail({ label, value }: { label: string; value: string }) {
+function Detail({
+  label,
+  value,
+  horizontalScroll = false,
+}: {
+  label: string;
+  value: string;
+  horizontalScroll?: boolean;
+}) {
   return (
     <View style={s.detailRow}>
       <Text style={s.detailLabel}>{label}</Text>
-      <Text style={s.detailValue} selectable>
-        {value}
-      </Text>
+      {horizontalScroll ? (
+        <View style={s.scrollableDetailWrap}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={true}
+            nestedScrollEnabled
+          >
+            <Text style={s.detailValueSingleLine} selectable numberOfLines={1}>
+              {value}
+            </Text>
+          </ScrollView>
+        </View>
+      ) : (
+        <Text style={s.detailValue} selectable>
+          {value}
+        </Text>
+      )}
     </View>
   );
 }
-
 export interface WalletHistoryProps {
   history: RedemptionResult[];
   loading?: boolean;
@@ -377,7 +509,7 @@ export default function WalletHistory({
       )}
       <View style={s.header}>
         <View>
-          <Text style={s.heading}>Transaction</Text>
+          <Text style={s.heading}>Redemption History</Text>
           <Text style={s.headingSub}>Your redemption activity</Text>
         </View>
         <TouchableOpacity
@@ -541,8 +673,49 @@ export default function WalletHistory({
     </>
   );
 }
-
 const s = StyleSheet.create({
+  countdownContainer: {
+    alignItems: "center",
+    marginTop: verticalScale(14),
+    paddingVertical: verticalScale(12),
+    paddingHorizontal: scale(20),
+    backgroundColor: "#F0F5FB",
+    borderRadius: scale(12),
+  },
+  countdownLabel: {
+    fontSize: moderateScale(10),
+    fontWeight: "700",
+    color: MUTED,
+    letterSpacing: 0.7,
+  },
+  countdownTime: {
+    fontSize: moderateScale(27),
+    fontWeight: "800",
+    color: NAVY,
+    marginTop: verticalScale(5),
+    fontVariant: ["tabular-nums"],
+  },
+  countdownHint: {
+    fontSize: moderateScale(10),
+    color: MUTED,
+    marginTop: verticalScale(5),
+    textAlign: "center",
+  },
+  statusMessage: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: scale(12),
+    borderRadius: scale(12),
+    padding: scale(15),
+    marginBottom: verticalScale(16),
+  },
+  statusMessageTitle: { fontSize: moderateScale(13), fontWeight: "700" },
+  statusMessageBody: {
+    fontSize: moderateScale(11),
+    lineHeight: moderateScale(17),
+    color: MUTED,
+    marginTop: verticalScale(5),
+  },
   flex: { flex: 1 },
   list: { paddingHorizontal: scale(16), paddingBottom: verticalScale(30) },
   externalHeader: { marginHorizontal: -scale(16) },
@@ -691,6 +864,19 @@ const s = StyleSheet.create({
     alignItems: "center",
     paddingTop: verticalScale(18),
     paddingBottom: verticalScale(18),
+  },
+  receiptTimerBox: {
+    width: scale(116),
+    height: verticalScale(76),
+    paddingHorizontal: scale(8),
+    gap: verticalScale(3),
+  },
+  iconCountdown: {
+    color: NAVY,
+    fontSize: moderateScale(18),
+    fontWeight: "800",
+    fontVariant: ["tabular-nums"],
+    textAlign: "center",
   },
   receiptStatusIcon: {
     width: scale(52),
@@ -843,6 +1029,17 @@ const s = StyleSheet.create({
     gap: scale(10),
   },
   detailLabel: { width: scale(105), fontSize: moderateScale(11), color: MUTED },
+  scrollableDetailWrap: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: "flex-end",
+  },
+  detailValueSingleLine: {
+    color: INK,
+    fontWeight: "600",
+    fontSize: moderateScale(11),
+    paddingBottom: verticalScale(3),
+  },
   detailValue: {
     flex: 1,
     textAlign: "right",

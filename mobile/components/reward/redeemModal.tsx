@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
+  Image,
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
@@ -225,8 +226,16 @@ export default function RedeemModal({
 
                 <View style={styles.rewardCard}>
                   <View style={styles.rewardIconBox}>
-                    <Text style={styles.rewardEmoji}>{reward.icon}</Text>
-                  </View>
+  {reward.image ? (
+    <Image
+      source={{ uri: reward.image }}
+      style={styles.rewardImage}
+      resizeMode="contain"
+    />
+  ) : (
+    <Text style={styles.rewardEmoji}>{reward.icon}</Text>
+  )}
+</View>
                   <View style={styles.flex}>
                     <Text style={styles.rewardTitle}>{title}</Text>
                     <Text style={styles.rewardDescription}>
@@ -283,7 +292,7 @@ export default function RedeemModal({
                       ? "This reward is currently out of stock."
                       : !canAfford
                         ? "You don't have enough points for this reward yet."
-                        : "After redeeming, your QR code and claim receipt will be saved to Wallet History."}
+                        : "After redeeming, your QR code and claim receipt will be saved to Transaction History."}
                   </Text>
                 </View>
 
@@ -346,7 +355,7 @@ export default function RedeemModal({
                   <Text style={styles.successEyebrow}>
                     REDEMPTION SUCCESSFUL
                   </Text>
-                  <Text style={styles.successTitle}>Ready for pickup</Text>
+                  <Text style={styles.successTitle}>Ready for claim</Text>
                   <Text style={styles.successSubtitle}>
                     Keep this receipt for your collection
                   </Text>
@@ -354,8 +363,16 @@ export default function RedeemModal({
 
                 <View style={styles.receiptReward}>
                   <View style={styles.rewardIconBox}>
-                    <Text style={styles.rewardEmoji}>{reward.icon}</Text>
-                  </View>
+  {reward.image ? (
+    <Image
+      source={{ uri: reward.image }}
+      style={styles.rewardImage}
+      resizeMode="contain"
+    />
+  ) : (
+    <Text style={styles.rewardEmoji}>{reward.icon}</Text>
+  )}
+</View>
                   <View style={styles.flex}>
                     <Text style={styles.rewardTitle}>{title}</Text>
                     <Text style={styles.rewardDescription}>
@@ -424,7 +441,7 @@ export default function RedeemModal({
                     color={ACCENT}
                   />
                   <Text style={styles.infoText}>
-                    Your receipt is also saved in Wallet History for later
+                    Your receipt is also saved in Transaction History for later
                     access.
                   </Text>
                 </View>
@@ -493,15 +510,16 @@ const styles = StyleSheet.create({
     padding: scale(14),
     marginBottom: verticalScale(22),
   },
-  rewardIconBox: {
-    width: scale(56),
-    height: scale(56),
-    borderRadius: scale(12),
-    backgroundColor: "#DCE6F4",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: scale(12),
-  },
+rewardIconBox: {
+  width: scale(56),
+  height: scale(56),
+  borderRadius: scale(12),
+  backgroundColor: "transparent",
+  alignItems: "center",
+  justifyContent: "center",
+  marginRight: scale(12),
+  overflow: "hidden",
+},
   rewardEmoji: { fontSize: moderateScale(30) },
   rewardTitle: {
     color: INK,
@@ -739,4 +757,8 @@ const styles = StyleSheet.create({
     marginTop: verticalScale(12),
   },
   doneButton: { flex: 0, width: "100%", marginTop: verticalScale(5) },
+  rewardImage: {
+  width: "100%",
+  height: "100%",
+},
 });

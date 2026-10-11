@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
   View,
   Text,
@@ -12,18 +12,68 @@ import {
   scale,
   moderateScale,
 } from "react-native-size-matters";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
+
+import {
+  fetchMyAnnouncements,
+  getReadIds,
+} from "../../lib/announcements";
+
+import {
+  fetchMyNotifications,
+} from "../../lib/notifications";
 
 export interface HeaderProps {
   userName?: string | null;
   avatarUri?: string | null;
+  userId?: string | null;
 }
 
 export default function Header({
   userName,
   avatarUri,
+  userId,
 }: HeaderProps) {
-  const [hasUnread, setHasUnread] = useState(true);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const loadUnreadCount = useCallback(async () => {
+    if (!userId) {
+      setUnreadCount(0);
+      return;
+    }
+
+    const [announcements, personal, readIds] =
+      await Promise.allSettled([
+        fetchMyAnnouncements(),
+        fetchMyNotifications(),
+        getReadIds(userId),
+      ]);
+
+    let count = 0;
+
+    if (
+      announcements.status === "fulfilled" &&
+      readIds.status === "fulfilled"
+    ) {
+      count += announcements.value.data.filter(
+        (item) => !readIds.value.has(item.id),
+      ).length;
+    }
+
+    if (personal.status === "fulfilled") {
+      count += personal.value.filter(
+        (item) => !item.isRead,
+      ).length;
+    }
+
+    setUnreadCount(count);
+  }, [userId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadUnreadCount();
+    }, [loadUnreadCount]),
+  );
 
   return (
     <View style={styles.container}>
@@ -51,17 +101,11 @@ export default function Header({
         )}
 
         <View style={styles.textContainer}>
-          <Text
-            style={styles.welcome}
-            numberOfLines={1}
-          >
+          <Text style={styles.welcome} numberOfLines={1}>
             Welcome back,
           </Text>
 
-          <Text
-            style={styles.name}
-            numberOfLines={1}
-          >
+          <Text style={styles.name} numberOfLines={1}>
             {userName || "Guest"}
           </Text>
         </View>
@@ -72,13 +116,12 @@ export default function Header({
         style={styles.notificationButton}
         accessibilityRole="button"
         accessibilityLabel={
-          hasUnread
-            ? "Open notifications, unread"
+          unreadCount > 0
+            ? `Open notifications, ${unreadCount} unread`
             : "Open notifications"
         }
         activeOpacity={0.75}
         onPress={() => {
-          setHasUnread(false);
           router.push("/notification" as any);
         }}
       >
@@ -88,8 +131,12 @@ export default function Header({
           color="#2F5D8A"
         />
 
-        {hasUnread && (
-          <View style={styles.redDot} />
+        {unreadCount > 0 && (
+          <View style={styles.notificationBadge}>
+            <Text style={styles.notificationBadgeText}>
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </Text>
+          </View>
         )}
       </TouchableOpacity>
     </View>
@@ -101,12 +148,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-
     paddingHorizontal: scale(16),
-
-    // Same header height as Rewards
     minHeight: 56,
-
     paddingTop: 0,
     paddingBottom: 0,
   },
@@ -158,14 +201,12 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 14,
-
     backgroundColor: "#FFFFFF",
-
     borderWidth: 1,
     borderColor: "#DDE4EE",
-
     justifyContent: "center",
     alignItems: "center",
+    position: "relative",
 
     shadowColor: "#1A2230",
     shadowOpacity: 0.08,
@@ -177,19 +218,25 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
 
-redDot: {
-  position: "absolute",
+  notificationBadge: {
+    position: "absolute",
+    top: -5,
+    right: -5,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 4,
+    backgroundColor: "#EF4444",
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
+    justifyContent: "center",
+    alignItems: "center",
+  },
 
-  top: 12,
-  right: 13,
-
-  width: 8,
-  height: 8,
-  borderRadius: 4,
-
-  backgroundColor: "#EF4444",
-
-  borderWidth: 1.5,
-  borderColor: "#FFFFFF",
-},
+  notificationBadgeText: {
+    color: "#FFFFFF",
+    fontSize: moderateScale(9),
+    fontFamily: "Inter_700Bold",
+    textAlign: "center",
+  },
 });

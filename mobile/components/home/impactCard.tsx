@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: moderateScale(18),
+    fontSize: moderateScale(20),
     color: "#222",
     fontFamily: "Inter_700Bold",
     marginBottom: verticalScale(14),

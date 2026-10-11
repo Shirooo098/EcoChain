@@ -1,4 +1,3 @@
-
 import React, { useCallback } from "react";
 import {
   StyleSheet,
@@ -10,10 +9,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  scale,
-  verticalScale,
-} from "react-native-size-matters";
+import { scale, verticalScale } from "react-native-size-matters";
 
 import Header from "../../../components/home/bannerHeader";
 import { useProfile } from "@/hooks/useProfile";
@@ -31,48 +27,28 @@ export default function Home() {
   const { profile, refreshing } = state;
   const { onRefresh } = actions;
 
-  const {
-    history,
-    loading,
-    refresh: refreshHistory,
-  } = useRewardsHistory();
+  const { history, loading, refresh: refreshHistory } = useRewardsHistory();
 
   const insets = useSafeAreaInsets();
 
   // Same top padding as Rewards screen
-  const topPadding =
-    insets.top + verticalScale(10);
+  const topPadding = insets.top + verticalScale(10);
 
-  const bottomPadding =
-    Platform.OS === "ios"
-      ? insets.bottom + 10
-      : 70;
+  const bottomPadding = Platform.OS === "ios" ? insets.bottom + 10 : 70;
 
   const handleRefresh = useCallback(async () => {
-    await Promise.all([
-      onRefresh(),
-      refreshHistory(),
-    ]);
+    await Promise.all([onRefresh(), refreshHistory()]);
   }, [onRefresh, refreshHistory]);
 
   return (
     <View style={styles.container}>
       <LinearGradient
-        colors={[
-          "#4B84C4",
-          "#6EA4D7",
-          "#9CC6EA",
-          "#C8E0EE",
-          "#E7EEF3",
-        ]}
+        colors={["#4B84C4", "#6EA4D7", "#9CC6EA", "#C8E0EE", "#E7EEF3"]}
         locations={[0, 0.18, 0.35, 0.55, 1]}
         style={styles.gradient}
       >
         {/* BACKGROUND DECORATIONS */}
-        <View
-          pointerEvents="none"
-          style={StyleSheet.absoluteFill}
-        >
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <View style={styles.highlight} />
           <View style={styles.circle1} />
           <View style={styles.circle2} />
@@ -99,11 +75,11 @@ export default function Home() {
           }}
         >
           {/* HEADER */}
+          {/* HEADER */}
           <Header
             userName={profile?.name}
-            avatarUri={
-              profile?.image ?? undefined
-            }
+            avatarUri={profile?.image ?? undefined}
+            userId={profile?.id}
           />
 
           {/* ECO POINTS */}
@@ -117,14 +93,12 @@ export default function Home() {
 
           {/* IMPACT */}
           <ImpactCard />
-
+          
           {/* RECENT TRANSACTIONS */}
           <RecentTransaction
             history={history}
             loading={loading}
-            onViewAll={() =>
-              router.push("/(tabs)/reward")
-            }
+            onViewAll={() => router.push("/(tabs)/home/transaction-history")}
           />
         </ScrollView>
       </LinearGradient>

@@ -114,11 +114,17 @@ export default function AccountSettingsScreen({
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Ionicons name="arrow-back" size={moderateScale(20)} color="#1A2230" />
+          <Ionicons
+            name="arrow-back"
+            size={moderateScale(20)}
+            color="#1A2230"
+          />
         </TouchableOpacity>
         <View>
           <Text style={styles.headerTitle}>Account settings</Text>
-          <Text style={styles.headerSubtitle}>Manage your EcoChain identity</Text>
+          <Text style={styles.headerSubtitle}>
+            Manage your EcoChain identity
+          </Text>
         </View>
       </View>
 
@@ -252,7 +258,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: scale(8),
   },
-  headerTitle: { fontSize: moderateScale(16), fontWeight: "700", color: "#1A2230" },
+  headerTitle: {
+    fontSize: moderateScale(16),
+    fontWeight: "700",
+    color: "#1A2230",
+  },
   headerSubtitle: {
     fontSize: moderateScale(11),
     color: "#6B7A90",
@@ -284,9 +294,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarInitial: { fontSize: moderateScale(20), fontWeight: "600", color: "#1F3A5F" },
+  avatarInitial: {
+    fontSize: moderateScale(20),
+    fontWeight: "600",
+    color: "#1F3A5F",
+  },
   profileInfo: { flex: 1 },
-  profileName: { fontSize: moderateScale(15), fontWeight: "700", color: "#1A2230" },
+  profileName: {
+    fontSize: moderateScale(15),
+    fontWeight: "700",
+    color: "#1A2230",
+  },
   profileEmail: {
     fontSize: moderateScale(11),
     color: "#6B7A90",
@@ -304,7 +322,11 @@ const styles = StyleSheet.create({
   },
   pillVerified: { backgroundColor: "#DCE6F4" },
   pillUnverified: { backgroundColor: "#FEF3E2" },
-  pillText: { fontSize: moderateScale(10.5), fontWeight: "600", marginLeft: scale(4) },
+  pillText: {
+    fontSize: moderateScale(10.5),
+    fontWeight: "600",
+    marginLeft: scale(4),
+  },
 
   sectionWrap: { marginBottom: verticalScale(18) },
   sectionLabel: {
@@ -327,7 +349,11 @@ const styles = StyleSheet.create({
   },
   menuIcon: { width: scale(22), marginRight: scale(10) },
   textContainer: { flex: 1, paddingRight: scale(8) },
-  menuLabel: { fontSize: moderateScale(13), fontWeight: "600", color: "#1A2230" },
+  menuLabel: {
+    fontSize: moderateScale(13),
+    fontWeight: "600",
+    color: "#1A2230",
+  },
   menuSubtitle: {
     fontSize: moderateScale(11),
     color: "#6B7A90",
