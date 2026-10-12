@@ -1,6 +1,6 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { View, Platform, useWindowDimensions } from "react-native";
+import { View, Platform, useWindowDimensions, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { verticalScale, moderateScale } from "react-native-size-matters";
 import { useAuth } from "@/hooks/use-auth";
@@ -21,6 +21,14 @@ export default function TabsLayout() {
         tabBarActiveTintColor: "#6FA8DC",
         tabBarInactiveTintColor: "#808080",
 
+        tabBarButton: ({ ref, ...props }) => (
+          <Pressable
+            {...props}
+            android_ripple={{ color: "transparent" }}
+            style={[props.style, { backgroundColor: "transparent" }]}
+          />
+        ),
+
         tabBarStyle: {
           display: profileReady ? undefined : "none",
           height:
@@ -37,8 +45,8 @@ export default function TabsLayout() {
 
           ...(Platform.OS === "android"
             ? {
-              position: "absolute",
-            }
+                position: "absolute",
+              }
             : {}),
         },
 
@@ -66,7 +74,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="notification"
         options={{
-          href: null,          
+          href: null,
           headerShown: false,
         }}
       />
@@ -137,6 +145,15 @@ export default function TabsLayout() {
               color={color}
             />
           ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="home/transaction-history"
+        options={{
+          href: null,
+          headerShown: false,
+          tabBarStyle: { display: "none" },
         }}
       />
 

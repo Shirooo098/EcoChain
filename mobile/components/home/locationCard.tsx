@@ -1,14 +1,29 @@
+
 import React, { useRef, useState, useCallback } from "react";
-import { View, Text, StyleSheet, Linking, Pressable } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Linking,
+  Pressable,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { scale, verticalScale, moderateScale } from "react-native-size-matters";
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+} from "react-native-size-matters";
 import {
   useNearbyKiosks,
   formatDistance,
   formatHours,
   KioskWithDistance,
 } from "../../hooks/useNearbyKiosks";
-import KioskSelectModal, { KioskSelectModalRef } from "./kioskSelectModal";
+import KioskSelectModal, {
+  KioskSelectModalRef,
+} from "./kioskSelectModal";
+
+import { typography } from "../../utils/typography";
 
 const PRIMARY = "#6EA4D7";
 const PRIMARY_BG = "#EAF3FF";
@@ -16,18 +31,32 @@ const SUCCESS = "#64C27B";
 const DANGER = "#EF4444";
 
 export default function LocationCard() {
-  const { kiosks, loading, error, stale, updatedAt } = useNearbyKiosks();
-  const [selectedKioskId, setSelectedKioskId] = useState<string | null>(null);
+  const {
+    kiosks,
+    loading,
+    error,
+    stale,
+    updatedAt,
+  } = useNearbyKiosks();
+
+  const [selectedKioskId, setSelectedKioskId] =
+    useState<string | null>(null);
+
   const modalRef = useRef<KioskSelectModalRef>(null);
 
   const displayedKiosk: KioskWithDistance | null =
-    kiosks.find((k) => k.id === selectedKioskId) ?? kiosks[0] ?? null;
+    kiosks.find((k) => k.id === selectedKioskId) ??
+    kiosks[0] ??
+    null;
 
   const openDirections = useCallback(async () => {
     if (!displayedKiosk) return;
-    const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
-      displayedKiosk.address,
-    )}`;
+
+    const url =
+      `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+        displayedKiosk.address
+      )}`;
+
     try {
       await Linking.openURL(url);
     } catch (err) {
@@ -42,50 +71,65 @@ export default function LocationCard() {
       : loading
         ? "Locating..."
         : "--";
+
   return (
     <>
       <View style={styles.card}>
         <Pressable
           onPress={() => modalRef.current?.open()}
           accessibilityRole="button"
-          accessibilityLabel={`Nearest drop-off: ${displayedKiosk?.name ?? "No kiosk available"}`}
+          accessibilityLabel={`Nearest drop-off: ${
+            displayedKiosk?.name ?? "No kiosk available"
+          }`}
           accessibilityHint="Opens the drop-off location selector"
         >
-        <View className="flex-row items-center justify-between" style={styles.header}>
-          <Text style={styles.title}>Nearest Drop-off</Text>
+          {/* HEADER */}
+          <View style={styles.header}>
+            <Text style={typography.sectionTitle}>
+  Nearest Drop-off
+</Text>
 
-          <View className="flex-row items-center">
-            {displayedKiosk && (
-              <View className="flex-row items-center">
-                <View
-                  style={[
-                    styles.statusDot,
-                    {
-                      backgroundColor: displayedKiosk.isOpen ? SUCCESS : DANGER,
-                    },
-                  ]}
-                />
-                <Text
-                  style={[
-                    styles.status,
-                    { color: displayedKiosk.isOpen ? SUCCESS : DANGER },
-                  ]}
-                >
-                  {displayedKiosk.isOpen ? "Open" : "Closed"}
-                </Text>
-              </View>
-            )}
-            <Ionicons
-              name="chevron-forward"
-              size={moderateScale(16)}
-              color="#B0B6BE"
-              style={{ marginLeft: scale(6) }}
-            />
+            <View style={styles.headerRight}>
+              {displayedKiosk && (
+                <View style={styles.statusContainer}>
+                  <View
+                    style={[
+                      styles.statusDot,
+                      {
+                        backgroundColor: displayedKiosk.isOpen
+                          ? SUCCESS
+                          : DANGER,
+                      },
+                    ]}
+                  />
+
+                  <Text
+                    style={[
+                      styles.status,
+                      {
+                        color: displayedKiosk.isOpen
+                          ? SUCCESS
+                          : DANGER,
+                      },
+                    ]}
+                  >
+                    {displayedKiosk.isOpen
+                      ? "Open"
+                      : "Closed"}
+                  </Text>
+                </View>
+              )}
+
+              <Ionicons
+                name="chevron-forward"
+                size={moderateScale(16)}
+                color="#B0B6BE"
+              />
+            </View>
           </View>
-        </View>
 
-        <View style={styles.content}>
-          <View className="flex-row items-start">
+          {/* KIOSK INFORMATION */}
+          <View style={styles.content}>
             <View style={styles.iconContainer}>
               <Ionicons
                 name="location-outline"
@@ -95,37 +139,45 @@ export default function LocationCard() {
             </View>
 
             <View style={styles.info}>
-              <Text style={styles.location} numberOfLines={2}>
+              <Text
+                style={styles.location}
+                numberOfLines={2}
+              >
                 {loading && !displayedKiosk
                   ? "Finding nearest kiosk..."
-                  : (displayedKiosk?.name ?? "No kiosk available")}
+                  : displayedKiosk?.name ??
+                    "No kiosk available"}
               </Text>
 
               {displayedKiosk && (
-                <View className="flex-row items-center justify-between" style={styles.details}>
-                  <View className="flex-row items-center" style={styles.detailItem}>
+                <View style={styles.details}>
+                  <View style={styles.detailItem}>
                     <Ionicons
                       name="navigate-outline"
                       size={moderateScale(14)}
                       color="#999"
                     />
-                    <Text style={styles.detailText} numberOfLines={1}>
+
+                    <Text style={styles.detailText}>
                       {distanceLabel}
                     </Text>
                   </View>
 
-                  <Text style={styles.separator}>•</Text>
+                  <Text style={styles.separator}>
+                    •
+                  </Text>
 
-                  <View className="flex-row items-center" style={styles.detailItem}>
+                  <View style={styles.detailItem}>
                     <Ionicons
                       name="time-outline"
                       size={moderateScale(14)}
                       color="#999"
                     />
-                    <Text style={styles.detailText} numberOfLines={1}>
+
+                    <Text style={styles.detailText}>
                       {formatHours(
                         displayedKiosk.openTime,
-                        displayedKiosk.closeTime,
+                        displayedKiosk.closeTime
                       )}
                     </Text>
                   </View>
@@ -135,66 +187,69 @@ export default function LocationCard() {
               <Text style={styles.tapHint}>
                 Tap to view or change drop-off location
               </Text>
+
               {stale && (
                 <Text style={styles.tapHint}>
                   Offline data · updated{" "}
-                  {new Date(updatedAt ?? "").toLocaleDateString()}
+                  {updatedAt
+                    ? new Date(updatedAt).toLocaleDateString()
+                    : "recently"}
                 </Text>
               )}
             </View>
           </View>
-
-        </View>
         </Pressable>
 
+        {/* DIVIDER */}
         <View style={styles.divider} />
 
-          <Pressable
-            onPress={openDirections}
-            disabled={!displayedKiosk}
-            accessibilityRole="button"
-            accessibilityLabel={
-              displayedKiosk
-                ? `Get directions to ${displayedKiosk.name}`
-                : "Get directions"
-            }
-            accessibilityHint={
-              displayedKiosk
-                ? "Opens directions in your maps app"
-                : "Directions are unavailable until a kiosk is selected"
-            }
-            accessibilityState={{ disabled: !displayedKiosk }}
-            className="flex-row items-center justify-between"
-            style={({ pressed }) => [
-              styles.button,
-              pressed && styles.buttonPressed,
-            ]}
-          >
-            {({ pressed }) => (
-              <View className="flex-row items-center justify-between">
-                <Text
-                  style={[
-                    styles.buttonText,
-                    pressed && styles.buttonTextPressed,
-                  ]}
-                >
-                  Get directions
-                </Text>
-                <Ionicons
-                  name="chevron-forward"
-                  size={moderateScale(20)}
-                  color={pressed ? "#FFF" : PRIMARY}
-                />
-              </View>
-            )}
-          </Pressable>
+        {/* DIRECTIONS BUTTON */}
+        <Pressable
+          onPress={openDirections}
+          disabled={!displayedKiosk}
+          accessibilityRole="button"
+          accessibilityLabel={
+            displayedKiosk
+              ? `Get directions to ${displayedKiosk.name}`
+              : "Get directions"
+          }
+          accessibilityState={{
+            disabled: !displayedKiosk,
+          }}
+          style={({ pressed }) => [
+            styles.button,
+            pressed && styles.buttonPressed,
+            !displayedKiosk && styles.buttonDisabled,
+          ]}
+        >
+          {({ pressed }) => (
+            <View style={styles.buttonContent}>
+              <Text
+                style={[
+                  styles.buttonText,
+                  pressed && styles.buttonTextPressed,
+                ]}
+              >
+                Get directions
+              </Text>
+
+              <Ionicons
+                name="chevron-forward"
+                size={moderateScale(18)}
+                color={pressed ? "#FFF" : PRIMARY}
+              />
+            </View>
+          )}
+        </Pressable>
       </View>
 
       <KioskSelectModal
         ref={modalRef}
         kiosks={kiosks}
         selectedKioskId={displayedKiosk?.id ?? null}
-        onSelect={(kiosk) => setSelectedKioskId(kiosk.id)}
+        onSelect={(kiosk) =>
+          setSelectedKioskId(kiosk.id)
+        }
       />
     </>
   );
@@ -204,104 +259,155 @@ const styles = StyleSheet.create({
   card: {
     marginHorizontal: scale(16),
     marginTop: verticalScale(12),
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFFFF",
     borderRadius: moderateScale(12),
-    paddingHorizontal: moderateScale(16),
-    paddingVertical: moderateScale(14),
+    paddingHorizontal: scale(16),
+    paddingVertical: verticalScale(14),
     shadowColor: "#000",
     shadowOpacity: 0.06,
     shadowRadius: moderateScale(8),
     shadowOffset: { width: 0, height: 2 },
     elevation: 3,
   },
-  cardPressed: {
-    backgroundColor: "#FAFBFC",
-  },
+
   header: {
-    marginBottom: verticalScale(8),
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: verticalScale(12),
+    gap: scale(8),
   },
+
   title: {
-    marginLeft: scale(8),
-    fontSize: moderateScale(18),
+    fontSize: moderateScale(16),
     color: "#222",
     fontFamily: "Inter_700Bold",
+    flexShrink: 1,
   },
+
+  headerRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(6),
+  },
+
+  statusContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
   statusDot: {
     width: moderateScale(8),
     height: moderateScale(8),
     borderRadius: moderateScale(4),
-    marginRight: scale(6),
+    marginRight: scale(5),
   },
+
   status: {
-    fontSize: moderateScale(14),
+    fontSize: moderateScale(11),
     fontFamily: "Inter_600SemiBold",
   },
+
   content: {
-    flexDirection: "column",
+    flexDirection: "row",
+    alignItems: "flex-start",
   },
+
   iconContainer: {
-    width: moderateScale(52),
-    height: moderateScale(52),
+    width: moderateScale(48),
+    height: moderateScale(48),
     borderRadius: moderateScale(12),
     backgroundColor: PRIMARY_BG,
     justifyContent: "center",
     alignItems: "center",
-    marginRight: scale(14),
-  },
-  info: {
-    flex: 1,
     marginRight: scale(12),
   },
+
+  info: {
+    flex: 1,
+    minWidth: 0,
+  },
+
   location: {
-    fontSize: moderateScale(16),
+    fontSize: moderateScale(15),
     color: "#222",
     fontFamily: "Inter_700Bold",
-    lineHeight: moderateScale(22),
-    marginBottom: verticalScale(6),
+    lineHeight: moderateScale(21),
   },
+
   details: {
-    marginTop: verticalScale(4),
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    marginTop: verticalScale(7),
+    gap: scale(4),
   },
+
   detailItem: {
+    flexDirection: "row",
+    alignItems: "center",
     flexShrink: 1,
+    gap: scale(4),
   },
+
   separator: {
-    marginHorizontal: scale(8),
     color: "#C0C4CC",
-    fontSize: moderateScale(12),
+    fontSize: moderateScale(11),
   },
+
   detailText: {
-    marginLeft: scale(4),
     color: "#7A7A7A",
-    fontSize: moderateScale(12),
-    fontFamily: "Inter_500Medium",
-  },
-  tapHint: {
     fontSize: moderateScale(11),
     fontFamily: "Inter_500Medium",
-    color: "#B0B6BE",
-    marginTop: verticalScale(8),
+    flexShrink: 1,
   },
+
+  tapHint: {
+    fontSize: moderateScale(10),
+    fontFamily: "Inter_400Regular",
+    color: "#9BA4B0",
+    marginTop: verticalScale(8),
+    lineHeight: moderateScale(15),
+  },
+
+  divider: {
+    height: 1,
+    backgroundColor: "#EDEFF2",
+    marginTop: verticalScale(12),
+    marginBottom: verticalScale(10),
+  },
+
   button: {
     backgroundColor: "#F8FAFC",
     borderWidth: 1,
     borderColor: "#E5E7EB",
+    borderRadius: moderateScale(10),
+    minHeight: 44,
+    paddingHorizontal: scale(12),
+    justifyContent: "center",
   },
-  divider: {
-    height: 1,
-    backgroundColor: "#EDEFF2",
-    marginTop: moderateScale(10),
-    marginBottom: moderateScale(10),
+
+  buttonContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
+
   buttonText: {
     color: PRIMARY,
-    fontSize: moderateScale(14),
-    fontFamily: "Inter_600SemiBold",
+    fontSize: moderateScale(12),
+    fontFamily: "Inter_700Bold",
   },
+
   buttonPressed: {
-    backgroundColor: "#6EA4D7",
+    backgroundColor: PRIMARY,
   },
+
   buttonTextPressed: {
-    color: "#FFF",
+    color: "#FFFFFF",
+  },
+
+  buttonDisabled: {
+    opacity: 0.5,
   },
 });

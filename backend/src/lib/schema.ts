@@ -292,6 +292,47 @@ export const pointsTransaction = pgTable(
   (table) => [index("points_transaction_userId_idx").on(table.userId)],
 );
 
+// Private notifications for individual EcoChain users
+export const userNotification = pgTable(
+  "user_notification",
+  {
+    id: text("id").primaryKey(),
+
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, {
+        onDelete: "cascade",
+      }),
+
+    redemptionId: text("redemption_id")
+      .references(() => redemption.id, {
+        onDelete: "cascade",
+      }),
+
+    type: text("type").notNull(),
+
+    title: text("title").notNull(),
+
+    message: text("message").notNull(),
+
+    isRead: boolean("is_read")
+      .notNull()
+      .default(false),
+
+    createdAt: timestamp("created_at")
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("user_notification_user_idx").on(table.userId),
+
+    uniqueIndex("user_notification_redemption_type_unique").on(
+      table.redemptionId,
+      table.type,
+    ),
+  ],
+);
+
 export const kiosk = pgTable("kiosk", {
   id: text("id").primaryKey(),
   name: text("name").notNull(), // short display label, e.g. "G. Fernando St., Marikina City"

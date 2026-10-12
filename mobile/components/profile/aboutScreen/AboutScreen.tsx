@@ -5,12 +5,13 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import FontAwesome5 from "@expo/vector-icons/FontAwesome5";
+
+const ACCENT = "#2F5D8A";
 
 interface AboutItem {
   key: string;
@@ -50,13 +51,11 @@ export default function AboutScreen({
   build = "3120",
   companyName = "City Environmental Management Office",
   year = "2026",
-  licensesCount = 6,
   tabBarHeight = 0,
   onAboutUs,
   onTermsAndConditions,
   onPrivacyPolicy,
   onAppVersion,
-  onOpenSourceLicenses,
 }: AboutScreenProps) {
   const insets = useSafeAreaInsets();
   const bottomClearance = insets.bottom + tabBarHeight;
@@ -64,113 +63,113 @@ export default function AboutScreen({
   const items: AboutItem[] = [
     {
       key: "about-us",
-      label: "About Us",
+      label: "About us",
       subtitle: "Our mission and partners",
       icon: "information-circle-outline",
       onPress: onAboutUs,
     },
     {
       key: "terms",
-      label: "Terms & Conditions",
+      label: "Terms & conditions",
       icon: "document-text-outline",
       onPress: onTermsAndConditions,
     },
     {
       key: "privacy",
-      label: "Privacy Policy",
+      label: "Privacy policy",
       icon: "shield-checkmark-outline",
       onPress: onPrivacyPolicy,
     },
     {
       key: "app-version",
-      label: "App Version",
+      label: "App version",
       icon: "refresh-outline",
       rightText: version,
       onPress: onAppVersion,
     },
-
   ];
 
   return (
     <ScrollView
-      className="flex-1 bg-[#F5F6F5]"
+      style={styles.root}
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: insets.top,
+          paddingTop: insets.top + verticalScale(6),
           paddingBottom: bottomClearance + verticalScale(64),
         },
       ]}
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View className="flex-row items-center" style={styles.header}>
+      <View style={styles.header}>
         <TouchableOpacity
-          className="items-center justify-center" style={styles.backButton}
+          style={styles.backButton}
           onPress={onBack}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
         >
-          <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
+          <Ionicons name="arrow-back" size={moderateScale(20)} color="#1A2230" />
         </TouchableOpacity>
         <View>
-          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>About</Text>
-          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>{appName} by CEMO</Text>
+          <Text style={styles.headerTitle}>About</Text>
+          <Text style={styles.headerSubtitle}>{appName} by CEMO</Text>
         </View>
       </View>
 
       {/* App identity card */}
-      <View className="items-center bg-white" style={styles.appCard}>
-        <View className="items-center justify-center bg-[#6FA8DC]" style={styles.appIconWrap}>
-          <FontAwesome5 name="leaf" size={moderateScale(28)} color="#fff" />
+      <View style={[styles.card, styles.appCard]}>
+        <View style={styles.appIconWrap}>
+          <FontAwesome5 name="leaf" size={moderateScale(26)} color={ACCENT} />
         </View>
-        <Text className="font-bold text-[#1D1D1D]" style={styles.appName}>{appName}</Text>
-        <Text className="text-[#9CA3AF]" style={styles.appTagline}>{tagline}</Text>
-        <Text className="text-[#B0B6BE]" style={styles.appVersionText}>
+        <Text style={styles.appName}>{appName}</Text>
+        <Text style={styles.appTagline}>{tagline}</Text>
+        <Text style={styles.appVersionText}>
           Version {version} (Build {build})
         </Text>
       </View>
 
       {/* Links */}
-      <View style={styles.sectionWrap}>
-        <View className="bg-white" style={styles.card}>
-          {items.map((item, i) => (
+      <View style={styles.card}>
+        {items.map((item, i) => {
+          const isLast = i === items.length - 1;
+          return (
             <TouchableOpacity
               key={item.key}
-              className={`flex-row items-center ${i !== items.length - 1 ? "border-b border-[#F1F2F4]" : ""}`}
-              style={styles.row}
+              style={[styles.menuItem, !isLast && styles.menuItemBorder]}
               onPress={item.onPress}
               activeOpacity={0.6}
             >
-              <View className="items-center justify-center bg-[#F3F4F6]" style={styles.iconWrap}>
-                <Ionicons
-                  name={item.icon}
-                  size={moderateScale(18)}
-                  color="#374151"
-                />
-              </View>
-              <View className="flex-1" style={styles.rowTextWrap}>
-                <Text className="font-medium text-[#1D1D1D]" style={styles.rowLabel}>{item.label}</Text>
+              <Ionicons
+                name={item.icon}
+                size={moderateScale(18)}
+                color="#3C4350"
+                style={styles.menuIcon}
+              />
+              <View style={styles.textContainer}>
+                <Text style={styles.menuLabel}>{item.label}</Text>
                 {!!item.subtitle && (
-                  <Text className="text-[#9CA3AF]" style={styles.rowSubtitle} numberOfLines={2}>
+                  <Text style={styles.menuSubtitle} numberOfLines={1}>
                     {item.subtitle}
                   </Text>
                 )}
               </View>
-              {item.rightText && (
-                <Text className="text-[#9CA3AF]" style={styles.rowRightText}>{item.rightText}</Text>
+              {!!item.rightText && (
+                <Text style={styles.rightText}>{item.rightText}</Text>
               )}
               <Ionicons
                 name="chevron-forward"
-                size={moderateScale(18)}
-                color="#B0B6BE"
+                size={moderateScale(16)}
+                color="#B8BEC8"
               />
             </TouchableOpacity>
-          ))}
-        </View>
+          );
+        })}
       </View>
 
       {/* Footer */}
-      <Text className="text-center text-[#B0B6BE]" style={styles.footerText}>
+      <Text style={styles.footerText}>
         © {year} {companyName}.{"\n"}All rights reserved.
       </Text>
     </ScrollView>
@@ -178,122 +177,94 @@ export default function AboutScreen({
 }
 
 const styles = StyleSheet.create({
-
-  content: {
-    paddingHorizontal: scale(20),
-  },
+  root: { flex: 1, backgroundColor: "#EAF0F8" },
+  content: { paddingHorizontal: scale(16) },
 
   header: {
-    paddingVertical: verticalScale(14),
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: verticalScale(10),
+    marginBottom: verticalScale(6),
   },
-
   backButton: {
-    width: scale(36),
-    height: scale(36),
-    borderRadius: scale(12),
-    marginRight: scale(12),
+    width: scale(32),
+    height: scale(32),
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: scale(8),
   },
-
-  headerTitle: {
-    fontSize: moderateScale(18),
-  },
-
+  headerTitle: { fontSize: moderateScale(16), fontWeight: "700", color: "#1A2230" },
   headerSubtitle: {
-    fontSize: moderateScale(13),
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
     marginTop: verticalScale(2),
   },
 
-  appCard: {
-    borderRadius: scale(12),
-    paddingVertical: verticalScale(28),
-    paddingHorizontal: scale(16),
-    marginTop: verticalScale(8),
-    marginBottom: verticalScale(20),
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 2 },
-      },
-      android: { elevation: 1 },
-    }),
-  },
-
-  appIconWrap: {
-    width: scale(64),
-    height: scale(64),
-    borderRadius: scale(12),
-    marginBottom: verticalScale(14),
-  },
-
-  appName: {
-    fontSize: moderateScale(20),
-  },
-
-  appTagline: {
-    fontSize: moderateScale(13.5),
-    marginTop: verticalScale(4),
-  },
-
-  appVersionText: {
-    fontSize: moderateScale(12),
-    marginTop: verticalScale(10),
-  },
-
-  sectionWrap: {
-    marginBottom: verticalScale(20),
-  },
-
   card: {
-    borderRadius: scale(12),
-    paddingHorizontal: scale(4),
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 2 },
-      },
-      android: { elevation: 1 },
-    }),
+    backgroundColor: "#FFFFFF",
+    borderRadius: scale(14),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#DDE4EE",
+    overflow: "hidden",
   },
 
-  row: {
-    paddingVertical: verticalScale(14),
-    paddingHorizontal: scale(12),
+  appCard: {
+    alignItems: "center",
+    paddingVertical: verticalScale(24),
+    paddingHorizontal: scale(16),
+    marginBottom: verticalScale(18),
+  },
+  appIconWrap: {
+    width: scale(60),
+    height: scale(60),
+    borderRadius: scale(16),
+    backgroundColor: "#DCE6F4",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: verticalScale(12),
+  },
+  appName: { fontSize: moderateScale(18), fontWeight: "700", color: "#1A2230" },
+  appTagline: {
+    fontSize: moderateScale(12),
+    color: "#6B7A90",
+    marginTop: verticalScale(3),
+  },
+  appVersionText: {
+    fontSize: moderateScale(11),
+    color: "#8892A2",
+    marginTop: verticalScale(8),
   },
 
-
-  iconWrap: {
-    width: scale(36),
-    height: scale(36),
-    borderRadius: scale(18),
-    marginRight: scale(12),
+  menuItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: verticalScale(11),
+    paddingHorizontal: scale(14),
   },
-
-  rowTextWrap: {
-    marginRight: scale(8),
+  menuItemBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E3E8EF",
   },
-
-  rowLabel: {
-    fontSize: moderateScale(15),
-    marginBottom: verticalScale(2),
+  menuIcon: { width: scale(22), marginRight: scale(10) },
+  textContainer: { flex: 1, paddingRight: scale(8) },
+  menuLabel: { fontSize: moderateScale(13), fontWeight: "600", color: "#1A2230" },
+  menuSubtitle: {
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
+    marginTop: verticalScale(2),
   },
-
-  rowSubtitle: {
-    fontSize: moderateScale(12.5),
-  },
-
-  rowRightText: {
-    fontSize: moderateScale(13),
+  rightText: {
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
     marginRight: scale(6),
   },
 
   footerText: {
-    fontSize: moderateScale(11.5),
-    lineHeight: moderateScale(17),
-    marginTop: verticalScale(4),
+    textAlign: "center",
+    fontSize: moderateScale(10),
+    lineHeight: moderateScale(15),
+    color: "#8892A2",
+    marginTop: verticalScale(18),
     marginBottom: verticalScale(20),
   },
 });

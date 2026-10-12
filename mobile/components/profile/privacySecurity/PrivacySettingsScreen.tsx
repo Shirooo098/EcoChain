@@ -5,13 +5,12 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
-const ACCENT = "#6FA8DC";
+const ACCENT = "#2F5D8A";
 
 type Visibility = "public" | "community" | "private";
 
@@ -56,10 +55,16 @@ export default function PrivacySettingsScreen({
   const bottomClearance = insets.bottom + tabBarHeight;
 
   const [visibility, setVisibility] = useState<Visibility>(initialVisibility);
+  const [syncedVisibility, setSyncedVisibility] =
+    useState<Visibility>(initialVisibility);
 
-  React.useEffect(() => {
+  // Re-sync when the saved value changes from the parent (e.g. after a
+  // successful save or a refetch). Updating state during render like this
+  // is the pattern React recommends instead of an effect.
+  if (initialVisibility !== syncedVisibility) {
+    setSyncedVisibility(initialVisibility);
     setVisibility(initialVisibility);
-  }, [initialVisibility]);
+  }
 
   const hasChanges = visibility !== initialVisibility;
 
@@ -70,55 +75,58 @@ export default function PrivacySettingsScreen({
 
   return (
     <ScrollView
-      className="flex-1 bg-[#F5F6F5]"
+      style={styles.root}
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: insets.top,
+          paddingTop: insets.top + verticalScale(6),
           paddingBottom: bottomClearance + verticalScale(48),
         },
       ]}
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View className="flex-row items-center" style={styles.header}>
+      <View style={styles.header}>
         <TouchableOpacity
-          className="items-center justify-center" style={styles.backButton}
+          style={styles.backButton}
           onPress={onBack}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
         >
-          <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
+          <Ionicons name="arrow-back" size={moderateScale(20)} color="#1A2230" />
         </TouchableOpacity>
         <View>
-          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Privacy Settings</Text>
-          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Control what the community sees</Text>
+          <Text style={styles.headerTitle}>Privacy settings</Text>
+          <Text style={styles.headerSubtitle}>Control what the community sees</Text>
         </View>
       </View>
 
       {/* Profile visibility */}
-      <Text className="ml-1 text-xs font-semibold tracking-wide text-[#9CA3AF]" style={styles.sectionTitle}>PROFILE VISIBILITY</Text>
-      <View className="rounded-xl bg-white px-3" style={styles.card}>
+      <Text style={styles.sectionLabel}>Profile visibility</Text>
+      <View style={styles.card}>
         {VISIBILITY_OPTIONS.map((option, i) => {
           const isSelected = visibility === option.key;
+          const isLast = i === VISIBILITY_OPTIONS.length - 1;
           return (
             <TouchableOpacity
               key={option.key}
-              className={`${i !== VISIBILITY_OPTIONS.length - 1 ? "border-b border-[#F1F2F4] " : ""}flex-row items-center`}
+              style={[styles.row, !isLast && styles.rowBorder]}
               activeOpacity={0.6}
               onPress={() => setVisibility(option.key)}
-              accessibilityRole="button"
+              accessibilityRole="radio"
               accessibilityState={{ selected: isSelected }}
             >
-              <View className="mr-3 flex-1" style={styles.rowTextWrap}>
-                <Text className="font-bold text-[#1D1D1D]" style={styles.rowLabel}>{option.label}</Text>
-                <Text className="text-[#9CA3AF]" style={styles.rowSubtitle}>{option.subtitle}</Text>
+              <View style={styles.rowTextWrap}>
+                <Text style={styles.rowLabel}>{option.label}</Text>
+                <Text style={styles.rowSubtitle}>{option.subtitle}</Text>
               </View>
 
               <View
                 style={[styles.radioOuter, isSelected && styles.radioOuterSelected]}
               >
                 {isSelected && (
-                  <Ionicons name="checkmark" size={moderateScale(14)} color="#fff" />
+                  <Ionicons name="checkmark" size={moderateScale(13)} color="#fff" />
                 )}
               </View>
             </TouchableOpacity>
@@ -126,11 +134,10 @@ export default function PrivacySettingsScreen({
         })}
       </View>
 
-      {/* Save button — grayed out and non-interactive until the selection
+      {/* Save button — dimmed and non-interactive until the selection
           actually differs from what's currently saved. */}
       <TouchableOpacity
-        className="items-center justify-center rounded-xl"
-        style={[styles.saveBtn, !hasChanges && { backgroundColor: "#E5E7EB" }]}
+        style={[styles.saveBtn, !hasChanges && styles.saveBtnDisabled]}
         activeOpacity={hasChanges ? 0.85 : 1}
         onPress={handleSave}
         disabled={!hasChanges}
@@ -138,11 +145,8 @@ export default function PrivacySettingsScreen({
         accessibilityLabel="Save privacy settings"
         accessibilityState={{ disabled: !hasChanges }}
       >
-        <Text
-          className="font-bold text-white"
-          style={[styles.saveBtnText, !hasChanges && { color: "#9CA3AF" }]}
-        >
-          Save Privacy Settings
+        <Text style={[styles.saveBtnText, !hasChanges && styles.saveBtnTextDisabled]}>
+          Save privacy settings
         </Text>
       </TouchableOpacity>
     </ScrollView>
@@ -150,122 +154,91 @@ export default function PrivacySettingsScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F5F6F5",
-  },
-
-  content: {
-    paddingHorizontal: scale(20),
-  },
+  root: { flex: 1, backgroundColor: "#EAF0F8" },
+  content: { paddingHorizontal: scale(16) },
 
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: verticalScale(14),
+    paddingVertical: verticalScale(10),
+    marginBottom: verticalScale(6),
   },
-
   backButton: {
-    width: scale(36),
-    height: scale(36),
-    borderRadius: scale(12),
+    width: scale(32),
+    height: scale(32),
     alignItems: "center",
     justifyContent: "center",
-    marginRight: scale(12),
+    marginRight: scale(8),
   },
-
-  headerTitle: {
-    fontSize: moderateScale(18),
-    fontWeight: "700",
-    color: "#1D1D1D",
-  },
-
+  headerTitle: { fontSize: moderateScale(16), fontWeight: "700", color: "#1A2230" },
   headerSubtitle: {
-    fontSize: moderateScale(13),
-    color: "#9CA3AF",
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
     marginTop: verticalScale(2),
   },
 
-  sectionTitle: {
-    fontSize: moderateScale(12),
-    fontWeight: "600",
-    color: "#9CA3AF",
-    letterSpacing: 0.5,
-    marginTop: verticalScale(8),
-    marginBottom: verticalScale(8),
+  sectionLabel: {
+    fontSize: moderateScale(11),
+    fontWeight: "500",
+    color: "#6B7A90",
     marginLeft: scale(4),
+    marginBottom: verticalScale(6),
   },
 
   card: {
-    backgroundColor: "#fff",
-    borderRadius: scale(12),
-    paddingHorizontal: scale(12),
-    marginBottom: verticalScale(20),
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 2 },
-      },
-      android: { elevation: 1 },
-    }),
+    backgroundColor: "#FFFFFF",
+    borderRadius: scale(14),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#DDE4EE",
+    overflow: "hidden",
+    marginBottom: verticalScale(18),
   },
-
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: verticalScale(15),
+    paddingVertical: verticalScale(13),
+    paddingHorizontal: scale(14),
   },
-
-
-  rowTextWrap: {
-    flex: 1,
-    marginRight: scale(12),
+  rowBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E3E8EF",
   },
-
+  rowTextWrap: { flex: 1, marginRight: scale(12) },
   rowLabel: {
-    fontSize: moderateScale(15),
-    fontWeight: "700",
-    color: "#1D1D1D",
+    fontSize: moderateScale(13),
+    fontWeight: "600",
+    color: "#1A2230",
     marginBottom: verticalScale(2),
   },
-
   rowSubtitle: {
-    fontSize: moderateScale(12.5),
-    color: "#9CA3AF",
-    lineHeight: moderateScale(17),
+    fontSize: moderateScale(11),
+    lineHeight: moderateScale(16),
+    color: "#6B7A90",
   },
 
   radioOuter: {
-    width: scale(24),
-    height: scale(24),
-    borderRadius: scale(12),
+    width: scale(22),
+    height: scale(22),
+    borderRadius: scale(11),
     borderWidth: 1.5,
-    borderColor: "#D1D5DB",
+    borderColor: "#C9D2DF",
     alignItems: "center",
     justifyContent: "center",
   },
-
   radioOuterSelected: {
     backgroundColor: ACCENT,
     borderColor: ACCENT,
   },
 
   saveBtn: {
-    backgroundColor: ACCENT,
-    borderRadius: scale(12),
-    paddingVertical: verticalScale(16),
+    backgroundColor: "#141D2B",
+    borderRadius: 12,
+    paddingVertical: verticalScale(14),
     alignItems: "center",
     justifyContent: "center",
     marginBottom: verticalScale(24),
   },
-
-
-  saveBtnText: {
-    fontSize: moderateScale(15.5),
-    fontWeight: "700",
-    color: "#fff",
-  },
-
+  saveBtnDisabled: { backgroundColor: "#D5DCE7" },
+  saveBtnText: { fontSize: moderateScale(14), fontWeight: "600", color: "#FFFFFF" },
+  saveBtnTextDisabled: { color: "#8892A2" },
 });

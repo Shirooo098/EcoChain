@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
   Alert,
   ActivityIndicator,
   KeyboardAvoidingView,
+  KeyboardTypeOptions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
@@ -28,6 +29,7 @@ export interface EditProfileFormData {
   province: string;
   zipCode: string;
   avatarUri?: string;
+  avatarMimeType?: string;
 }
 
 type EditProfileScreenProps = {
@@ -48,6 +50,43 @@ type EditProfileScreenProps = {
   avatarUrl?: string;
 };
 
+/* ---------- Small field helper ---------- */
+function Field({
+  label,
+  value,
+  onChangeText,
+  placeholder,
+  hint,
+  autoCapitalize,
+  keyboardType,
+  first,
+}: {
+  label: string;
+  value: string;
+  onChangeText: (v: string) => void;
+  placeholder?: string;
+  hint?: string;
+  autoCapitalize?: "none" | "sentences" | "words" | "characters";
+  keyboardType?: KeyboardTypeOptions;
+  first?: boolean;
+}) {
+  return (
+    <View style={!first && styles.fieldSpacing}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <TextInput
+        style={styles.input}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor="#A3ADBB"
+        autoCapitalize={autoCapitalize}
+        keyboardType={keyboardType}
+      />
+      {!!hint && <Text style={styles.fieldHint}>{hint}</Text>}
+    </View>
+  );
+}
+
 export default function EditProfileScreen({
   onBack,
   onSave,
@@ -66,72 +105,78 @@ export default function EditProfileScreen({
 }: EditProfileScreenProps) {
   const insets = useSafeAreaInsets();
 
-  const [displayName, setDisplayName] = useState(name);
-  const [handle, setHandle] = useState(username);
-  const [phoneNumber, setPhoneNumber] = useState(phoneNumberProp);
-  const [houseNo, setHouseNo] = useState(houseNoProp);
-  const [street, setStreet] = useState(streetProp);
-  const [brgy, setBrgy] = useState(barangayProp);
-  const [city, setCity] = useState(cityProp);
-  const [province, setProvince] = useState(provinceProp);
-  const [zipCode, setZipCode] = useState(zipCodeProp);
   const [localAvatarUri, setLocalAvatarUri] = useState<string | undefined>(
-    undefined
+    undefined,
+  );
+  const [localAvatarMime, setLocalAvatarMime] = useState<string | undefined>(
+    undefined,
   );
   const [saving, setSaving] = useState(false);
 
-  // Keep local form state in sync whenever fresh data arrives from the
-  // parent (e.g. after the route refetches the session on focus). Without
-  // this, the form stays frozen on whatever props it first mounted with.
-  useEffect(() => {
-    setDisplayName(name);
-  }, [name]);
-  useEffect(() => {
-    setHandle(username);
-  }, [username]);
-  useEffect(() => {
-    setPhoneNumber(phoneNumberProp);
-  }, [phoneNumberProp]);
-  useEffect(() => {
-    setHouseNo(houseNoProp);
-  }, [houseNoProp]);
-  useEffect(() => {
-    setStreet(streetProp);
-  }, [streetProp]);
-  useEffect(() => {
-    setBrgy(barangayProp);
-  }, [barangayProp]);
-  useEffect(() => {
-    setCity(cityProp);
-  }, [cityProp]);
-  useEffect(() => {
-    setProvince(provinceProp);
-  }, [provinceProp]);
-  useEffect(() => {
-    setZipCode(zipCodeProp);
-  }, [zipCodeProp]);
+  // Values coming from the server/session
+  const serverValues = {
+    displayName: name ?? "",
+    handle: username ?? "",
+    phoneNumber: phoneNumberProp ?? "",
+    houseNo: houseNoProp ?? "",
+    street: streetProp ?? "",
+    brgy: barangayProp ?? "",
+    city: cityProp ?? "",
+    province: provinceProp ?? "",
+    zipCode: zipCodeProp ?? "",
+  };
+  const serverKey = JSON.stringify(serverValues);
+
+  const [form, setForm] = useState(serverValues);
+  const [syncedKey, setSyncedKey] = useState(serverKey);
+
+  // Re-sync the form when fresh data arrives from the parent (e.g. after the
+  // route refetches the session on focus). Setting state during render like
+  // this is the pattern React recommends instead of an effect.
+  if (serverKey !== syncedKey) {
+    setSyncedKey(serverKey);
+    setForm(serverValues);
+  }
+
+  const setField = (field: keyof typeof serverValues) => (value: string) =>
+    setForm((prev) => ({ ...prev, [field]: value }));
+
+  const {
+    displayName,
+    handle,
+    phoneNumber,
+    houseNo,
+    street,
+    brgy,
+    city,
+    province,
+    zipCode,
+  } = form;
 
   const previewUri = localAvatarUri ?? avatarUrl;
 
   const handlePickImage = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    try {
+      const { status } =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
 
-    if (status !== "granted") {
-      Alert.alert(
-        "Permission needed",
-        "Please allow photo library access to change your profile picture."
-      );
-      return;
-    }
+      if (status !== "granted") {
+        Alert.alert(
+          "Permission needed",
+          "Please allow photo library access to change your profile picture.",
+        );
+        return;
+      }
 
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.8,
-    });
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
 
-    if (!result.canceled && result.assets?.[0]?.uri) {
+      if (result.canceled || !result.assets?.[0]?.uri) return;
+
       const asset = result.assets[0];
 
       // Basic 5MB guard (fileSize isn't always available depending on platform)
@@ -141,6 +186,13 @@ export default function EditProfileScreen({
       }
 
       setLocalAvatarUri(asset.uri);
+      setLocalAvatarMime(asset.mimeType ?? "image/jpeg");
+    } catch (err) {
+      console.error("[EditProfile] Pick image failed:", err);
+      Alert.alert(
+        "Couldn't open photos",
+        "Something went wrong while opening your photo library. Please try again.",
+      );
     }
   };
 
@@ -153,22 +205,23 @@ export default function EditProfileScreen({
     setSaving(true);
     try {
       await onSave?.({
-        name: displayName.trim(),
-        username: handle.trim(),
-        phoneNumber: phoneNumber.trim(),
-        houseNo: houseNo.trim(),
-        street: street.trim(),
-        barangay: brgy.trim(),
-        city: city.trim(),
-        province: province.trim(),
-        zipCode: zipCode.trim(),
+        name: (displayName ?? "").trim(),
+        username: (handle ?? "").trim(),
+        phoneNumber: (phoneNumber ?? "").trim(),
+        houseNo: (houseNo ?? "").trim(),
+        street: (street ?? "").trim(),
+        barangay: (brgy ?? "").trim(),
+        city: (city ?? "").trim(),
+        province: (province ?? "").trim(),
+        zipCode: (zipCode ?? "").trim(),
         avatarUri: localAvatarUri,
+        avatarMimeType: localAvatarMime,
       });
     } catch (err) {
       console.error("Failed to save profile:", err);
       Alert.alert(
         "Something went wrong",
-        "We couldn't save your changes. Please try again."
+        "We couldn't save your changes. Please try again.",
       );
     } finally {
       setSaving(false);
@@ -177,15 +230,15 @@ export default function EditProfileScreen({
 
   return (
     <KeyboardAvoidingView
-      className="flex-1 bg-[#F5F6F5]"
+      style={styles.root}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
-        className="flex-1 bg-[#F5F6F5]"
+        style={styles.root}
         contentContainerStyle={[
           styles.content,
           {
-            paddingTop: insets.top,
+            paddingTop: insets.top + verticalScale(6),
             paddingBottom: insets.bottom + verticalScale(24),
           },
         ]}
@@ -193,166 +246,160 @@ export default function EditProfileScreen({
         keyboardShouldPersistTaps="handled"
       >
         {/* Header */}
-        <View className="flex-row items-center" style={styles.header}>
+        <View style={styles.header}>
           <TouchableOpacity
-            className="items-center justify-center" style={styles.backButton}
+            style={styles.backButton}
             onPress={onBack}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
           >
-            <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
+            <Ionicons
+              name="arrow-back"
+              size={moderateScale(20)}
+              color="#1A2230"
+            />
           </TouchableOpacity>
           <View>
-            <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Edit Profile</Text>
+            <Text style={styles.headerTitle}>Edit profile</Text>
             <Text style={styles.headerSubtitle}>
               Visible to the EcoLekta community
             </Text>
           </View>
         </View>
 
-        {/* Avatar Card */}
-          <View className="items-center rounded-xl bg-white" style={styles.avatarCard}>
-          <View style={styles.avatarWrap}>
+        {/* Avatar card */}
+        <View style={[styles.card, styles.avatarCard]}>
+          <View>
             {previewUri ? (
               <Image source={{ uri: previewUri }} style={styles.avatar} />
             ) : (
-              <View className="items-center justify-center bg-[#F3F4F6]" style={styles.avatar}>
-                <Ionicons name="person" size={moderateScale(28)} color="#9CA3AF" />
+              <View style={[styles.avatar, styles.avatarFallback]}>
+                <Text style={styles.avatarInitial}>
+                  {(displayName || "G").charAt(0).toUpperCase()}
+                </Text>
               </View>
             )}
             <TouchableOpacity
-              className="items-center justify-center rounded-full bg-[#6FA8DC]"
               style={styles.cameraButton}
               onPress={handlePickImage}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Change profile photo"
             >
-              <Ionicons name="camera" size={moderateScale(16)} color="#fff" />
+              <Ionicons name="camera" size={moderateScale(14)} color="#fff" />
             </TouchableOpacity>
           </View>
-          <Text className="text-[#9CA3AF]" style={styles.avatarHelperText}>JPG or PNG, up to 5MB</Text>
+          <Text style={styles.avatarHelperText}>JPG or PNG, up to 5MB</Text>
         </View>
 
-        {/* Form Card */}
-        <View className="rounded-xl bg-white" style={styles.formCard}>
-          <Text className="font-semibold tracking-wide text-[#9CA3AF]" style={styles.fieldLabel}>DISPLAY NAME</Text>
-          <TextInput
-            style={styles.input}
+        {/* Form card */}
+        <View style={[styles.card, styles.formCard]}>
+          <Field
+            first
+            label="Display name"
             value={displayName}
-            onChangeText={setDisplayName}
+            onChangeText={setField("displayName")}
             placeholder="Your name"
-            placeholderTextColor="#B0B6BE"
           />
 
-          <Text style={[styles.fieldLabel, styles.fieldSpacing]}>USERNAME</Text>
-          <TextInput
-            style={styles.input}
+          <Field
+            label="Username"
             value={handle}
-            onChangeText={setHandle}
+            onChangeText={setField("handle")}
             placeholder="@username"
-            placeholderTextColor="#B0B6BE"
             autoCapitalize="none"
+            hint="Shown on community leaderboards."
           />
-          <Text style={styles.fieldHint}>Shown on community leaderboards.</Text>
 
           {!!email && (
-            <>
-              <Text style={[styles.fieldLabel, styles.fieldSpacing]}>EMAIL</Text>
-              <View className="justify-center bg-[#F1F2F4]" style={styles.input}>
+            <View style={styles.fieldSpacing}>
+              <Text style={styles.fieldLabel}>Email</Text>
+              <View style={[styles.input, styles.inputDisabled]}>
                 <Text style={styles.disabledText}>{email}</Text>
               </View>
-              <Text className="text-[#9CA3AF]" style={styles.fieldHint}>Email cant be changed.</Text>
-            </>
+              <Text style={styles.fieldHint}>Email cant be changed.</Text>
+            </View>
           )}
 
-          <View className="flex-row items-center justify-between" style={styles.fieldSpacing}>
-            <Text className="font-semibold tracking-wide text-[#9CA3AF]" style={styles.fieldLabel}>PHONE NUMBER</Text>
-            {phoneNumberVerified && !!phoneNumberProp && (
-              <View style={styles.verifiedPill}>
-                <Ionicons
-                  name="checkmark-circle"
-                  size={moderateScale(11)}
-                  color="#16A34A"
-                />
-                <Text style={styles.verifiedPillText}>Verified</Text>
-              </View>
-            )}
+          <View style={styles.fieldSpacing}>
+            <View style={styles.labelRow}>
+              <Text style={[styles.fieldLabel, { marginBottom: 0 }]}>
+                Phone number
+              </Text>
+              {phoneNumberVerified && !!phoneNumberProp && (
+                <View style={styles.verifiedPill}>
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={moderateScale(11)}
+                    color="#2F5D8A"
+                  />
+                  <Text style={styles.verifiedPillText}>Verified</Text>
+                </View>
+              )}
+            </View>
+            <TextInput
+              style={[styles.input, styles.inputDisabled, styles.disabledText]}
+              value={phoneNumber}
+              editable={false}
+            />
+            <Text style={styles.fieldHint}>
+              Phone number cant be changed here.
+            </Text>
           </View>
-          <TextInput
-            style={[styles.input, { color: "#9CA3AF" }]}
-            value={phoneNumber}
-            editable={false}
-          />
-          <Text style={styles.fieldHint}>Phone number cant be changed here.</Text>
 
-          <Text className="font-semibold tracking-wide text-[#9CA3AF]" style={[styles.fieldLabel, styles.fieldSpacing]}>HOUSE NO.</Text>
-          <TextInput
-            style={styles.input}
+          <Field
+            label="House no."
             value={houseNo}
-            onChangeText={setHouseNo}
+            onChangeText={setField("houseNo")}
             placeholder="123"
-            placeholderTextColor="#B0B6BE"
           />
-
-          <Text className="font-semibold tracking-wide text-[#9CA3AF]" style={[styles.fieldLabel, styles.fieldSpacing]}>STREET</Text>
-          <TextInput
-            style={styles.input}
+          <Field
+            label="Street"
             value={street}
-            onChangeText={setStreet}
+            onChangeText={setField("street")}
             placeholder="Rizal St."
-            placeholderTextColor="#B0B6BE"
           />
-
-          <Text className="font-semibold tracking-wide text-[#9CA3AF]" style={[styles.fieldLabel, styles.fieldSpacing]}>BARANGAY</Text>
-          <TextInput
-            style={styles.input}
+          <Field
+            label="Barangay"
             value={brgy}
-            onChangeText={setBrgy}
+            onChangeText={setField("brgy")}
             placeholder="Brgy. San Isidro"
-            placeholderTextColor="#B0B6BE"
           />
-
-          <Text className="font-semibold tracking-wide text-[#9CA3AF]" style={[styles.fieldLabel, styles.fieldSpacing]}>
-            CITY / MUNICIPALITY
-          </Text>
-          <TextInput
-            style={styles.input}
+          <Field
+            label="City / Municipality"
             value={city}
-            onChangeText={setCity}
+            onChangeText={setField("city")}
             placeholder="City"
-            placeholderTextColor="#B0B6BE"
           />
-
-          <Text className="font-semibold tracking-wide text-[#9CA3AF]" style={[styles.fieldLabel, styles.fieldSpacing]}>PROVINCE</Text>
-          <TextInput
-            style={styles.input}
+          <Field
+            label="Province"
             value={province}
-            onChangeText={setProvince}
+            onChangeText={setField("province")}
             placeholder="Province"
-            placeholderTextColor="#B0B6BE"
           />
-
-          <Text className="font-semibold tracking-wide text-[#9CA3AF]" style={[styles.fieldLabel, styles.fieldSpacing]}>ZIP CODE</Text>
-          <TextInput
-            style={styles.input}
+          <Field
+            label="Zip code"
             value={zipCode}
-            onChangeText={setZipCode}
+            onChangeText={setField("zipCode")}
             keyboardType="number-pad"
             placeholder="1800"
-            placeholderTextColor="#B0B6BE"
           />
         </View>
 
-        {/* Save Button */}
+        {/* Save button */}
         <TouchableOpacity
-          className="items-center justify-center rounded-xl"
           style={[styles.saveButton, saving && styles.saveButtonDisabled]}
           onPress={handleSave}
           activeOpacity={0.85}
           disabled={saving}
+          accessibilityRole="button"
+          accessibilityLabel="Save changes"
         >
           {saving ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text className="font-bold text-white" style={styles.saveButtonText}>Save Changes</Text>
+            <Text style={styles.saveButtonText}>Save changes</Text>
           )}
         </TouchableOpacity>
       </ScrollView>
@@ -361,67 +408,60 @@ export default function EditProfileScreen({
 }
 
 const styles = StyleSheet.create({
-
-  content: {
-    paddingHorizontal: scale(20),
-  },
+  root: { flex: 1, backgroundColor: "#EAF0F8" },
+  content: { paddingHorizontal: scale(16) },
 
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: verticalScale(14),
+    paddingVertical: verticalScale(10),
+    marginBottom: verticalScale(6),
   },
-
   backButton: {
-    width: scale(36),
-    height: scale(36),
-    borderRadius: scale(12),
+    width: scale(32),
+    height: scale(32),
     alignItems: "center",
     justifyContent: "center",
-    marginRight: scale(12),
+    marginRight: scale(8),
   },
-
   headerTitle: {
-    fontSize: moderateScale(18),
+    fontSize: moderateScale(16),
     fontWeight: "700",
-    color: "#1D1D1D",
+    color: "#1A2230",
+  },
+  headerSubtitle: {
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
+    marginTop: verticalScale(2),
   },
 
-  headerSubtitle: {
-    fontSize: moderateScale(13),
-    color: "#9CA3AF",
-    marginTop: verticalScale(2),
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: scale(12),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#DDE4EE",
   },
 
   avatarCard: {
     alignItems: "center",
-    backgroundColor: "#fff",
-    borderRadius: scale(12),
-    paddingVertical: verticalScale(28),
-    marginTop: verticalScale(8),
-    marginBottom: verticalScale(20),
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 2 },
-      },
-      android: { elevation: 1 },
-    }),
+    paddingVertical: verticalScale(24),
+    marginBottom: verticalScale(18),
   },
-
-  avatarWrap: {
-    position: "relative",
-  },
-
   avatar: {
-    width: scale(84),
-    height: scale(84),
-    borderRadius: scale(42),
+    width: scale(80),
+    height: scale(80),
+    borderRadius: scale(40),
   },
-
-
+  avatarFallback: {
+    backgroundColor: "#DCE6F4",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarInitial: {
+    fontSize: moderateScale(28),
+    fontWeight: "600",
+    color: "#1F3A5F",
+  },
   cameraButton: {
     position: "absolute",
     bottom: -2,
@@ -429,113 +469,84 @@ const styles = StyleSheet.create({
     width: scale(28),
     height: scale(28),
     borderRadius: scale(14),
+    backgroundColor: "#2F5D8A",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: "#fff",
+    borderColor: "#FFFFFF",
   },
-
   avatarHelperText: {
-    fontSize: moderateScale(12.5),
-    color: "#9CA3AF",
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
     marginTop: verticalScale(12),
   },
 
   formCard: {
-    backgroundColor: "#fff",
-    borderRadius: scale(12),
     padding: scale(16),
-    marginBottom: verticalScale(20),
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 2 },
-      },
-      android: { elevation: 1 },
-    }),
+    marginBottom: verticalScale(18),
   },
-
+  fieldSpacing: { marginTop: verticalScale(16) },
+  labelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: verticalScale(6),
+  },
   fieldLabel: {
-    fontSize: moderateScale(11.5),
-    fontWeight: "600",
-    color: "#9CA3AF",
-    letterSpacing: 0.5,
-    marginBottom: verticalScale(8),
+    fontSize: moderateScale(11),
+    fontWeight: "500",
+    color: "#6B7A90",
+    marginBottom: verticalScale(6),
+    marginLeft: scale(2),
+  },
+  fieldHint: {
+    fontSize: moderateScale(10.5),
+    color: "#8892A2",
+    marginTop: verticalScale(5),
+    marginLeft: scale(2),
   },
 
+  input: {
+    backgroundColor: "#F3F6FB",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#DDE4EE",
+    borderRadius: scale(10),
+    paddingHorizontal: scale(12),
+    paddingVertical: verticalScale(11),
+    fontSize: moderateScale(13),
+    color: "#1A2230",
+    justifyContent: "center",
+  },
+  inputDisabled: { backgroundColor: "#ECEFF4" },
+  disabledText: { fontSize: moderateScale(13), color: "#8892A2" },
 
   verifiedPill: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#EAFBF0",
-    borderRadius: scale(8),
-    paddingHorizontal: scale(6),
+    backgroundColor: "#DCE6F4",
+    borderRadius: 12,
+    paddingHorizontal: scale(8),
     paddingVertical: verticalScale(2),
-    marginBottom: verticalScale(6),
     gap: scale(3),
   },
-
   verifiedPillText: {
     fontSize: moderateScale(10),
-    fontWeight: "700",
-    color: "#16A34A",
-  },
-
-  fieldSpacing: {
-    marginTop: verticalScale(16),
-  },
-
-  fieldHint: {
-    fontSize: moderateScale(11.5),
-    color: "#9CA3AF",
-    marginTop: verticalScale(6),
-  },
-
-  fieldHintWarning: {
-    fontSize: moderateScale(11.5),
-    color: "#D97706",
-    marginTop: verticalScale(6),
-    lineHeight: moderateScale(16),
-  },
-
-  input: {
-    backgroundColor: "#F5F6F5",
-    borderRadius: scale(12),
-    paddingHorizontal: scale(14),
-    paddingVertical: verticalScale(12),
-    fontSize: moderateScale(14),
-    color: "#1D1D1D",
-  },
-
-
-  disabledText: {
-    fontSize: moderateScale(14),
-    color: "#9CA3AF",
-  },
-
-  textArea: {
-    minHeight: verticalScale(80),
-    paddingTop: verticalScale(12),
+    fontWeight: "600",
+    color: "#2F5D8A",
   },
 
   saveButton: {
-    backgroundColor: "#6FA8DC",
-    borderRadius: scale(12),
-    paddingVertical: verticalScale(16),
+    backgroundColor: "#141D2B",
+    borderRadius: 12,
+    paddingVertical: verticalScale(14),
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: verticalScale(50),
+    marginBottom: verticalScale(40),
   },
-
-  saveButtonDisabled: {
-    opacity: 0.7,
-  },
-
+  saveButtonDisabled: { opacity: 0.7 },
   saveButtonText: {
-    fontSize: moderateScale(15),
-    fontWeight: "700",
-    color: "#fff",
+    fontSize: moderateScale(14),
+    fontWeight: "600",
+    color: "#FFFFFF",
   },
 });

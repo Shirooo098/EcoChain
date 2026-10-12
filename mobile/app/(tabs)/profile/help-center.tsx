@@ -7,7 +7,7 @@ export default function HelpCenterRoute() {
   return (
     <HelpCenterScreen
       onBack={() => router.back()}
-      // onContactSupport={() => router.push("/profile/contact-support")}
+      onContactSupport={() => router.push("/profile/contact-support")}
     />
   );
 }

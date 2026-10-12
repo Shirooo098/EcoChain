@@ -1,10 +1,17 @@
 import { Request, Response } from "express";
 import { eq, and, inArray, desc, ne, or, isNull, gt } from "drizzle-orm";
 import { db } from "../../lib/db";
-import { redemption, redemptionItem, reward, user } from "../../lib/schema";
+import {
+  redemption,
+  redemptionItem,
+  reward,
+  user,
+  userNotification,
+} from "../../lib/schema";
 import { credit } from "../../lib/points-ledger";
 import { computeStockStatus } from "../rewards/rewards.controller";
 import { z } from "zod";
+import { randomUUID } from "crypto";
 
 const redemptionId = z.string().uuid();
 
@@ -188,6 +195,38 @@ export const rejectRedemption = async (req: Request, res: Response) => {
         referenceId: redemptionRow.id,
       });
 
+      // Automatically save a notification after the refund.
+const rewardNames = items
+  .map((item) => item.title)
+  .filter(Boolean)
+  .join(", ");
+
+const refundedPoints = redemptionRow.totalPoints;
+
+await tx.insert(userNotification).values({
+  id: randomUUID(),
+
+  userId: redemptionRow.userId,
+
+  redemptionId: redemptionRow.id,
+
+  type: "redemption_cancelled",
+
+  title: "Reward Redemption Cancelled",
+
+  message:
+    `Your redemption request for ${
+      rewardNames || "your selected rewards"
+    } has been cancelled following an administrative review.\n\n` +
+    `${refundedPoints.toLocaleString()} Eco Points have been ` +
+    `refunded to your account. Please refresh your account ` +
+    `to view your updated points balance.\n\n` +
+    `We sincerely apologize for the inconvenience ` +
+    `and appreciate your understanding.`,
+
+  isRead: false,
+});
+
       const [updated] = await tx
         .update(redemption)
         .set({
@@ -271,5 +310,84 @@ export const listProcessedRedemptions = async (req: Request, res: Response) => {
   } catch (err) {
     console.error("Failed to fetch processed redemptions:", err);
     res.status(500).json({ error: "Failed to fetch processed redemptions." });
+  }
+};
+
+
+export const listAllRedemptions = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    const rows = await db
+      .select({
+        id: redemption.id,
+        claimCode: redemption.claimCode,
+        userId: redemption.userId,
+        userName: user.name,
+        userEmail: user.email,
+        userPhone: user.phoneNumber,
+        totalPoints: redemption.totalPoints,
+        status: redemption.status,
+        pickupLocation: redemption.pickupLocation,
+        redeemedAt: redemption.redeemedAt,
+        expiresAt: redemption.expiresAt,
+        processedBy: redemption.processedBy,
+        processedByName: redemption.processedByName,
+        processedAt: redemption.processedAt,
+      })
+      .from(redemption)
+      .innerJoin(user, eq(redemption.userId, user.id))
+      .orderBy(desc(redemption.redeemedAt));
+
+    const ids = rows.map((r) => r.id);
+
+    const items = ids.length
+      ? await db
+          .select()
+          .from(redemptionItem)
+          .where(inArray(redemptionItem.redemptionId, ids))
+      : [];
+
+    const itemsByRedemption = new Map<
+      string,
+      typeof items
+    >();
+
+    for (const item of items) {
+      const existing =
+        itemsByRedemption.get(item.redemptionId) ?? [];
+
+      existing.push(item);
+      itemsByRedemption.set(item.redemptionId, existing);
+    }
+
+    const data = rows.map((r) => ({
+      ...r,
+      redeemedAt: r.redeemedAt.toISOString(),
+      expiresAt: r.expiresAt?.toISOString() ?? null,
+      processedAt: r.processedAt?.toISOString() ?? null,
+      items: (itemsByRedemption.get(r.id) ?? []).map(
+        (item) => ({
+          id: item.id,
+          rewardId: item.rewardId,
+          title: item.title,
+          category: item.category,
+          points: item.points,
+          quantity: item.quantity,
+          image: item.image,
+        })
+      ),
+    }));
+
+    return res.status(200).json({
+      data,
+    });
+  } catch (error) {
+    console.error("Failed to fetch all redemptions:", error);
+
+    return res.status(500).json({
+      error: "Failed to fetch redemption records.",
+    });
   }
 };

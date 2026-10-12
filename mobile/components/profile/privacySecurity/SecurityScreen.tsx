@@ -5,14 +5,13 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Platform,
   Switch,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
-const ACCENT = "#6FA8DC";
+const ACCENT = "#2F5D8A";
 
 interface ToggleRow {
   key: string;
@@ -85,58 +84,64 @@ export default function SecurityScreen({
 
   return (
     <ScrollView
-      className="flex-1 bg-[#F5F6F5]"
+      style={styles.root}
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: insets.top,
+          paddingTop: insets.top + verticalScale(6),
           paddingBottom: bottomClearance + verticalScale(48),
         },
       ]}
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View className="flex-row items-center" style={styles.header}>
+      <View style={styles.header}>
         <TouchableOpacity
-          className="items-center justify-center" style={styles.backButton}
+          style={styles.backButton}
           onPress={onBack}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
         >
-          <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
+          <Ionicons name="arrow-back" size={moderateScale(20)} color="#1A2230" />
         </TouchableOpacity>
         <View>
-          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Security</Text>
-          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Protect access to your wallet</Text>
+          <Text style={styles.headerTitle}>Security</Text>
+          <Text style={styles.headerSubtitle}>Protect access to your wallet</Text>
         </View>
       </View>
 
       {/* Sign-in protection */}
-      <Text className="ml-1 text-xs font-semibold tracking-wide text-[#9CA3AF]" style={styles.sectionTitle}>SIGN-IN PROTECTION</Text>
-      <View className="rounded-xl bg-white px-1" style={styles.card}>
-        {toggleRows.map((row, i) => (
-          <View
-            key={row.key}
-            className={`${i !== toggleRows.length - 1 ? "border-b border-[#F1F2F4] " : ""}flex-row items-center px-3`}
-          >
-            <View className="items-center justify-center rounded-xl bg-[#F3F4F6]" style={styles.iconWrap}>
-              <Ionicons name={row.icon} size={moderateScale(18)} color="#374151" />
+      <Text style={styles.sectionLabel}>Sign-in protection</Text>
+      <View style={styles.card}>
+        {toggleRows.map((row, i) => {
+          const isLast = i === toggleRows.length - 1;
+          return (
+            <View
+              key={row.key}
+              style={[styles.menuItem, !isLast && styles.menuItemBorder]}
+            >
+              <Ionicons
+                name={row.icon}
+                size={moderateScale(18)}
+                color="#3C4350"
+                style={styles.menuIcon}
+              />
+              <View style={styles.textContainer}>
+                <Text style={styles.menuLabel}>{row.label}</Text>
+                <Text style={styles.menuSubtitle} numberOfLines={2}>
+                  {row.subtitle}
+                </Text>
+              </View>
+              <Switch
+                value={row.value}
+                onValueChange={row.onChange}
+                trackColor={{ false: "#D5DCE7", true: ACCENT }}
+                thumbColor="#FFFFFF"
+              />
             </View>
-
-            <View className="mr-2 flex-1" style={styles.rowTextWrap}>
-              <Text className="font-medium text-[#1D1D1D]" style={styles.rowLabel}>{row.label}</Text>
-              <Text className="text-[#9CA3AF]" style={styles.rowSubtitle} numberOfLines={2}>
-                {row.subtitle}
-              </Text>
-            </View>
-
-            <Switch
-              value={row.value}
-              onValueChange={row.onChange}
-              trackColor={{ false: "#E5E7EB", true: ACCENT }}
-              thumbColor="#fff"
-            />
-          </View>
-        ))}
+          );
+        })}
       </View>
 
       {/* Recent security activity — only rendered once data has actually
@@ -144,23 +149,29 @@ export default function SecurityScreen({
           state rather than silently showing nothing or fake data. */}
       {recentActivity !== undefined && (
         <>
-          <Text style={styles.sectionTitle}>RECENT SECURITY ACTIVITY</Text>
+          <Text style={[styles.sectionLabel, styles.sectionGap]}>
+            Recent security activity
+          </Text>
           {recentActivity.length === 0 ? (
-            <View className="items-center rounded-xl bg-white" style={styles.emptyCard}>
-              <Text className="text-[#9CA3AF]" style={styles.emptyText}>No recent activity to show.</Text>
+            <View style={[styles.card, styles.emptyCard]}>
+              <Text style={styles.emptyText}>No recent activity to show.</Text>
             </View>
           ) : (
             <View style={styles.card}>
-              {recentActivity.map((activity, i) => (
-                <View
-                  key={activity.key}
-                  className={i !== recentActivity.length - 1 ? "border-b border-[#F1F2F4]" : ""}
-                  style={styles.activityRow}
-                >
-                  <Text style={styles.activityLabel}>{activity.label}</Text>
-                  <Text style={styles.activityTimestamp}>{activity.timestamp}</Text>
-                </View>
-              ))}
+              {recentActivity.map((activity, i) => {
+                const isLast = i === recentActivity.length - 1;
+                return (
+                  <View
+                    key={activity.key}
+                    style={[styles.activityRow, !isLast && styles.menuItemBorder]}
+                  >
+                    <Text style={styles.activityLabel}>{activity.label}</Text>
+                    <Text style={styles.activityTimestamp}>
+                      {activity.timestamp}
+                    </Text>
+                  </View>
+                );
+              })}
             </View>
           )}
         </>
@@ -170,141 +181,77 @@ export default function SecurityScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F5F6F5",
-  },
-
-  content: {
-    paddingHorizontal: scale(20),
-  },
+  root: { flex: 1, backgroundColor: "#EAF0F8" },
+  content: { paddingHorizontal: scale(16) },
 
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: verticalScale(14),
+    paddingVertical: verticalScale(10),
+    marginBottom: verticalScale(6),
   },
-
   backButton: {
-    width: scale(36),
-    height: scale(36),
-    borderRadius: scale(12),
+    width: scale(32),
+    height: scale(32),
     alignItems: "center",
     justifyContent: "center",
-    marginRight: scale(12),
+    marginRight: scale(8),
   },
-
-  headerTitle: {
-    fontSize: moderateScale(18),
-    fontWeight: "700",
-    color: "#1D1D1D",
-  },
-
+  headerTitle: { fontSize: moderateScale(16), fontWeight: "700", color: "#1A2230" },
   headerSubtitle: {
-    fontSize: moderateScale(13),
-    color: "#9CA3AF",
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
     marginTop: verticalScale(2),
   },
 
-  sectionTitle: {
-    fontSize: moderateScale(12),
-    fontWeight: "600",
-    color: "#9CA3AF",
-    letterSpacing: 0.5,
-    marginTop: verticalScale(8),
-    marginBottom: verticalScale(8),
+  sectionLabel: {
+    fontSize: moderateScale(11),
+    fontWeight: "500",
+    color: "#6B7A90",
     marginLeft: scale(4),
+    marginBottom: verticalScale(6),
   },
+  sectionGap: { marginTop: verticalScale(18) },
 
   card: {
-    backgroundColor: "#fff",
-    borderRadius: scale(12),
-    paddingHorizontal: scale(4),
-    marginBottom: verticalScale(20),
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 2 },
-      },
-      android: { elevation: 1 },
-    }),
+    backgroundColor: "#FFFFFF",
+    borderRadius: scale(14),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#DDE4EE",
+    overflow: "hidden",
   },
-
-  row: {
+  menuItem: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: verticalScale(14),
-    paddingHorizontal: scale(12),
+    paddingVertical: verticalScale(11),
+    paddingHorizontal: scale(14),
   },
-
-
-  iconWrap: {
-    width: scale(36),
-    height: scale(36),
-    borderRadius: scale(12),
-    backgroundColor: "#F3F4F6",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: scale(12),
+  menuItemBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E3E8EF",
   },
-
-  rowTextWrap: {
-    flex: 1,
-    marginRight: scale(8),
-  },
-
-  rowLabel: {
-    fontSize: moderateScale(15),
-    fontWeight: "500",
-    color: "#1D1D1D",
-    marginBottom: verticalScale(2),
-  },
-
-  rowSubtitle: {
-    fontSize: moderateScale(12.5),
-    color: "#9CA3AF",
+  menuIcon: { width: scale(22), marginRight: scale(10) },
+  textContainer: { flex: 1, paddingRight: scale(8) },
+  menuLabel: { fontSize: moderateScale(13), fontWeight: "600", color: "#1A2230" },
+  menuSubtitle: {
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
+    marginTop: verticalScale(2),
   },
 
   activityRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: verticalScale(16),
-    paddingHorizontal: scale(12),
+    paddingVertical: verticalScale(13),
+    paddingHorizontal: scale(14),
   },
-
-  activityLabel: {
-    fontSize: moderateScale(15),
-    fontWeight: "700",
-    color: "#1D1D1D",
-  },
-
-  activityTimestamp: {
-    fontSize: moderateScale(13),
-    color: "#9CA3AF",
-  },
+  activityLabel: { fontSize: moderateScale(13), fontWeight: "600", color: "#1A2230" },
+  activityTimestamp: { fontSize: moderateScale(11), color: "#6B7A90" },
 
   emptyCard: {
-    backgroundColor: "#fff",
-    borderRadius: scale(12),
-    paddingVertical: verticalScale(24),
     alignItems: "center",
-    marginBottom: verticalScale(20),
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 2 },
-      },
-      android: { elevation: 1 },
-    }),
+    paddingVertical: verticalScale(24),
   },
-
-  emptyText: {
-    fontSize: moderateScale(13.5),
-    color: "#9CA3AF",
-  },
+  emptyText: { fontSize: moderateScale(12), color: "#6B7A90" },
 });

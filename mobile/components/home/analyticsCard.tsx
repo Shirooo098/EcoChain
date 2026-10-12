@@ -10,6 +10,7 @@ import {
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { typography } from "../../utils/typography";
 
 const INK = "#1D1D1D";
 const SHADES = [
@@ -225,9 +226,9 @@ export default function Analytics() {
           <SafeAreaView edges={["bottom"]}>
             <View className="flex-row justify-between" style={styles.sheetHeader}>
               <View>
-                <Text className="text-[#2F6FAE]" style={styles.eyebrow}>
-                  ANALYTICS - {period.toUpperCase()}
-                </Text>
+                <Text style={typography.sectionTitle}>
+  Analytics
+</Text>
                 <Text className="text-[#1D1D1D]" style={styles.sheetTitle}>Analytics Breakdown</Text>
               </View>
               <Pressable

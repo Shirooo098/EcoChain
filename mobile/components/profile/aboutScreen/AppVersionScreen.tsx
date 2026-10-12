@@ -1,3 +1,4 @@
+
 import React from "react";
 import {
   View,
@@ -5,12 +6,17 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { scale, verticalScale, moderateScale } from "react-native-size-matters";
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+} from "react-native-size-matters";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import FontAwesome5 from "@expo/vector-icons/FontAwesome5";
+
+const ACCENT = "#2F5D8A";
 
 interface BuildInfoRow {
   key: string;
@@ -46,7 +52,11 @@ export default function AppVersionScreen({
   const rows: BuildInfoRow[] = [
     { key: "version", label: "Version", value: version },
     { key: "build", label: "Build number", value: build },
-    { key: "release-date", label: "Release date", value: releaseDate },
+    {
+      key: "release-date",
+      label: "Release date",
+      value: releaseDate,
+    },
     { key: "ai-model", label: "AI model", value: aiModel },
     {
       key: "environment",
@@ -58,173 +68,221 @@ export default function AppVersionScreen({
 
   return (
     <ScrollView
-      className="flex-1 bg-[#F5F6F5]"
+      style={styles.root}
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: insets.top,
+          paddingTop: insets.top + verticalScale(6),
           paddingBottom: bottomClearance + verticalScale(48),
         },
       ]}
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View className="flex-row items-center" style={styles.header}>
+      <View style={styles.header}>
         <TouchableOpacity
-          className="items-center justify-center" style={styles.backButton}
+          style={styles.backButton}
           onPress={onBack}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
         >
           <Ionicons
             name="arrow-back"
             size={moderateScale(20)}
-            color="#1D1D1D"
+            color="#1A2230"
           />
         </TouchableOpacity>
+
         <View>
-          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>App Version</Text>
-          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Build and release details</Text>
+          <Text style={styles.headerTitle}>App version</Text>
+          <Text style={styles.headerSubtitle}>
+            Build and release details
+          </Text>
         </View>
       </View>
 
       {/* Hero card */}
-      <View className="items-center bg-white" style={styles.heroCard}>
-        <View className="items-center justify-center bg-[#6FA8DC]" style={styles.heroIconWrap}>
-          <FontAwesome5 name="leaf" size={moderateScale(26)} color="#fff" />
+      <View style={[styles.card, styles.heroCard]}>
+        <View style={styles.heroIconWrap}>
+          <FontAwesome5
+            name="leaf"
+            size={moderateScale(26)}
+            color={ACCENT}
+          />
         </View>
-        <Text className="font-bold text-[#1D1D1D]" style={styles.heroVersion}>{version}</Text>
+
+        <Text style={styles.heroVersion}>{version}</Text>
+
         {isLatestVersion ? (
-          <Text className="text-[#9CA3AF]" style={styles.heroSubtitle}>You re on the latest version</Text>
+          <Text style={styles.heroSubtitle}>
+            Youre on the latest version
+          </Text>
         ) : (
-          <Text className="font-semibold text-[#D97706]" style={styles.heroSubtitleOutdated}>
+          <Text style={styles.heroSubtitleOutdated}>
             A newer version is available
           </Text>
         )}
       </View>
 
       {/* Build information */}
-      <Text className="font-semibold text-[#9CA3AF]" style={styles.sectionTitle}>BUILD INFORMATION</Text>
-      <View className="bg-white" style={styles.card}>
-        {rows.map((row, i) => (
-          <View
-            key={row.key}
-            className={`flex-row items-center justify-between ${i !== rows.length - 1 ? "border-b border-[#F1F2F4]" : ""}`}
-            style={styles.row}
-          >
-            <Text className="font-medium text-[#1D1D1D]" style={styles.rowLabel}>{row.label}</Text>
-            <Text
-              className={row.highlight ? "font-semibold text-[#4F82B3]" : "text-[#9CA3AF]"}
-              style={styles.rowValue}
-              numberOfLines={1}
+      <Text style={styles.sectionTitle}>
+        Build information
+      </Text>
+
+      <View style={styles.card}>
+        {rows.map((row, i) => {
+          const isLast = i === rows.length - 1;
+
+          return (
+            <View
+              key={row.key}
+              style={[
+                styles.row,
+                !isLast && styles.rowBorder,
+              ]}
             >
-              {row.value}
-            </Text>
-          </View>
-        ))}
+              <Text style={styles.rowLabel}>
+                {row.label}
+              </Text>
+
+              <Text
+                style={[
+                  styles.rowValue,
+                  row.highlight && styles.rowValueHighlight,
+                ]}
+                numberOfLines={1}
+              >
+                {row.value}
+              </Text>
+            </View>
+          );
+        })}
       </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: "#EAF0F8",
+  },
 
   content: {
-    paddingHorizontal: scale(20),
+    paddingHorizontal: scale(16),
   },
 
   header: {
-    paddingVertical: verticalScale(14),
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: verticalScale(10),
+    marginBottom: verticalScale(6),
   },
 
   backButton: {
-    width: scale(36),
-    height: scale(36),
-    borderRadius: scale(12),
-    marginRight: scale(12),
+    width: scale(32),
+    height: scale(32),
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: scale(8),
   },
 
   headerTitle: {
-    fontSize: moderateScale(18),
+    fontSize: moderateScale(16),
+    fontWeight: "700",
+    color: "#1A2230",
   },
 
   headerSubtitle: {
-    fontSize: moderateScale(13),
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
     marginTop: verticalScale(2),
   },
 
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: scale(14),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#DDE4EE",
+    overflow: "hidden",
+  },
+
   heroCard: {
-    borderRadius: scale(12),
+    alignItems: "center",
     paddingVertical: verticalScale(28),
     paddingHorizontal: scale(16),
-    marginTop: verticalScale(8),
-    marginBottom: verticalScale(24),
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 2 },
-      },
-      android: { elevation: 1 },
-    }),
+    marginBottom: verticalScale(18),
   },
 
   heroIconWrap: {
     width: scale(64),
     height: scale(64),
     borderRadius: scale(12),
+    backgroundColor: "#DCE6F4",
+    alignItems: "center",
+    justifyContent: "center",
     marginBottom: verticalScale(16),
   },
 
   heroVersion: {
     fontSize: moderateScale(24),
+    fontWeight: "700",
+    color: ACCENT,
     letterSpacing: 1,
   },
 
   heroSubtitle: {
-    fontSize: moderateScale(13),
+    fontSize: moderateScale(12),
+    color: "#6B7A90",
     marginTop: verticalScale(6),
   },
 
   heroSubtitleOutdated: {
-    fontSize: moderateScale(13),
+    fontSize: moderateScale(12),
+    fontWeight: "600",
+    color: "#D97706",
     marginTop: verticalScale(6),
   },
 
   sectionTitle: {
-    fontSize: moderateScale(12),
-    letterSpacing: 0.5,
-    marginBottom: verticalScale(8),
+    fontSize: moderateScale(11),
+    fontWeight: "500",
+    color: "#6B7A90",
     marginLeft: scale(4),
-  },
-
-  card: {
-    borderRadius: scale(12),
-    paddingHorizontal: scale(16),
-    marginBottom: verticalScale(24),
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 2 },
-      },
-      android: { elevation: 1 },
-    }),
+    marginBottom: verticalScale(6),
   },
 
   row: {
-    paddingVertical: verticalScale(15),
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: verticalScale(16),
+    paddingHorizontal: scale(14),
   },
 
+  rowBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E3E8EF",
+  },
 
   rowLabel: {
-    fontSize: moderateScale(14.5),
+    flexShrink: 1,
+    fontSize: moderateScale(13),
+    fontWeight: "600",
+    color: "#1A2230",
   },
 
   rowValue: {
-    fontSize: moderateScale(14),
+    flexShrink: 1,
+    fontSize: moderateScale(12),
+    color: "#6B7A90",
     marginLeft: scale(12),
+    textAlign: "right",
   },
 
+  rowValueHighlight: {
+    fontWeight: "700",
+    color: ACCENT,
+  },
 });

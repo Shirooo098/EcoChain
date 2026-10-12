@@ -24,7 +24,7 @@ function generateClaimCode(length = 6): string {
 }
 
 const PICKUP_LOCATION = "CEMO Facility Redemption Counter";
-const EXPIRY_DAYS = 3;
+
 
 export const createRedemption = async (req: Request, res: Response) => {
   const userId = getUserId(req);
@@ -70,8 +70,7 @@ export const createRedemption = async (req: Request, res: Response) => {
       const redemptionId = randomUUID();
       const claimCode = generateClaimCode();
       const now = new Date();
-      const expiresAt = new Date(now);
-      expiresAt.setDate(expiresAt.getDate() + EXPIRY_DAYS);
+const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
 
       await tx.insert(redemption).values({
         id: redemptionId,

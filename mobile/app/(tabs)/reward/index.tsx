@@ -1,324 +1,380 @@
-import React, { useRef, useState, useCallback, useEffect } from "react";
+
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
 import {
-  StyleSheet,
+  Alert,
   Platform,
+  StyleSheet,
   Text,
   TouchableOpacity,
   View,
-  useWindowDimensions,
 } from "react-native";
+
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
-import { scale, verticalScale, moderateScale } from "react-native-size-matters";
+import Ionicons from "@expo/vector-icons/Ionicons";
+
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+} from "react-native-size-matters";
 
 import PointsCard from "../../../components/home/pointsCard";
 import RewardList from "../../../components/reward/rewardList";
-import WalletHistory from "../../../components/reward/walletHistory";
-import Cart, { CartRef } from "../../../components/reward/cart";
-import {
+import Cart, {
+  type CartRef,
+} from "../../../components/reward/cart";
+
+import type {
   RedeemReward,
   RedemptionResult,
   CartItem,
 } from "../../../types/rewards";
+
 import { usePointsBalance } from "../../../hooks/usePointsBalance";
+
 import {
   fetchCart,
   addToCart,
   updateCartItemQuantity,
   removeCartItem,
 } from "../../../lib/cart";
-import { redeemItems, fetchRedemptionHistory } from "../../../lib/redemptions";
+
+import { redeemItems } from "../../../lib/redemptions";
+
+// COLORS
+const ACCENT = "#2F5D8A";
+const INK = "#1A2230";
+const MUTED = "#6B7A90";
 
 export default function Reward() {
-  const { width } = useWindowDimensions();
-  const isSmallScreen = width < 360;
   const insets = useSafeAreaInsets();
-  const bottomPadding =
-    Platform.OS === "ios"
-      ? insets.bottom + 20
-      : Math.max(88, verticalScale(50) + insets.bottom + verticalScale(16));
-  const topPadding = Math.max(
-    verticalScale(45),
-    insets.top + verticalScale(12),
-  );
-  const { balance, refresh: refreshBalance } = usePointsBalance();
+
+  const {
+    balance,
+    refresh: refreshBalance,
+  } = usePointsBalance();
 
   const cartRef = useRef<CartRef>(null);
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const [history, setHistory] = useState<RedemptionResult[]>([]);
-  const [historyLoading, setHistoryLoading] = useState(true);
-  const [historyError, setHistoryError] = useState<string | null>(null);
-  const [selectedTab, setSelectedTab] = useState<"available" | "history">(
-    "available",
-  );
-  const [refreshing, setRefreshing] = useState(false);
 
-  const loadCart = useCallback(() => {
-    return fetchCart()
-      .then(setCartItems)
-      .catch((err) => console.error("Failed to load cart:", err));
+  const [cartItems, setCartItems] =
+    useState<CartItem[]>([]);
+
+  const [refreshing, setRefreshing] =
+    useState(false);
+
+  // SCREEN SPACING
+  const bottomPadding =
+    Platform.OS === "ios"
+      ? insets.bottom + verticalScale(90)
+      : Math.max(
+          verticalScale(110),
+          insets.bottom + verticalScale(90)
+        );
+
+  const topPadding =
+    insets.top + verticalScale(10);
+
+  // LOAD CART
+  const loadCart = useCallback(async () => {
+    try {
+      const data = await fetchCart();
+      setCartItems(data);
+    } catch (err) {
+      console.error("Failed to load cart:", err);
+    }
   }, []);
 
-  const loadHistory = useCallback(() => {
-    return fetchRedemptionHistory()
-      .then((data) => {
-        setHistory(data);
-        setHistoryError(null);
-      })
-      .catch((err) => {
-        console.error("Failed to load redemption history:", err);
-        setHistoryError("Couldn't load redemption history. Check your connection and try again.");
-      })
-      .finally(() => {
-        setHistoryLoading(false);
-      });
+  // INITIAL LOAD
+  useEffect(() => {
+    let cancelled = false;
+
+    const initialize = async () => {
+      try {
+        const data = await fetchCart();
+
+        if (!cancelled) {
+          setCartItems(data);
+        }
+      } catch (err) {
+        console.error(
+          "Failed to initialize reward cart:",
+          err
+        );
+      }
+    };
+
+    void initialize();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const handleRetryHistory = useCallback(() => {
-    setHistoryLoading(true);
-    setHistoryError(null);
-    loadHistory();
-  }, [loadHistory]);
-
-  useEffect(() => {
-    loadCart();
-  }, [loadCart]);
-
-  useEffect(() => {
-    loadHistory();
-  }, [loadHistory]);
-
+  // PULL TO REFRESH
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
+
     try {
-      await Promise.all([loadCart(), loadHistory(), refreshBalance()]);
+      await Promise.all([
+        loadCart(),
+        refreshBalance(),
+      ]);
     } finally {
       setRefreshing(false);
     }
-  }, [loadCart, loadHistory, refreshBalance]);
+  }, [loadCart, refreshBalance]);
 
-  const handleAddToCart = useCallback(async (reward: RedeemReward) => {
-    try {
-      setCartItems(await addToCart(reward.id, 1));
-    } catch (err) {
-      console.error("Failed to add to cart:", err);
-    }
-  }, []);
+  // ADD REWARD TO CART
+  const handleAddToCart = useCallback(
+    async (reward: RedeemReward) => {
+      try {
+        const updatedCart = await addToCart(
+          reward.id,
+          1
+        );
 
-  const handleAddHistoryItem = useCallback((item: RedemptionResult) => {
-    setHistory((prev) => [item, ...prev]);
-  }, []);
+        setCartItems(updatedCart);
+      } catch (err) {
+        console.error(
+          "Failed to add reward:",
+          err
+        );
 
+        Alert.alert(
+          "Unable to add reward",
+          "Please try again."
+        );
+      }
+    },
+    []
+  );
+
+  // REWARD LIST REDEMPTION CALLBACK
+  // History is now displayed in Transaction History.
+  const handleAddHistoryItem = useCallback(
+    (_item: RedemptionResult) => {
+      void refreshBalance();
+      void loadCart();
+    },
+    [loadCart, refreshBalance]
+  );
+
+  // INCREASE QUANTITY
   const handleIncrement = useCallback(
     async (id: string) => {
-      const current = cartItems.find((i) => i.id === id);
+      const current = cartItems.find(
+        (item) => item.id === id
+      );
+
       if (!current) return;
+
       try {
-        setCartItems(await updateCartItemQuantity(id, current.quantity + 1));
+        const updatedCart =
+          await updateCartItemQuantity(
+            id,
+            current.quantity + 1
+          );
+
+        setCartItems(updatedCart);
       } catch (err) {
-        console.error("Failed to update quantity:", err);
+        console.error(
+          "Failed to increase quantity:",
+          err
+        );
       }
     },
-    [cartItems],
+    [cartItems]
   );
 
+  // DECREASE QUANTITY
   const handleDecrement = useCallback(
     async (id: string) => {
-      const current = cartItems.find((i) => i.id === id);
+      const current = cartItems.find(
+        (item) => item.id === id
+      );
+
       if (!current) return;
+
       try {
-        setCartItems(
+        const updatedCart =
           current.quantity <= 1
             ? await removeCartItem(id)
-            : await updateCartItemQuantity(id, current.quantity - 1),
-        );
+            : await updateCartItemQuantity(
+                id,
+                current.quantity - 1
+              );
+
+        setCartItems(updatedCart);
       } catch (err) {
-        console.error("Failed to update quantity:", err);
+        console.error(
+          "Failed to decrease quantity:",
+          err
+        );
       }
     },
-    [cartItems],
+    [cartItems]
   );
 
-  const handleRemove = useCallback(async (id: string) => {
-    try {
-      setCartItems(await removeCartItem(id));
-    } catch (err) {
-      console.error("Failed to remove item:", err);
-    }
-  }, []);
+  // REMOVE ITEM FROM CART
+  const handleRemove = useCallback(
+    async (id: string) => {
+      try {
+        const updatedCart =
+          await removeCartItem(id);
 
+        setCartItems(updatedCart);
+      } catch (err) {
+        console.error(
+          "Failed to remove cart item:",
+          err
+        );
+      }
+    },
+    []
+  );
+
+  // REDEEM ALL SELECTED ITEMS
   const handleRedeemAll = useCallback(
-    async (selectedItems: CartItem[]): Promise<RedemptionResult> => {
+    async (
+      selectedItems: CartItem[]
+    ): Promise<RedemptionResult> => {
       const result = await redeemItems(
         selectedItems.map((item) => ({
           rewardId: item.id,
           quantity: item.quantity,
-        })),
+        }))
       );
 
+      // REFRESH USER BALANCE
       await refreshBalance();
-      setHistory((prev) => [result, ...prev]);
+
+      // REMOVE REDEEMED ITEMS FROM LOCAL CART
       setCartItems((prev) =>
-        prev.filter((item) => !selectedItems.some((si) => si.id === item.id)),
+        prev.filter(
+          (item) =>
+            !selectedItems.some(
+              (selected) =>
+                selected.id === item.id
+            )
+        )
       );
 
       return result;
     },
-    [refreshBalance],
+    [refreshBalance]
   );
 
-  const cartCount = cartItems.length;
-  const pendingCount = history.filter(
-    (item) => item.status === "pending_pickup",
-  ).length;
+  // CART BADGE COUNT
+  const cartCount = cartItems.reduce(
+    (sum, item) => sum + item.quantity,
+    0
+  );
+
+  // REWARDS PAGE HEADER
   const listHeader = (
-    <>
-      <View
-        className="flex-row items-center justify-between"
-        style={styles.header}
-      >
-        <Text className="font-bold text-[#111111]" style={styles.title}>
-          Rewards
-        </Text>
+    <View>
+      {/* TITLE AND CART */}
+      <View style={styles.header}>
+        <View style={styles.headingGroup}>
+          <Text style={styles.heading}>
+            Rewards
+          </Text>
+
+          <Text style={styles.subtitle}>
+            Redeem points for useful items
+          </Text>
+        </View>
+
+        {/* CART BUTTON */}
         <TouchableOpacity
-          className="items-center justify-center bg-transparent"
-          style={[
-            styles.cartButton,
-            { width: 48, height: 48, borderRadius: 24 },
-          ]}
-          onPress={() => cartRef.current?.open()}
+          style={styles.cartButton}
+          onPress={() =>
+            cartRef.current?.open()
+          }
           accessibilityRole="button"
-          accessibilityLabel="Open cart"
-          activeOpacity={0.8}
+          accessibilityLabel={`Open reward cart, ${cartCount} items`}
+          activeOpacity={0.75}
         >
           <Ionicons
             name="cart-outline"
-            size={moderateScale(isSmallScreen ? 30 : 34)}
-            color="#333"
+            size={moderateScale(22)}
+            color={ACCENT}
           />
+
           {cartCount > 0 && (
-            <View
-              className="absolute items-center justify-center bg-white rounded-full"
-              style={styles.cartBadge}
-            >
+            <View style={styles.cartBadge}>
               <Text
-                className="font-bold"
                 style={styles.cartBadgeText}
               >
-                {cartCount}
+                {cartCount > 99
+                  ? "99+"
+                  : cartCount}
               </Text>
             </View>
           )}
         </TouchableOpacity>
       </View>
-      <PointsCard title="Available Balance" showButton={false} />
-      <View
-        className="flex-row items-center border border-[#E3EAF0] bg-[#F4F7F9] mt-4"
-        style={styles.tabs}
-      >
-        <TouchableOpacity
-          className="items-center justify-center flex-1"
-          style={[
-            styles.tab,
-            selectedTab === "available" && styles.activeTab,
-          ]}
-          onPress={() => setSelectedTab("available")}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: selectedTab === "available" }}
-        >
-          <Text
-            style={[
-              styles.tabText,
-              selectedTab === "available"
-                ? styles.activeTabText
-                : styles.inactiveTabText,
-            ]}
-          >
-            Available
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          className="items-center justify-center flex-1"
-          style={[
-            styles.tab,
-            selectedTab === "history" && styles.activeTab,
-          ]}
-          onPress={() => setSelectedTab("history")}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: selectedTab === "history" }}
-        >
-          <View className="flex-row items-center">
-            <Text
-              style={[
-                styles.tabText,
-                selectedTab === "history"
-                  ? styles.activeTabText
-                  : styles.inactiveTabText,
-              ]}
-            >
-              Wallet History
-            </Text>
-            {pendingCount > 0 && (
-              <View
-                className="items-center justify-center bg-[#205493]"
-                style={styles.tabBadge}
-              >
-                <Text className="text-white" style={styles.tabBadgeText}>
-                  {pendingCount > 99 ? "99+" : pendingCount}
-                </Text>
-              </View>
-            )}
-          </View>
-        </TouchableOpacity>
+
+      {/* AVAILABLE POINTS */}
+      <View style={styles.balanceContainer}>
+        <PointsCard
+          title="Available Balance"
+          showButton={false}
+        />
       </View>
-    </>
+    </View>
   );
 
   return (
     <LinearGradient
-      colors={["#4B84C4", "#6EA4D7", "#9CC6EA", "#C8E0EE", "#E7EEF3"]}
-      locations={[0, 0.18, 0.35, 0.55, 1]}
-      className="flex-1"
+      colors={[
+        "#4B84C4",
+        "#6EA4D7",
+        "#9CC6EA",
+        "#C8E0EE",
+        "#E7EEF3",
+      ]}
+      locations={[
+        0,
+        0.18,
+        0.35,
+        0.55,
+        1,
+      ]}
       style={styles.container}
     >
-      <View pointerEvents="none" className="absolute inset-0 z-0">
+      {/* BACKGROUND DECORATIONS */}
+      <View
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+      >
         <View style={styles.highlight} />
         <View style={styles.circle1} />
         <View style={styles.circle2} />
         <View style={styles.circle3} />
       </View>
 
-      <View className="flex-1" style={styles.container}>
-        {selectedTab === "available" ? (
-          <RewardList
-            ListHeaderComponent={listHeader}
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            listContentContainerStyle={{
-              paddingTop: topPadding,
-              paddingBottom: bottomPadding,
-            }}
-            onAddToCart={handleAddToCart}
-            onAddHistoryItem={handleAddHistoryItem}
-          />
-        ) : (
-          <WalletHistory
-            ListHeaderComponent={listHeader}
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            listContentContainerStyle={{
-              paddingTop: topPadding,
-              paddingBottom: bottomPadding,
-            }}
-            history={history}
-            loading={historyLoading}
-            error={historyError}
-            onRetry={handleRetryHistory}
-          />
-        )}
-      </View>
+      {/* AVAILABLE REWARDS ONLY */}
+      <RewardList
+        ListHeaderComponent={listHeader}
+        refreshing={refreshing}
+        onRefresh={handleRefresh}
+        listContentContainerStyle={{
+          paddingTop: topPadding,
+          paddingBottom: bottomPadding,
+        }}
+        onAddToCart={handleAddToCart}
+        onAddHistoryItem={handleAddHistoryItem}
+      />
 
+      {/* REWARD CART */}
       <Cart
         ref={cartRef}
         items={cartItems}
@@ -327,87 +383,18 @@ export default function Reward() {
         onDecrement={handleDecrement}
         onRemove={handleRemove}
         onRedeemAll={handleRedeemAll}
-        onRedeemComplete={() => setSelectedTab("history")}
       />
     </LinearGradient>
   );
 }
 
+// STYLES
 const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    marginHorizontal: scale(16),
-    marginBottom: verticalScale(8),
-  },
-  title: {
-    fontSize: moderateScale(30),
-    fontFamily: "Inter_700Bold",
-  },
-  cartButton: {
-    marginRight: scale(6),
-  },
-  cartBadge: {
-    top: moderateScale(1),
-    right: moderateScale(1),
-    minWidth: moderateScale(18),
-    height: moderateScale(18),
-    borderRadius: moderateScale(8),
-    paddingHorizontal: scale(3),
-  },
-  cartBadgeText: {
-    fontSize: moderateScale(10),
-    fontFamily: "Inter_700Bold",
-    color: "#205493",
-  },
-  tabs: {
-    marginHorizontal: scale(16),
-    borderRadius: moderateScale(12),
-    padding: scale(4),
-    backgroundColor: "#F1F3F5",
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-  },
-  tab: {
-    height: verticalScale(42),
-    borderRadius: moderateScale(9),
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  activeTab: {
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 2,
-  },
-  tabText: {
-    fontSize: moderateScale(14),
-    fontFamily: "Inter_600SemiBold",
-  },
-  activeTabText: {
-    fontFamily: "Inter_700Bold",
-    color: "#1D1D1D",
-  },
-  inactiveTabText: {
-    fontFamily: "Inter_600SemiBold",
-    color: "#4A5568",
-  },
-  tabBadge: {
-    marginLeft: scale(6),
-    minWidth: moderateScale(18),
-    height: moderateScale(18),
-    borderRadius: moderateScale(9),
-    paddingHorizontal: scale(4),
-    backgroundColor: "#205493",
-  },
-  tabBadgeText: {
-    fontSize: moderateScale(10),
-    fontFamily: "Inter_700Bold",
-    color: "#FFFFFF",
-  },
+
+  // BACKGROUND DECORATIONS
   highlight: {
     position: "absolute",
     width: scale(420),
@@ -415,34 +402,118 @@ const styles = StyleSheet.create({
     top: -70,
     left: -70,
     borderRadius: scale(220),
-    backgroundColor: "rgba(255,255,255,0.12)",
-    transform: [{ rotate: "-12deg" }],
+    backgroundColor:
+      "rgba(255,255,255,0.12)",
+    transform: [
+      { rotate: "-12deg" },
+    ],
   },
+
   circle1: {
     position: "absolute",
     width: scale(260),
     height: scale(260),
     borderRadius: scale(130),
-    backgroundColor: "rgba(255,255,255,0.10)",
+    backgroundColor:
+      "rgba(255,255,255,0.10)",
     top: -90,
     right: -70,
   },
+
   circle2: {
     position: "absolute",
     width: scale(180),
     height: scale(180),
     borderRadius: scale(90),
-    backgroundColor: "rgba(255,255,255,0.07)",
+    backgroundColor:
+      "rgba(255,255,255,0.07)",
     bottom: -60,
     left: -40,
   },
+
   circle3: {
     position: "absolute",
     width: scale(120),
     height: scale(120),
     borderRadius: scale(60),
-    backgroundColor: "rgba(255,255,255,0.12)",
+    backgroundColor:
+      "rgba(255,255,255,0.12)",
     top: verticalScale(120),
     right: scale(110),
+  },
+
+  // HEADER
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: scale(16),
+    minHeight: 56,
+    marginBottom: verticalScale(16),
+  },
+
+  headingGroup: {
+    flex: 1,
+    paddingRight: scale(12),
+  },
+
+  heading: {
+    fontSize: moderateScale(21),
+    fontWeight: "700",
+    color: INK,
+  },
+
+  subtitle: {
+    fontSize: moderateScale(11),
+    color: MUTED,
+    marginTop: verticalScale(4),
+  },
+
+  // CART BUTTON
+  cartButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#DDE4EE",
+    justifyContent: "center",
+    alignItems: "center",
+
+    shadowColor: "#1A2230",
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    shadowOffset: {
+      width: 0,
+      height: 3,
+    },
+    elevation: 3,
+  },
+
+  cartBadge: {
+    position: "absolute",
+    top: -scale(5),
+    right: -scale(5),
+    minWidth: scale(18),
+    height: scale(18),
+    borderRadius: scale(9),
+    paddingHorizontal: scale(3),
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: ACCENT,
+    borderWidth: 1.5,
+    borderColor: "#EAF0F8",
+  },
+
+  cartBadgeText: {
+    color: "#FFFFFF",
+    fontSize: moderateScale(9),
+    fontWeight: "700",
+  },
+
+  // POINTS CARD
+  balanceContainer: {
+    marginHorizontal: 0,
+    marginBottom: verticalScale(8),
   },
 });

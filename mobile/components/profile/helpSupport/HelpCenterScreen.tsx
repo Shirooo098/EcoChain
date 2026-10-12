@@ -22,9 +22,7 @@ if (
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-const ACCENT_TEXT = "#4F82B3";
-const ACCENT_LIGHT = "#DCEEFF";
-const ACCENT_ICON_BG = "#C7E3FF";
+const ACCENT = "#2F5D8A";
 
 interface FaqItem {
   key: string;
@@ -312,6 +310,10 @@ const DEFAULT_CATEGORIES: FaqCategory[] = [
   },
 ];
 
+// "RECYCLING & DEPOSITS" -> "Recycling & deposits" so the data can stay as-is
+const toSentenceCase = (s: string) =>
+  s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+
 export default function HelpCenterScreen({
   onBack,
   tabBarHeight = 0,
@@ -378,11 +380,11 @@ export default function HelpCenterScreen({
 
   return (
     <ScrollView
-      className="flex-1 bg-[#F5F6F5]"
+      style={styles.root}
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: insets.top,
+          paddingTop: insets.top + verticalScale(6),
           paddingBottom: bottomClearance + verticalScale(48),
         },
       ]}
@@ -390,31 +392,32 @@ export default function HelpCenterScreen({
       keyboardShouldPersistTaps="handled"
     >
       {/* Header */}
-      <View className="flex-row items-center" style={styles.header}>
+      <View style={styles.header}>
         <TouchableOpacity
-          className="items-center justify-center" style={styles.backButton}
+          style={styles.backButton}
           onPress={onBack}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityRole="button"
           accessibilityLabel="Back to Help and Support"
           accessibilityHint="Returns to the previous screen"
         >
-          <Ionicons name="arrow-back" size={moderateScale(20)} color="#1D1D1D" />
+          <Ionicons name="arrow-back" size={moderateScale(20)} color="#1A2230" />
         </TouchableOpacity>
         <View>
-          <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Help Center</Text>
-          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Frequently asked questions</Text>
+          <Text style={styles.headerTitle}>Help center</Text>
+          <Text style={styles.headerSubtitle}>Frequently asked questions</Text>
         </View>
       </View>
 
       {/* Search bar */}
       <View style={styles.searchBar}>
-        <Ionicons name="search-outline" size={moderateScale(18)} color="#9CA3AF" />
+        <Ionicons name="search-outline" size={moderateScale(18)} color="#8892A2" />
         <TextInput
           value={searchQuery}
           onChangeText={setSearchQuery}
           placeholder="Search help topics..."
-          placeholderTextColor="#9CA3AF"
+          placeholderTextColor="#A3ADBB"
           style={styles.searchInput}
           returnKeyType="search"
           autoCorrect={false}
@@ -429,7 +432,7 @@ export default function HelpCenterScreen({
             accessibilityRole="button"
             accessibilityLabel="Clear help search"
           >
-            <Ionicons name="close-circle" size={moderateScale(18)} color="#B0B6BE" />
+            <Ionicons name="close-circle" size={moderateScale(18)} color="#B8BEC8" />
           </TouchableOpacity>
         )}
       </View>
@@ -442,8 +445,8 @@ export default function HelpCenterScreen({
 
       {/* No results state */}
       {isSearching && filteredCategories.length === 0 && (
-        <View style={styles.emptyState}>
-          <Ionicons name="search-outline" size={moderateScale(28)} color="#D1D5DB" />
+        <View style={[styles.card, styles.emptyState]}>
+          <Ionicons name="search-outline" size={moderateScale(26)} color="#B8BEC8" />
           <Text style={styles.emptyStateTitle}>No results found</Text>
           <Text style={styles.emptyStateBody}>
             Try a different search term, or contact support below.
@@ -456,29 +459,34 @@ export default function HelpCenterScreen({
           are readable immediately without an extra tap. */}
       {filteredCategories.map((category) => (
         <View key={category.key} style={styles.categoryWrap}>
-          <Text style={styles.categoryTitle}>{category.title}</Text>
-          <View style={styles.faqList}>
-            {category.items.map((faq) => {
+          <Text style={styles.sectionLabel}>{toSentenceCase(category.title)}</Text>
+          <View style={styles.card}>
+            {category.items.map((faq, i) => {
               const isExpanded = isSearching || expandedKeys.has(faq.key);
+              const isLast = i === category.items.length - 1;
               return (
                 <TouchableOpacity
                   key={faq.key}
-                  style={styles.faqCard}
-                  activeOpacity={0.7}
+                  style={[styles.faqItem, !isLast && styles.faqItemBorder]}
+                  activeOpacity={0.6}
                   onPress={() => toggleFaq(faq.key)}
                   disabled={isSearching}
                   accessibilityRole="button"
                   accessibilityLabel={faq.question}
-                  accessibilityHint={isSearching ? undefined : `${isExpanded ? "Collapse" : "Expand"} answer`}
+                  accessibilityHint={
+                    isSearching
+                      ? undefined
+                      : `${isExpanded ? "Collapse" : "Expand"} answer`
+                  }
                   accessibilityState={{ expanded: isExpanded, disabled: isSearching }}
                 >
-                  <View className="flex-row items-center justify-between">
+                  <View style={styles.faqTop}>
                     <Text style={styles.faqQuestion}>{faq.question}</Text>
                     {!isSearching && (
                       <Ionicons
                         name={isExpanded ? "chevron-up" : "chevron-down"}
-                        size={moderateScale(18)}
-                        color="#9CA3AF"
+                        size={moderateScale(16)}
+                        color="#B8BEC8"
                       />
                     )}
                   </View>
@@ -495,7 +503,7 @@ export default function HelpCenterScreen({
 
       {/* Still stuck banner */}
       <TouchableOpacity
-        style={styles.banner}
+        style={[styles.card, styles.banner]}
         onPress={onContactSupport}
         activeOpacity={0.7}
         accessibilityRole="button"
@@ -503,11 +511,7 @@ export default function HelpCenterScreen({
         accessibilityHint="Opens support options"
       >
         <View style={styles.bannerIconWrap}>
-          <Ionicons
-            name="chatbubble-outline"
-            size={moderateScale(16)}
-            color={ACCENT_TEXT}
-          />
+          <Ionicons name="chatbubble-outline" size={moderateScale(16)} color={ACCENT} />
         </View>
         <View style={styles.bannerTextWrap}>
           <Text style={styles.bannerTitle}>Still stuck?</Text>
@@ -515,177 +519,150 @@ export default function HelpCenterScreen({
             Contact support and our team will respond within one business day.
           </Text>
         </View>
+        <Ionicons name="chevron-forward" size={moderateScale(16)} color="#B8BEC8" />
       </TouchableOpacity>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-
-  content: {
-    paddingHorizontal: scale(20),
-  },
+  root: { flex: 1, backgroundColor: "#EAF0F8" },
+  content: { paddingHorizontal: scale(16) },
 
   header: {
-    paddingVertical: verticalScale(14),
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: verticalScale(10),
+    marginBottom: verticalScale(6),
   },
-
   backButton: {
-    width: 48,
-    height: 48,
-    borderRadius: scale(12),
-    marginRight: scale(12),
+    width: scale(32),
+    height: scale(32),
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: scale(8),
   },
-
-  headerTitle: {
-    fontSize: moderateScale(18),
-  },
-
+  headerTitle: { fontSize: moderateScale(16), fontWeight: "700", color: "#1A2230" },
   headerSubtitle: {
-    fontSize: moderateScale(13),
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
     marginTop: verticalScale(2),
+  },
+
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: scale(12),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#DDE4EE",
+    overflow: "hidden",
   },
 
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFFFF",
     borderRadius: scale(12),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#DDE4EE",
     paddingHorizontal: scale(14),
-    paddingVertical: verticalScale(11),
-    marginTop: verticalScale(4),
+    paddingVertical: verticalScale(10),
+    marginBottom: verticalScale(4),
     gap: scale(8),
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 2 },
-      },
-      android: { elevation: 1 },
-    }),
   },
-
   searchInput: {
     flex: 1,
-    fontSize: moderateScale(14),
-    color: "#1D1D1D",
+    fontSize: moderateScale(13),
+    color: "#1A2230",
     padding: 0,
   },
-
   resultsCount: {
-    fontSize: moderateScale(12),
-    color: "#9CA3AF",
-    marginTop: verticalScale(10),
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
+    marginTop: verticalScale(8),
     marginLeft: scale(4),
   },
 
   emptyState: {
     alignItems: "center",
-    backgroundColor: "#fff",
-    borderRadius: scale(12),
-    paddingVertical: verticalScale(32),
+    paddingVertical: verticalScale(28),
     marginTop: verticalScale(16),
   },
-
   emptyStateTitle: {
-    fontSize: moderateScale(14.5),
+    fontSize: moderateScale(13),
     fontWeight: "700",
-    color: "#1D1D1D",
+    color: "#1A2230",
     marginTop: verticalScale(10),
   },
-
   emptyStateBody: {
-    fontSize: moderateScale(12.5),
-    color: "#9CA3AF",
+    fontSize: moderateScale(11),
+    color: "#6B7A90",
     marginTop: verticalScale(4),
     textAlign: "center",
     paddingHorizontal: scale(24),
   },
 
-  categoryWrap: {
-    marginTop: verticalScale(16),
-    marginBottom: verticalScale(4),
-  },
-
-  categoryTitle: {
-    fontSize: moderateScale(12),
-    fontWeight: "600",
-    color: "#9CA3AF",
-    letterSpacing: 0.5,
-    marginBottom: verticalScale(8),
+  categoryWrap: { marginTop: verticalScale(16) },
+  sectionLabel: {
+    fontSize: moderateScale(11),
+    fontWeight: "500",
+    color: "#6B7A90",
     marginLeft: scale(4),
+    marginBottom: verticalScale(6),
   },
 
-  faqList: {
-    gap: verticalScale(12),
+faqItem: {
+  paddingVertical: verticalScale(16),
+  paddingHorizontal: scale(18),
+},
+  faqItemBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E3E8EF",
   },
-
-  faqCard: {
-    backgroundColor: "#fff",
-    borderRadius: scale(12),
-    paddingVertical: verticalScale(16),
-    paddingHorizontal: scale(16),
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 2 },
-      },
-      android: { elevation: 1 },
-    }),
+  faqTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
-
-
   faqQuestion: {
     flex: 1,
-    fontSize: moderateScale(14.5),
-    fontWeight: "700",
-    color: "#1D1D1D",
+    fontSize: moderateScale(13),
+    fontWeight: "600",
+    color: "#1A2230",
     marginRight: scale(8),
   },
-
   faqAnswer: {
-    fontSize: moderateScale(13),
-    color: "#6B7280",
-    lineHeight: moderateScale(19),
-    marginTop: verticalScale(10),
+    fontSize: moderateScale(11.5),
+    lineHeight: moderateScale(17),
+    color: "#6B7A90",
+    marginTop: verticalScale(8),
   },
 
   banner: {
     flexDirection: "row",
-    backgroundColor: ACCENT_LIGHT,
-    borderRadius: scale(12),
-    padding: scale(16),
+    alignItems: "center",
+    padding: scale(14),
     marginTop: verticalScale(20),
     marginBottom: verticalScale(34),
   },
-
   bannerIconWrap: {
-    width: scale(32),
-    height: scale(32),
+    width: scale(34),
+    height: scale(34),
     borderRadius: scale(12),
-    backgroundColor: ACCENT_ICON_BG,
+    backgroundColor: "#DCE6F4",
     alignItems: "center",
     justifyContent: "center",
     marginRight: scale(12),
   },
-
-  bannerTextWrap: {
-    flex: 1,
-  },
-
+  bannerTextWrap: { flex: 1, paddingRight: scale(8) },
   bannerTitle: {
-    fontSize: moderateScale(14.5),
-    fontWeight: "700",
-    color: ACCENT_TEXT,
-    marginBottom: verticalScale(4),
-  },
-
-  bannerBody: {
     fontSize: moderateScale(13),
-    color: "#4F78A0",
-    lineHeight: moderateScale(19),
+    fontWeight: "700",
+    color: "#1A2230",
+    marginBottom: verticalScale(2),
+  },
+  bannerBody: {
+    fontSize: moderateScale(11),
+    lineHeight: moderateScale(16),
+    color: "#6B7A90",
   },
 });
