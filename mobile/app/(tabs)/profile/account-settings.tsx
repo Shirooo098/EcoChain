@@ -264,7 +264,7 @@ export function RegistrationFlow() {
       >
         <Text className="text-[#111827] text-[30px] font-bold">Complete your account</Text>
         <Text className="text-[#4B5563] text-base leading-6 mt-2 mb-6">
-          Complete the steps below to access EcoChain.
+          Complete the steps below to access EcoLekta.
         </Text>
         <RegistrationProgress step={step} />
         {draftStorageUnavailable && (

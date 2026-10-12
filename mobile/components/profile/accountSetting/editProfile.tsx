@@ -204,7 +204,7 @@ export default function EditProfileScreen({
           <View>
             <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Edit Profile</Text>
             <Text style={styles.headerSubtitle}>
-              Visible to the EcoChain community
+              Visible to the EcoLekta community
             </Text>
           </View>
         </View>

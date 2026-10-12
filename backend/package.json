@@ -1,7 +1,7 @@
 {
   "name": "ecochain-backend",
   "version": "1.0.0",
-  "description": "EcoChain API using Express, TypeScript, Better-Auth, and Neon PostgreSQL",
+  "description": "EcoLekta API using Express, TypeScript, Better-Auth, and Neon PostgreSQL",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -24,7 +24,7 @@
     "express",
     "typescript"
   ],
-  "author": "EcoChain Team",
+  "author": "EcoLekta Team",
   "license": "ISC",
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4",

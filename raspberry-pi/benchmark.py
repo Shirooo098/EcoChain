@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-EcoChain YOLO11n Raspberry Pi 4 Edge Benchmarking Suite (ONNX vs NCNN)
+EcoLekta YOLO11n Raspberry Pi 4 Edge Benchmarking Suite (ONNX vs NCNN)
 ----------------------------------------------------------------------
 This script performs a definitive edge deployment comparison on Raspberry Pi 4
 between the two most viable real-time execution backends:
@@ -80,7 +80,7 @@ def print_header(title):
 # MAIN BENCHMARK EXECUTION
 # ------------------------------------------------------------------------------
 def main():
-    print_header("ECOCHAIN RASPBERRY PI 4 EDGE BENCHMARKING SUITE (ONNX vs NCNN)")
+    print_header("ECOLEKTA RASPBERRY PI 4 EDGE BENCHMARKING SUITE (ONNX vs NCNN)")
     print(f"Config -> Total Frames: {TOTAL_FRAMES} | Warmup Discard: {WARMUP_FRAMES}")
     print(f"Camera -> Index: {CAMERA_INDEX} | Capture Resolution: {FRAME_WIDTH}x{FRAME_HEIGHT}")
     print(f"Model Input Size -> {IMGSZ}x{IMGSZ}\n")
@@ -203,7 +203,7 @@ def main():
         print("          Place physical recyclable materials in front of the webcam.")
         print("          -> Press 'q' in the window to finish and advance to next model / conclusion.\n")
         
-        window_title = f"EcoChain Live Demo - {name} ({precision})"
+        window_title = f"EcoLekta Live Demo - {name} ({precision})"
         cv2.namedWindow(window_title, cv2.WINDOW_AUTOSIZE)
 
         while True:
@@ -247,7 +247,7 @@ def main():
         print("[ERROR] No models were evaluated. Exiting.")
         return
 
-    print_header("FINAL ECOCHAIN CAPSTONE BENCHMARK COMPARISON SUMMARY (ONNX vs NCNN)")
+    print_header("FINAL ECOLEKTA CAPSTONE BENCHMARK COMPARISON SUMMARY (ONNX vs NCNN)")
     print(f"{'Model Name':<16} | {'Precision':<18} | {'Inf Time (ms)':<17} | {'Throughput':<12} | {'CPU (%)':<8} | {'RAM (MB)':<10}")
     print("-" * 93)
     
@@ -280,7 +280,7 @@ def main():
     mem_vals = [results_summary[m]["avg_mem_mb"] for m in successful_models]
 
     fig, axs = plt.subplots(2, 2, figsize=(12, 8.5))
-    fig.suptitle("EcoChain YOLO11n Edge Benchmark: ONNX INT8 vs NCNN FP32 (Raspberry Pi 4)", fontsize=15, fontweight="bold", y=0.98)
+    fig.suptitle("EcoLekta YOLO11n Edge Benchmark: ONNX INT8 vs NCNN FP32 (Raspberry Pi 4)", fontsize=15, fontweight="bold", y=0.98)
 
     # Helper function for rendering bold labels directly above each bar
     def annotate_bars(ax, suffix=""):
@@ -338,7 +338,7 @@ def main():
     except Exception as e:
         print(f"[NOTE] Could not open GUI plot window directly on display: {e}")
 
-    print("\n[+] EcoChain Evaluation Suite concluded successfully. Best of luck with your Capstone defense!\n")
+    print("\n[+] EcoLekta Evaluation Suite concluded successfully. Best of luck with your Capstone defense!\n")
 
 if __name__ == "__main__":
     main()

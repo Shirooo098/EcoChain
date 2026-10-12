@@ -120,7 +120,7 @@ export default function DataPermissionsScreen({
         setLocationGranted(false);
         promptOpenSettings(
           "Location permission needed",
-          "EcoChain uses your location to find nearby kiosks and set pickup addresses. You can enable it in your device Settings.",
+          "EcoLekta uses your location to find nearby kiosks and set pickup addresses. You can enable it in your device Settings.",
         );
       }
     } else {
@@ -129,7 +129,7 @@ export default function DataPermissionsScreen({
       // locationGranted here.
       promptOpenSettings(
         "Turn off location access",
-        "To revoke location access, disable it for EcoChain in your device Settings.",
+        "To revoke location access, disable it for EcoLekta in your device Settings.",
       );
     }
   };
@@ -140,13 +140,13 @@ export default function DataPermissionsScreen({
       if (!result.granted) {
         promptOpenSettings(
           "Camera permission needed",
-          "EcoChain uses your camera to scan kiosk QR codes and upload waste photos. You can enable it in your device Settings.",
+          "EcoLekta uses your camera to scan kiosk QR codes and upload waste photos. You can enable it in your device Settings.",
         );
       }
     } else {
       promptOpenSettings(
         "Turn off camera access",
-        "To revoke camera access, disable it for EcoChain in your device Settings.",
+        "To revoke camera access, disable it for EcoLekta in your device Settings.",
       );
     }
   };
@@ -211,7 +211,7 @@ export default function DataPermissionsScreen({
         </TouchableOpacity>
         <View>
           <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Data & Permissions</Text>
-          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>What EcoChain can access</Text>
+          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>What EcoLekta can access</Text>
         </View>
       </View>
 

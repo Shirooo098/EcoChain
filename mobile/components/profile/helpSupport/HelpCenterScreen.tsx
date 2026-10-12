@@ -54,13 +54,13 @@ const DEFAULT_CATEGORIES: FaqCategory[] = [
         key: "earn-points",
         question: "How do I earn eco points?",
         answer:
-          "Deposit recyclables at any EcoChain smart kiosk or request a home pickup. Points are credited automatically once the AI verifies and weighs your materials.",
+          "Deposit recyclables at any EcoLekta smart kiosk or request a home pickup. Points are credited automatically once the AI verifies and weighs your materials.",
       },
       {
         key: "what-items-accepted",
         question: "What items can I deposit at the kiosk?",
         answer:
-          "EcoChain kiosks accept common household recyclables such as plastic and high-density polyethylene bottles, aluminum and tin cans, cardboard, and plastic or paper cups. Check the kiosk screen or app for the full accepted materials list before depositing.",
+          "EcoLekta kiosks accept common household recyclables such as plastic and high-density polyethylene bottles, aluminum and tin cans, cardboard, and plastic or paper cups. Check the kiosk screen or app for the full accepted materials list before depositing.",
       },
       {
         key: "how-to-deposit",
@@ -72,7 +72,7 @@ const DEFAULT_CATEGORIES: FaqCategory[] = [
         key: "how-kiosk-identifies",
         question: "How does the kiosk identify my recyclables?",
         answer:
-          "EcoChain uses an on-device AI model to classify each item by material type from the camera image, then shows you the confidence level and estimated points for that deposit.",
+          "EcoLekta uses an on-device AI model to classify each item by material type from the camera image, then shows you the confidence level and estimated points for that deposit.",
       },
       {
         key: "deposit-rejected",
@@ -196,7 +196,7 @@ const DEFAULT_CATEGORIES: FaqCategory[] = [
     items: [
       {
         key: "create-account",
-        question: "How do I create an EcoChain account?",
+        question: "How do I create an EcoLekta account?",
         answer:
           "Open the app and tap Create Account from the sign-in screen. You'll need your name, email, phone number, and a password to get started.",
       },
@@ -280,7 +280,7 @@ const DEFAULT_CATEGORIES: FaqCategory[] = [
     items: [
       {
         key: "how-protected",
-        question: "How is my EcoChain account protected?",
+        question: "How is my EcoLekta account protected?",
         answer:
           "Your account is protected by your password, and you can add extra layers like biometric unlock and two-factor authentication from Profile → Privacy & Security. Login alerts can also notify you of sign-ins from new devices.",
       },
@@ -298,7 +298,7 @@ const DEFAULT_CATEGORIES: FaqCategory[] = [
       },
       {
         key: "contact-support",
-        question: "How do I contact EcoChain support?",
+        question: "How do I contact EcoLekta support?",
         answer:
           "Go to Profile → Help & Support → Contact Support to reach our team by chat, email, or hotline.",
       },

@@ -58,7 +58,7 @@ export default function ProfileLogout({
           { marginBottom: tabBarHeight + verticalScale(65) },
         ]}
       >
-        EcoChain {version} · {orgLabel}
+        EcoLekta {version} · {orgLabel}
       </Text>
     </>
   );

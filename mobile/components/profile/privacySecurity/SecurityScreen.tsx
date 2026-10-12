@@ -62,7 +62,7 @@ export default function SecurityScreen({
     {
       key: "biometric",
       label: "Biometric unlock",
-      subtitle: "Use Face ID or fingerprint to open EcoChain",
+      subtitle: "Use Face ID or fingerprint to open EcoLekta",
       icon: "finger-print-outline",
       value: biometricUnlock,
       onChange: (value) => {

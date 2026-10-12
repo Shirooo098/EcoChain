@@ -59,7 +59,7 @@ function formatCount(n: number): string {
 export default function AboutUsScreen({
   onBack,
   tabBarHeight = 0,
-  description = "EcoChain turns everyday recycling into measurable environmental impact. By pairing computer-vision smart kiosks with an eco-reward wallet, we make it rewarding for every resident to keep our city clean.",
+  description = "EcoLekta turns everyday recycling into measurable environmental impact. By pairing computer-vision smart kiosks with an eco-reward wallet, we make it rewarding for every resident to keep our city clean.",
   residentsCount = 0,
   kiosksCount = 1,
   recycledAmount = "0t",

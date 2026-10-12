@@ -212,7 +212,7 @@ export default function DepositPassView({
           <View style={styles.qrHeader}>
             <Text style={styles.qrTitle}>Your Deposit Pass</Text>
             <Text style={styles.qrSubtitle}>
-              Show this QR code at an EcoChain kiosk.
+              Show this QR code at an EcoLekta kiosk.
             </Text>
           </View>
 

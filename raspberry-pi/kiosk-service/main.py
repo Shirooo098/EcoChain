@@ -4,7 +4,8 @@ import httpx
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response, Request
+from otp_response import format_kiosk_send_response
 
 from camera import CameraCapture, to_rgb_array
 from config import Settings
@@ -70,7 +71,7 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
                     store.failed(row["id"], str(exc))
             await asyncio.sleep(30)
 
-    app = FastAPI(title="EcoChain Kiosk Service", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(title="EcoLekta Kiosk Service", version="1.0.0", lifespan=lifespan)
 
     def local_auth(request):
         # Browser code never receives the backend Kiosk credential. Keep this
@@ -139,22 +140,22 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
         store.add(str(data["reservationId"]), {"reservationId": data["reservationId"], "authMethod": data.get("authMethod", "qr"), "rateVersion": data.get("rateVersion"), "rateSnapshot": data.get("rateSnapshot")})
         return {k: data[k] for k in ("reservationId", "authMethod", "rateVersion") if k in data}
 
-    @app.post("/auth/phone/send")
-    async def phone_send(payload: dict, request) -> dict:
+    @app.post("/auth/phone/send", response_model=None)
+    async def phone_send(payload: dict, request: Request) -> Response:
         local_auth(request)
         if settings is None:
             raise HTTPException(status_code=503, detail="Kiosk backend is not configured")
         async with httpx.AsyncClient(timeout=10) as client:
             response = await client.post(f"{settings.backend_url.rstrip('/')}/api/v1/kiosk/auth/send-otp", json={"phoneNumber": payload.get("phoneNumber")}, headers={"X-Kiosk-Id": settings.kiosk_id, "Authorization": f"Kiosk {settings.kiosk_api_key}"})
-        return response.json() if response.status_code < 300 else {"status": True}
+        return format_kiosk_send_response(response)
 
     @app.post("/auth/phone/verify")
-    async def phone_verify(payload: dict, request) -> dict:
+    async def phone_verify(payload: dict, request: Request) -> dict:
         local_auth(request)
         if settings is None:
             raise HTTPException(status_code=503, detail="Kiosk backend is not configured")
         async with httpx.AsyncClient(timeout=10) as client:
-            response = await client.post(f"{settings.backend_url.rstrip('/')}/api/v1/kiosk/auth/verify", json={"phoneNumber": payload.get("phoneNumber"), "otp": payload.get("otp"), "termsAccepted": payload.get("termsAccepted") is True, "termsVersion": payload.get("termsVersion", "")}, headers={"X-Kiosk-Id": settings.kiosk_id, "Authorization": f"Kiosk {settings.kiosk_api_key}"})
+            response = await client.post(f"{settings.backend_url.rstrip('/')}/api/v1/kiosk/auth/verify", json={"phoneNumber": payload.get("phoneNumber"), "otp": payload.get("otp", payload.get("code")), "termsAccepted": payload.get("termsAccepted") is True, "termsVersion": payload.get("termsVersion", "")}, headers={"X-Kiosk-Id": settings.kiosk_id, "Authorization": f"Kiosk {settings.kiosk_api_key}"})
         if response.status_code >= 400:
             raise HTTPException(status_code=401, detail="Invalid verification request")
         data = response.json()

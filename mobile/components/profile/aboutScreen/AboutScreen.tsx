@@ -44,7 +44,7 @@ type AboutScreenProps = {
 
 export default function AboutScreen({
   onBack,
-  appName = "EcoChain",
+  appName = "EcoLekta",
   tagline = "Smart Recyclable Waste Exchange",
   version = "2.4.1",
   build = "3120",

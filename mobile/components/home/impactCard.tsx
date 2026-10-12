@@ -119,7 +119,7 @@ export default function ImpactCard({
           onPress={() =>
             openModal(
               "Recycling Transactions",
-              "This shows the total number of recycling transactions you have successfully completed through EcoChain. Each completed deposit of accepted recyclable materials counts as one transaction, helping you track your participation and environmental contribution over time.",
+              "This shows the total number of recycling transactions you have successfully completed through EcoLekta. Each completed deposit of accepted recyclable materials counts as one transaction, helping you track your participation and environmental contribution over time.",
             )
           }
         />
@@ -140,7 +140,7 @@ export default function ImpactCard({
           onPress={() =>
             openModal(
               "Waste Diverted from Landfill",
-              "This represents the total amount of recyclable waste you prevented from ending up in landfills. Every accepted recyclable material deposited through EcoChain contributes to cleaner communities and reduces landfill waste.",
+              "This represents the total amount of recyclable waste you prevented from ending up in landfills. Every accepted recyclable material deposited through EcoLekta contributes to cleaner communities and reduces landfill waste.",
             )
           }
         />
@@ -160,7 +160,7 @@ export default function ImpactCard({
           onPress={() =>
             openModal(
               "Materials Recycled",
-              "This is the total number of recyclable materials you have successfully deposited through EcoChain, including PET bottles, HDPE bottles, aluminum cans, tin cans, paper cups, plastic cups, and cardboard.",
+              "This is the total number of recyclable materials you have successfully deposited through EcoLekta, including PET bottles, HDPE bottles, aluminum cans, tin cans, paper cups, plastic cups, and cardboard.",
             )
           }
         />

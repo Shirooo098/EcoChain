@@ -243,14 +243,14 @@ export const auth = betterAuth({
         await smsGateway.sendOTP(
           phoneNumber,
           code,
-          "Your EcoChain password reset code is {{code}}.",
+          "Your EcoLekta password reset code is {{code}}.",
         );
       },
       phoneNumberValidator: (num) => validateE164(num), // Rejects non-canonical phone strings
       signUpOnVerification: {
         getTempEmail: (phoneNumber) =>
           `p-${createHash("sha256").update(phoneNumber).digest("hex")}@phone.ecochain.internal`,
-        getTempName: () => "EcoChain User",
+        getTempName: () => "EcoLekta User",
       },
     }),
   ],

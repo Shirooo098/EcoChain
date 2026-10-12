@@ -60,7 +60,7 @@ export default function LinkedAccountsScreen({
       <View className="flex-row items-start rounded-xl" style={styles.infoBanner}>
         <Ionicons name="link" size={moderateScale(16)} color="#3B82F6" style={styles.infoIcon} />
         <Text className="flex-1 text-[#2F6FAE]" style={styles.infoText}>
-          Linking an account lets you sign in without a password. Your EcoChain points and
+          Linking an account lets you sign in without a password. Your EcoLekta points and
           history stay the same.
         </Text>
       </View>

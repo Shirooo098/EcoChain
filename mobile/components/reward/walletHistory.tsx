@@ -57,7 +57,7 @@ const RECEIPT_STATUS_META: Record<
   }
 > = {
   pending_pickup: {
-    bg: "#205493", // EcoChain blue
+    bg: "#205493", // EcoLekta blue
     icon: "🛒",
     pillBg: "#E8F3FC",
     pillColor: "#1B5D96",

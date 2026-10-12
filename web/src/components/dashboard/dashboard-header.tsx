@@ -6,12 +6,12 @@ export const DashboardHeader: React.FC = () => {
       <div className="max-w-7xl mx-auto flex items-center">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary font-bold text-white">
-            EC
+            EL
           </div>
 
           <div>
             <h1 className="ui-label text-lg font-semibold leading-tight">
-              EcoChain 
+              EcoLekta
             </h1>
             <p className="ui-label text-xs text-muted-foreground">
               Administration Portal

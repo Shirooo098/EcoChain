@@ -122,7 +122,7 @@ export default function AccountSettingsScreen({
         </TouchableOpacity>
         <View>
           <Text className="font-bold text-[#1D1D1D]" style={styles.headerTitle}>Account Settings</Text>
-          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Manage your EcoChain identity</Text>
+          <Text className="text-[#9CA3AF]" style={styles.headerSubtitle}>Manage your EcoLekta identity</Text>
         </View>
       </View>
 
