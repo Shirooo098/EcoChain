@@ -21,9 +21,28 @@ const announcementInput = z.object({
   body: z.string().trim().min(1).max(500),
   target: z.enum(["all", "barangay"]),
   barangay: z.string().trim().min(1).max(200).nullable().optional(),
+  subtitle: z.string().trim().max(120).nullable().optional(),
+  priority: z.enum(["low", "medium", "high"]).default("medium"),
+  startAt: z.string().datetime().nullable().optional(),
+  endAt: z.string().datetime().nullable().optional(),
+  slideDurationSeconds: z.number().int().min(3).max(120).default(10),
+  kioskIds: z.array(z.string().min(1)).max(100).nullable().optional(),
 }).strict().superRefine((value, ctx) => {
-  if (value.target === "barangay" && !value.barangay) ctx.addIssue({ code: "custom", path: ["barangay"], message: "barangay is required for barangay announcements" });
-  if (value.target === "all" && value.barangay) ctx.addIssue({ code: "custom", path: ["barangay"], message: "barangay must be empty for all announcements" });
+  if (value.target === "barangay" && !value.barangay) {
+    ctx.addIssue({ code: "custom", path: ["barangay"], message: "barangay is required for barangay announcements" });
+  }
+  if (value.target === "all" && value.barangay) {
+    ctx.addIssue({ code: "custom", path: ["barangay"], message: "barangay must be empty for all announcements" });
+  }
+
+  const start = value.startAt ? new Date(value.startAt) : null;
+  const end = value.endAt ? new Date(value.endAt) : null;
+  if (end && start && end <= start) {
+    ctx.addIssue({ code: "custom", path: ["endAt"], message: "End date must be after the start date." });
+  }
+  if (end && end <= new Date()) {
+    ctx.addIssue({ code: "custom", path: ["endAt"], message: "End date must be in the future." });
+  }
 });
 
 export const createAnnouncement = async (req: Request, res: Response) => {
@@ -36,11 +55,31 @@ export const createAnnouncement = async (req: Request, res: Response) => {
       : null;
     if (value.target === "barangay" && !barangay)
       return res.status(400).json({ error: "Invalid Marikina barangay." });
+
+    const now = new Date();
+    const startAt = value.startAt ? new Date(value.startAt) : null;
+    const endAt = value.endAt ? new Date(value.endAt) : null;
+
     const [created] = await db.insert(announcement).values({
-      id: randomUUID(), title: value.title, body: value.body,
-      target: value.target, barangay,
-      status: "Sent", sentAt: new Date(), sentById: req.user!.id, sentByName: req.user!.name,
+      id: randomUUID(),
+      title: value.title,
+      body: value.body,
+      subtitle: value.subtitle || null,
+      target: value.target,
+      barangay,
+      priority: value.priority,
+      startAt,
+      endAt,
+      slideDurationSeconds: value.slideDurationSeconds,
+      kioskIds: value.kioskIds ?? null,
+      // Stays "Sent" so the mobile /mine query (status = Sent + start/end window)
+      // picks it up automatically once startAt arrives.
+      status: "Sent",
+      sentAt: startAt && startAt > now ? startAt : now,
+      sentById: req.user!.id,
+      sentByName: req.user!.name,
     }).returning();
+
     res.status(201).json({ announcement: created });
   } catch (err) {
     console.error("Failed to create announcement:", err);
@@ -52,8 +91,23 @@ export const listAnnouncementHistory = async (req: Request, res: Response) => {
   try {
     const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
     const rows = await db.select().from(announcement).orderBy(desc(sql`coalesce(${announcement.sentAt}, ${announcement.createdAt})`));
-    const filtered = search ? rows.filter((row) => `${row.title} ${row.body}`.toLowerCase().includes(search.toLowerCase())) : rows;
-    res.json({ announcements: filtered });
+
+    const needle = search.toLowerCase();
+    const filtered = search
+      ? rows.filter((row) => `${row.title} ${row.subtitle ?? ""} ${row.body}`.toLowerCase().includes(needle))
+      : rows;
+
+    // Display status: scheduled / expired are derived from the time window.
+    const now = new Date();
+    const announcements = filtered.map((row) => ({
+      ...row,
+      status:
+        row.startAt && row.startAt > now ? "Scheduled"
+        : row.endAt && row.endAt <= now ? "Expired"
+        : row.status,
+    }));
+
+    res.json({ announcements });
   } catch (err) {
     console.error("Failed to fetch announcement history:", err);
     res.status(500).json({ error: "Failed to fetch announcement history" });

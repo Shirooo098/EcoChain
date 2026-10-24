@@ -8,17 +8,32 @@ export const MARIKINA_BARANGAYS = [
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 const ANNOUNCEMENTS_URL = `${API_URL}/api/v1/announcements`;
+
 export const announcementSchema = z
   .object({
     target: z.enum(["all", "barangay"]),
     barangay: z.enum(MARIKINA_BARANGAYS).nullable().optional().default(null),
-    title: z.string().trim().min(1).max(80),
-    body: z.string().trim().min(1).max(500),
+    title: z.string().trim().min(1, "Title is required.").max(80),
+    body: z.string().trim().min(1, "Message is required.").max(500),
+    subtitle: z.string().trim().max(120).nullable().optional().default(null),
+    priority: z.enum(["low", "medium", "high"]).default("medium"),
+    startAt: z.string().datetime().nullable().optional().default(null),
+    endAt: z.string().datetime().nullable().optional().default(null),
+    slideDurationSeconds: z
+      .number({ message: "Slide duration must be a number." })
+      .int()
+      .min(3, "Slide duration must be at least 3 seconds.")
+      .max(120, "Slide duration must be 120 seconds or less."),
   })
-  .refine((value) => value.target === "barangay" ? !!value.barangay : value.barangay === null, {
-    path: ["barangay"],
-    message: "Barangay must match the selected target.",
-  });
+  .refine(
+    (v) => (v.target === "barangay" ? !!v.barangay : v.barangay === null),
+    { path: ["barangay"], message: "Please select a barangay." },
+  )
+  .refine(
+    (v) =>
+      !v.startAt || !v.endAt || new Date(v.endAt) > new Date(v.startAt),
+    { path: ["endAt"], message: "End date must be after the start date." },
+  );
 
 export async function fetchAnnouncementHistory(search?: string): Promise<Announcement[]> {
   const params = search ? `?search=${encodeURIComponent(search)}` : "";
