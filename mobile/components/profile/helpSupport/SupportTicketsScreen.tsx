@@ -60,11 +60,11 @@ function useLoad<T>(loader: () => Promise<T>) {
 }
 
 function StatusBadge({ status }: { status: TicketStatus }) {
-  const colors = STATUS_COLORS[status] ?? STATUS_COLORS.closed;
+  const colors = STATUS_COLORS[status];
   return (
     <View style={[styles.badge, { backgroundColor: colors.bg }]}>
       <Text style={[styles.badgeText, { color: colors.fg }]}>
-        {TICKET_STATUS_LABELS[status] ?? status}
+        {TICKET_STATUS_LABELS[status]}
       </Text>
     </View>
   );
@@ -152,7 +152,7 @@ export function SupportTicketsScreen({
               accessibilityLabel={`${PROBLEM_TYPE_LABELS[ticket.problemType]} ticket, ${TICKET_STATUS_LABELS[ticket.status]}`}
             >
               <View style={styles.rowText}>
-                <Text style={styles.rowTitle}>{PROBLEM_TYPE_LABELS[ticket.problemType] ?? ticket.problemType}</Text>
+                <Text style={styles.rowTitle}>{PROBLEM_TYPE_LABELS[ticket.problemType]}</Text>
                 <Text style={styles.rowPreview} numberOfLines={1}>
                   {ticket.message}
                 </Text>
@@ -182,7 +182,7 @@ export function SupportTicketDetailScreen({
       {ticket && (
         <View style={[styles.card, styles.detailCard]}>
           <View style={styles.detailHeader}>
-            <Text style={styles.rowTitle}>{PROBLEM_TYPE_LABELS[ticket.problemType] ?? ticket.problemType}</Text>
+            <Text style={styles.rowTitle}>{PROBLEM_TYPE_LABELS[ticket.problemType]}</Text>
             <StatusBadge status={ticket.status} />
           </View>
           <Text style={styles.rowDate}>Submitted {formatDate(ticket.createdAt)}</Text>

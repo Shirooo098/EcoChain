@@ -710,7 +710,7 @@ export function SupportCenterPage() {
               if (!open) setPendingStatus(null);
             }}
             title={
-              selectedTicket.status === "closed"
+              selectedTicket.status === "closed" && pendingStatus === "open"
                 ? "Reopen closed ticket?"
                 : "Change ticket status?"
             }

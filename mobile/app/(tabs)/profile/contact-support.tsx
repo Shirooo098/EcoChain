@@ -56,7 +56,8 @@ export default function ContactSupportRoute() {
       onBack={() => router.back()}
       onAttachFile={pickAttachment}
       onSubmit={async (data: ContactSupportSubmission) => {
-        if (!data.problemType) return;
+        // The form disables submit until a Problem Type is chosen.
+        if (!data.problemType) throw new Error("Support ticket submitted without a problem type");
 
         try {
           await submitSupportTicket({

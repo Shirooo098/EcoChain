@@ -37,7 +37,7 @@ export function notificationFor(
   problemType: ProblemType,
 ): TicketNotification | null {
   if (prev === next) return null;
-  const label = PROBLEM_TYPE_LABELS[problemType] ?? "Support";
+  const label = PROBLEM_TYPE_LABELS[problemType];
 
   if (prev === null) {
     return {

@@ -47,7 +47,7 @@ async function insertTicketNotification(tx: Tx, ticket: TicketRow, prev: TicketS
 export const submitTicket = async (req: Request, res: Response) => {
   const parsed = submitTicketSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: "Choose a problem type and describe your concern (up to 2000 characters)." });
+    return res.status(400).json({ error: "Choose a problem type and describe the problem (up to 2000 characters)." });
   }
 
   try {
@@ -94,6 +94,7 @@ export const listTickets = async (_req: Request, res: Response) => {
       .from(supportTicket)
       .innerJoin(user, eq(user.id, supportTicket.userId))
       .orderBy(desc(supportTicket.createdAt))
+      // shortcut: inbox shows the newest 500 tickets only; add pagination when volume grows.
       .limit(500);
 
     return res.json({
@@ -118,13 +119,18 @@ export const updateTicketStatus = async (req: Request, res: Response) => {
 
   try {
     const result = await db.transaction(async (tx) => {
-      const [current] = await tx.select().from(supportTicket).where(eq(supportTicket.id, id)).limit(1);
+      // Row lock so concurrent staff edits record the right "from" status and notify once.
+      const [current] = await tx.select().from(supportTicket).where(eq(supportTicket.id, id)).limit(1).for("update");
       if (!current) return null;
       if (current.status === next) return current;
 
       const [updated] = await tx
         .update(supportTicket)
-        .set({ status: next, resolvedAt: next === "resolved" ? new Date() : null })
+        .set({
+          status: next,
+          // Keep the resolution time when a Resolved ticket is later Closed.
+          resolvedAt: next === "resolved" ? new Date() : next === "closed" ? current.resolvedAt : null,
+        })
         .where(eq(supportTicket.id, id))
         .returning();
 
