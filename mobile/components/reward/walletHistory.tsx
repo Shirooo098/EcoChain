@@ -32,7 +32,7 @@ import {
 import QRCode from "react-native-qrcode-svg";
 import * as Clipboard from "expo-clipboard";
 import { captureRef } from "react-native-view-shot";
-import * as MediaLibrary from "expo-media-library";
+import * as MediaLibrary from "expo-media-library/legacy";
 import type { RedemptionResult, RedemptionStatus } from "../../types/rewards";
 
 const NAVY = "#2F5D8A";
