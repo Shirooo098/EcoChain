@@ -11,7 +11,6 @@ import {
   canSubmitTicket,
   notificationFor,
   submitTicketSchema,
-  type ProblemType,
   type TicketStatus,
   updateStatusSchema,
 } from "./support.rules";
@@ -34,7 +33,7 @@ function serializeTicket(row: TicketRow) {
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 async function insertTicketNotification(tx: Tx, ticket: TicketRow, prev: TicketStatus | null) {
-  const notification = notificationFor(prev, ticket.status as TicketStatus, ticket.problemType as ProblemType);
+  const notification = notificationFor(prev, ticket.status, ticket.problemType);
   if (!notification) return;
   await tx.insert(userNotification).values({
     id: randomUUID(),
@@ -129,7 +128,7 @@ export const updateTicketStatus = async (req: Request, res: Response) => {
         .where(eq(supportTicket.id, id))
         .returning();
 
-      await insertTicketNotification(tx, updated, current.status as TicketStatus);
+      await insertTicketNotification(tx, updated, current.status);
 
       await writeAuditEvent(tx, {
         actorId: req.user.id,

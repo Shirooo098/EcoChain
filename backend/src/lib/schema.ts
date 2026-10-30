@@ -537,9 +537,14 @@ export const supportTicket = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    problemType: text("problem_type").notNull(), // "wrong-points" | "app-bug" | "account-issue" | "other"
+    problemType: text("problem_type")
+      .$type<"wrong-points" | "app-bug" | "account-issue" | "other">()
+      .notNull(),
     message: text("message").notNull(),
-    status: text("status").notNull().default("open"), // "open" | "in_progress" | "resolved" | "closed"
+    status: text("status")
+      .$type<"open" | "in_progress" | "resolved" | "closed">()
+      .notNull()
+      .default("open"),
     attachmentUrl: text("attachment_url"),
     resolvedAt: timestamp("resolved_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
