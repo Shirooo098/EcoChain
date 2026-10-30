@@ -149,6 +149,7 @@ export default function AboutUsScreen({
       <View style={styles.card}>
         {partners.map((partner, i) => {
           const isLast = i === partners.length - 1;
+
           return (
             <View
               key={partner.key}

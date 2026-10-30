@@ -30,6 +30,7 @@ const roleOptions: { value: Role; label: string }[] = [
   { value: "moderator", label: "Moderator" },
   { value: "admin", label: "Admin" },
 ]
+
 const roleSchema = z.enum(["user", "moderator", "admin"])
 
 export const EditRoleDialog: React.FC<EditRoleDialogProps> = ({

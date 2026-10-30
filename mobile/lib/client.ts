@@ -39,5 +39,6 @@ export async function apiRequest<T>(
       typeof body.code === "string" ? body.code : undefined,
     );
   }
+
   return res.json();
 }

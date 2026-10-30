@@ -47,10 +47,12 @@ export function AddRewardDialog({ onAddReward }: AddRewardDialogProps) {
 
   function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+
     if (!file) return;
 
     if (!rewardImageSchema.safeParse(file).success) {
       setError("Image must be JPEG, PNG, or WebP and no larger than 5MB.");
+
       return;
     }
 
@@ -60,12 +62,14 @@ export function AddRewardDialog({ onAddReward }: AddRewardDialogProps) {
     reader.onload = () => {
       setForm((f) => ({ ...f, imagePreview: reader.result as string }));
     };
+
     reader.readAsDataURL(file);
   }
 
   function removeImage() {
     setForm((f) => ({ ...f, imagePreview: "" }));
     setImageFile(null);
+
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
@@ -74,25 +78,35 @@ export function AddRewardDialog({ onAddReward }: AddRewardDialogProps) {
 
     if (!form.title.trim()) {
       setError("Reward name is required.");
+
       return;
     }
+
     if (!form.category.trim()) {
       setError("Category is required.");
+
       return;
     }
+
     const points = Number(form.points);
+
     if (!Number.isFinite(points) || points <= 0) {
       setError("Points must be a positive number.");
+
       return;
     }
+
     const quantity = Number(form.quantity);
+
     if (!Number.isFinite(quantity) || quantity < 0 || !Number.isInteger(quantity)) {
       setError("Quantity must be a whole number, 0 or more.");
+
       return;
     }
 
     setError(null);
     setSubmitting(true);
+
     try {
       await onAddReward(
         {
@@ -118,6 +132,7 @@ export function AddRewardDialog({ onAddReward }: AddRewardDialogProps) {
       open={open}
       onOpenChange={(next: boolean) => {
         setOpen(next);
+
         if (!next) {
           setForm(emptyForm);
           setImageFile(null);

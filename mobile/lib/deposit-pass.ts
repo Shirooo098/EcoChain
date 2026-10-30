@@ -32,6 +32,7 @@ async function runCacheMutation(operation: () => Promise<void>): Promise<boolean
     }
   });
   await cacheMutation;
+
   return succeeded;
 }
 
@@ -39,12 +40,15 @@ export async function getCachedDepositPass(
   userId: string,
 ): Promise<string | null> {
   if (!userId) return null;
+
   try {
     await cacheMutation;
     const raw = await SecureStore.getItemAsync(CACHE_KEY);
+
     if (!raw) return null;
 
     let parsed: unknown;
+
     try {
       parsed = JSON.parse(raw);
     } catch {
@@ -52,6 +56,7 @@ export async function getCachedDepositPass(
         "Deposit pass cache corrupted: invalid JSON. Evicting record.",
       );
       await runCacheMutation(() => SecureStore.deleteItemAsync(CACHE_KEY));
+
       return null;
     }
 
@@ -68,10 +73,12 @@ export async function getCachedDepositPass(
         "Deposit pass cache corrupted: malformed schema. Evicting record.",
       );
       await runCacheMutation(() => SecureStore.deleteItemAsync(CACHE_KEY));
+
       return null;
     }
 
     const record = parsed as { ownerId: string; depositPass: string };
+
     if (record.ownerId !== userId) {
       return null;
     }
@@ -82,6 +89,7 @@ export async function getCachedDepositPass(
       "Failed to read deposit pass cache from SecureStore:",
       (readErr as Error)?.message,
     );
+
     return null;
   }
 }
@@ -91,6 +99,7 @@ export async function setCachedDepositPass(
   depositPass: string,
 ): Promise<boolean> {
   if (!userId || !depositPass) return false;
+
   return runCacheMutation(() =>
     SecureStore.setItemAsync(
       CACHE_KEY,

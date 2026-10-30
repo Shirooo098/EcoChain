@@ -19,8 +19,10 @@ const redemptionId = z.string().uuid();
 export const scanRedemption = async (req: Request, res: Response) => {
   try {
     const parsedCode = z.string().trim().min(1).max(128).safeParse(req.params.claimCode);
+
     if (!parsedCode.success) return res.status(400).json({ error: "Invalid claim code." });
     const claimCode = parsedCode.data.toUpperCase();
+
     if (!claimCode)
       return res.status(400).json({ error: "claimCode is required." });
 
@@ -29,10 +31,12 @@ export const scanRedemption = async (req: Request, res: Response) => {
       .from(redemption)
       .where(eq(redemption.claimCode, claimCode))
       .limit(1);
+
     if (!row)
       return res
         .status(404)
         .json({ error: "This code is invalid, expired, or already redeemed." });
+
     if (row.status !== "pending_pickup" || (row.expiresAt && row.expiresAt <= new Date()))
       return res.status(409).json({ error: "This code is invalid, expired, or already redeemed." });
 
@@ -41,6 +45,7 @@ export const scanRedemption = async (req: Request, res: Response) => {
       .from(user)
       .where(eq(user.id, row.userId))
       .limit(1);
+
     const items = await db
       .select()
       .from(redemptionItem)
@@ -75,6 +80,7 @@ export const scanRedemption = async (req: Request, res: Response) => {
 export const confirmRedemption = async (req: Request, res: Response) => {
   try {
     const parsedId = redemptionId.safeParse(req.params.id);
+
     if (!parsedId.success) return res.status(400).json({ error: "Invalid redemption identifier." });
     const id = parsedId.data;
     const admin = (req as any).user;
@@ -103,8 +109,10 @@ export const confirmRedemption = async (req: Request, res: Response) => {
         .from(redemption)
         .where(eq(redemption.id, id))
         .limit(1);
+
       if (!existing)
         return res.status(404).json({ error: "Redemption not found." });
+
       return res
         .status(409)
         .json({ error: "This redemption is invalid, expired, or already processed." });
@@ -136,6 +144,7 @@ export const confirmRedemption = async (req: Request, res: Response) => {
 // POST /api/v1/admin/redemptions/:id/reject
 export const rejectRedemption = async (req: Request, res: Response) => {
   const parsedId = redemptionId.safeParse(req.params.id);
+
   if (!parsedId.success) return res.status(400).json({ error: "Invalid redemption identifier." });
   const id = parsedId.data;
   const admin = (req as any).user;
@@ -147,8 +156,10 @@ export const rejectRedemption = async (req: Request, res: Response) => {
         .from(redemption)
         .where(eq(redemption.id, id))
         .for("update");
+
       if (!redemptionRow)
         throw { status: 404, message: "Redemption not found." };
+
       if (redemptionRow.status !== "pending_pickup") {
         throw { status: 409, message: "This redemption is no longer pending." };
       }
@@ -164,6 +175,7 @@ export const rejectRedemption = async (req: Request, res: Response) => {
           items.map((it) => it.rewardId).filter((rid): rid is string => !!rid),
         ),
       ];
+
       const rewardRows = rewardIds.length
         ? await tx
             .select()
@@ -171,11 +183,13 @@ export const rejectRedemption = async (req: Request, res: Response) => {
             .where(inArray(reward.id, rewardIds))
             .for("update")
         : [];
+
       const rewardById = new Map(rewardRows.map((r) => [r.id, r]));
 
       for (const it of items) {
         if (!it.rewardId) continue; // reward was deleted after this redemption was created; nothing to restore it to
         const r = rewardById.get(it.rewardId);
+
         if (!r) continue;
         const restored = r.quantity + it.quantity;
         await tx
@@ -270,19 +284,24 @@ export const listProcessedRedemptions = async (req: Request, res: Response) => {
       .limit(limit);
 
     const userIds = [...new Set(rows.map((r) => r.userId))];
+
     const users = userIds.length
       ? await db.select().from(user).where(inArray(user.id, userIds))
       : [];
+
     const userById = new Map(users.map((u) => [u.id, u]));
 
     const redemptionIds = rows.map((r) => r.id);
+
     const items = redemptionIds.length
       ? await db
           .select()
           .from(redemptionItem)
           .where(inArray(redemptionItem.redemptionId, redemptionIds))
       : [];
+
     const itemsByRedemption = new Map<string, typeof items>();
+
     for (const it of items) {
       const list = itemsByRedemption.get(it.redemptionId) ?? [];
       list.push(it);

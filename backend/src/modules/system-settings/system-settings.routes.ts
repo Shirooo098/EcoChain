@@ -8,7 +8,11 @@ import {
   getRegistrationSetting,
   updateRegistrationSetting,
 } from "./system-settings.controller";
+
 export const systemSettingsRouter = Router();
+
 systemSettingsRouter.use(requireAuth, requireWebGovernance, requireAdmin);
+
 systemSettingsRouter.get("/registration", getRegistrationSetting);
+
 systemSettingsRouter.patch("/registration", updateRegistrationSetting);

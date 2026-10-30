@@ -19,7 +19,9 @@ function generateClaimCode(length = 6): string {
   const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   let code = "";
   const bytes = randomBytes(length);
+
   for (let i = 0; i < length; i++) code += chars[bytes[i] % chars.length];
+
   return code;
 }
 
@@ -29,17 +31,21 @@ const PICKUP_LOCATION = "CEMO Facility Redemption Counter";
 export const createRedemption = async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const parsedInput = redemptionInput.safeParse(req.body);
+
   if (!parsedInput.success) return res.status(400).json({ error: "Each item needs a valid rewardId and quantity." });
   const rawItems = parsedInput.data.items;
 
   const requested = new Map<string, number>();
+
   for (const it of rawItems) {
     const rewardId = it.rewardId;
     const quantity = it.quantity;
     const combinedQuantity = (requested.get(rewardId) ?? 0) + quantity;
+
     if (combinedQuantity > 99) return res.status(400).json({ error: "Each item needs a valid rewardId and quantity." });
     requested.set(rewardId, combinedQuantity);
   }
+
   const rewardIds = [...requested.keys()];
 
   try {
@@ -50,18 +56,23 @@ export const createRedemption = async (req: Request, res: Response) => {
         .from(reward)
         .where(inArray(reward.id, rewardIds))
         .for("update");
+
       const rewardById = new Map(rewardRows.map((r) => [r.id, r]));
 
       let totalPoints = 0;
+
       for (const [rewardId, quantity] of requested) {
         const r = rewardById.get(rewardId);
+
         if (!r)
           throw {
             status: 404,
             message: "One of the rewards no longer exists.",
           };
+
         if (r.status !== "Active")
           throw { status: 400, message: `${r.title} is no longer available.` };
+
         if (r.quantity < quantity)
           throw { status: 400, message: `Not enough stock for ${r.title}.` };
         totalPoints += r.points * quantity;
@@ -168,6 +179,7 @@ const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
 export const listRedemptions = async (req: Request, res: Response) => {
   try {
     const userId = getUserId(req);
+
     const redemptions = await db
       .select()
       .from(redemption)
@@ -175,6 +187,7 @@ export const listRedemptions = async (req: Request, res: Response) => {
       .orderBy(desc(redemption.redeemedAt));
 
     const ids = redemptions.map((r) => r.id);
+
     const items = ids.length
       ? await db
           .select()
@@ -183,6 +196,7 @@ export const listRedemptions = async (req: Request, res: Response) => {
       : [];
 
     const itemsByRedemption = new Map<string, typeof items>();
+
     for (const it of items) {
       const list = itemsByRedemption.get(it.redemptionId) ?? [];
       list.push(it);

@@ -4,11 +4,13 @@ import { requireEnv } from "../../lib/required-env";
 
 export function projectUserMetadata(user: any) {
   const isOwner = user && user.__isOwner !== false;
+
   const publicEmail =
     typeof user?.email === "string" &&
     !user.email.endsWith("@phone.ecochain.internal")
       ? user.email
       : undefined;
+
   return {
     id: user.id,
     name: user.name,
@@ -39,11 +41,13 @@ export const getDashboard = (req: Request, res: Response) => {
 export const scanImage = async (req: Request, res: Response): Promise<void> => {
   try {
     const file = req.file;
+
     if (!file || !file.buffer) {
       res.status(400).json({
         error: "Bad Request",
         message: "An image file payload is required for detection.",
       });
+
       return;
     }
 
@@ -53,6 +57,7 @@ export const scanImage = async (req: Request, res: Response): Promise<void> => {
     const blob = new Blob([file.buffer], {
       type: file.mimetype || "application/octet-stream",
     });
+
     const formData = new FormData();
     formData.append("file", blob, file.originalname || "scan.jpg");
 
@@ -70,6 +75,7 @@ export const scanImage = async (req: Request, res: Response): Promise<void> => {
         error: "Inference Proxy Error",
         details: errText || mlRes.statusText,
       });
+
       return;
     }
 

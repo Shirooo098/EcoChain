@@ -36,10 +36,13 @@ export default function VerifyPhoneScreen({
   const handleVerify = async () => {
     if (code.trim().length < 4) {
       setError("Enter the code sent to your phone.");
+
       return;
     }
+
     setError(null);
     setVerifying(true);
+
     try {
       await onVerify(code.trim());
     } catch (err: any) {
@@ -52,6 +55,7 @@ export default function VerifyPhoneScreen({
   const handleResend = async () => {
     setError(null);
     setResending(true);
+
     try {
       await onResend();
     } catch (err: any) {

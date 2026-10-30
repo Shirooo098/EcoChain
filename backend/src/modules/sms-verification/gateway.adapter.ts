@@ -63,10 +63,12 @@ export class SemaphoreNetworkAdapter implements SMSGatewayAdapter {
       }
 
       const data = (await response.json()) as any[];
+
       const messageId =
         Array.isArray(data) && data[0]?.message_id
           ? String(data[0].message_id)
           : undefined;
+
       return { success: true, messageId };
     } catch (error: any) {
       if (error instanceof SMSVerificationError) throw error;
@@ -93,7 +95,9 @@ export class LocalConsoleAdapter implements SMSGatewayAdapter {
     const redactedPhone = `${normalizedPhone.slice(0, 4)}${"*".repeat(
       Math.max(0, normalizedPhone.length - 6),
     )}${normalizedPhone.slice(-2)}`;
+
     console.log(`[LOCAL SMS OTP] phone=${redactedPhone} code=${code}`);
+
     return { success: true, messageId: `local-${Date.now()}` };
   }
 }
@@ -126,6 +130,7 @@ export class InMemoryTestAdapter implements SMSGatewayAdapter {
       timestamp: new Date(),
       messageId,
     });
+
     return { success: true, messageId };
   }
 

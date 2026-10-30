@@ -50,7 +50,9 @@ export default function DepositPassView({
     async function loadPass() {
       if (userId) {
         const cached = await getCachedDepositPass(userId);
+
         if (!active || operation !== operationRef.current) return;
+
         if (cached) {
           setPass(cached);
           setLoading(false);
@@ -59,6 +61,7 @@ export default function DepositPassView({
 
       try {
         const result = await getOrCreateReusableDepositPass();
+
         if (!active || operation !== operationRef.current) return;
         setPass(result.depositPass);
         setError(null);
@@ -66,9 +69,12 @@ export default function DepositPassView({
 
         if (userId) {
           const saved = await setCachedDepositPass(userId, result.depositPass);
+
           if (!active || operation !== operationRef.current) return;
+
           if (!saved) {
             await clearCachedDepositPass();
+
             if (!active || operation !== operationRef.current) return;
             setCacheWarning(
               "Offline availability could not be saved on this device.",
@@ -107,30 +113,40 @@ export default function DepositPassView({
     setIsResetting(true);
     setResetError(null);
     setCacheWarning(null);
+
     try {
       const cleared = await clearCachedDepositPass();
+
       if (operation !== operationRef.current) return;
+
       if (!cleared) {
         const msg = "Unable to prepare a safe reset. Please try again.";
         setResetError(msg);
         Alert.alert("Reset Failed", msg);
+
         return;
       }
 
       const result = await resetReusableDepositPass();
+
       if (operation !== operationRef.current) return;
       setPass(result.depositPass);
+
       if (userId) {
         const saved = await setCachedDepositPass(userId, result.depositPass);
+
         if (operation !== operationRef.current) return;
+
         if (!saved) {
           await clearCachedDepositPass();
+
           if (operation !== operationRef.current) return;
           setCacheWarning(
             "Offline availability could not be saved on this device.",
           );
         }
       }
+
       Alert.alert(
         "Pass Reset",
         "Your new Deposit Pass is ready. Any previous screenshots have been invalidated.",
@@ -138,13 +154,18 @@ export default function DepositPassView({
     } catch {
       try {
         const current = await getOrCreateReusableDepositPass();
+
         if (operation !== operationRef.current) return;
         setPass(current.depositPass);
+
         if (userId) {
           const saved = await setCachedDepositPass(userId, current.depositPass);
+
           if (operation !== operationRef.current) return;
+
           if (!saved) {
             await clearCachedDepositPass();
+
             if (operation !== operationRef.current) return;
             setCacheWarning(
               "Offline availability could not be saved on this device.",
@@ -154,9 +175,12 @@ export default function DepositPassView({
       } catch {
         if (operation !== operationRef.current) return;
         await clearCachedDepositPass();
+
         if (operation !== operationRef.current) return;
+
         const msg =
           "Reset status could not be confirmed. Reconnect before using this QR.";
+
         setResetError(msg);
         Alert.alert("Check Deposit Pass", msg);
       }

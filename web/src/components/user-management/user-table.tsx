@@ -66,7 +66,9 @@ const formatBanDuration = (banExpires?: string | null) => {
   if (diffMs <= 0) return "Expired"
 
   const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24))
+
   if (diffDays === 1) return "1 day left"
+
   if (diffDays < 30) return `${diffDays} days left`
 
   return expiresDate.toLocaleDateString("en-US", {
@@ -92,6 +94,7 @@ export const UserTable: React.FC<UserTableProps> = ({
     setStatusFilter((prev) => {
       const next = new Set(prev)
       next.has(status) ? next.delete(status) : next.add(status)
+
       return next
     })
   }
@@ -100,6 +103,7 @@ export const UserTable: React.FC<UserTableProps> = ({
     setRoleFilter((prev) => {
       const next = new Set(prev)
       next.has(role) ? next.delete(role) : next.add(role)
+
       return next
     })
   }
@@ -123,6 +127,7 @@ export const UserTable: React.FC<UserTableProps> = ({
       const matchesBarangay = user.barangay.toLowerCase().includes(normalizedBarangay)
       const matchesStatus = statusFilter.size === 0 || statusFilter.has(user.status)
       const matchesRole = roleFilter.size === 0 || roleFilter.has(user.role)
+
       return matchesQuery && matchesBarangay && matchesStatus && matchesRole
     })
   }, [users, query, barangayFilter, statusFilter, roleFilter])
@@ -222,6 +227,7 @@ export const UserTable: React.FC<UserTableProps> = ({
             {filteredUsers.map((user) => {
               const status = statusConfig[user.status]
               const role = roleConfig[user.role]
+
               return (
                 <TableRow key={user.id}>
                   <TableCell className="px-4 py-3">

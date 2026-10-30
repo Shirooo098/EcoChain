@@ -4,6 +4,7 @@ export const PROBLEM_TYPES = ["wrong-points", "app-bug", "account-issue", "other
 export const TICKET_STATUSES = ["open", "in_progress", "resolved", "closed"] as const;
 
 export type ProblemType = (typeof PROBLEM_TYPES)[number];
+
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
 
 // Tickets not yet Resolved or Closed count against the per-user cap.
@@ -46,6 +47,7 @@ export function notificationFor(
       message: `We received your ${label} support ticket. Our team will reply to your email within one business day.`,
     };
   }
+
   switch (next) {
     case "open":
       return {

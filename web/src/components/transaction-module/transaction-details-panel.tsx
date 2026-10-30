@@ -34,6 +34,7 @@ export const TransactionDetailsPanel: React.FC<TransactionDetailsPanelProps> = (
 
   const handleConfirmed = () => {
     if (confirmAction === "complete") onComplete()
+
     if (confirmAction === "reject") onReject()
     setConfirmAction(null)
   }

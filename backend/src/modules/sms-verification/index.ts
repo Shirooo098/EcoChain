@@ -7,7 +7,9 @@ import {
 } from "./gateway.adapter";
 
 export * from "./types";
+
 export * from "./gateway.adapter";
+
 export * from "./sms-verification.module";
 
 /** Automatically select the gateway without changing production's Semaphore path. */
@@ -17,7 +19,9 @@ export const createSMSGateway = (
   if (env.NODE_ENV === "test" || env.VITEST === "true") {
     return new InMemoryTestAdapter();
   }
+
   if (env.NODE_ENV === "development") return new LocalConsoleAdapter();
+
   return new SemaphoreNetworkAdapter(undefined, undefined, env);
 };
 

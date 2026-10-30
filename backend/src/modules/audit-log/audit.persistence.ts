@@ -41,6 +41,7 @@ export async function writeAuditEvent(source: AuditWriter, event: AuditEvent) {
     target: event.target,
     ipAddress: event.ipAddress,
   };
+
   return source.insert(auditLog).values({
     id: randomUUID(),
     ...facts,

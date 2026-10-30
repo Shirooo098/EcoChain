@@ -10,10 +10,12 @@ import RegistrationProgress from "@/components/registration-progress";
 
 export default function VerifyRegistration() {
   const router = useRouter();
+
   const { phoneNumber, continueRegistration } = useLocalSearchParams<{
     phoneNumber: string;
     continueRegistration?: string;
   }>();
+
   const { refetchSession } = useAuth();
   const [digits, setDigits] = useState<string[]>(Array(6).fill(""));
   const [focusedIndex, setFocusedIndex] = useState(0);
@@ -21,12 +23,16 @@ export default function VerifyRegistration() {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setDigits(Array(6).fill("")), 60_000);
+
     return () => clearTimeout(timer);
   }, []);
+
   const verify = async () => {
     const code = digits.join("");
+
     if (!otpSchema.safeParse(code).success) return;
     setBusy(true);
+
     try {
       const result = await authClient.phoneNumber.verify({
         phoneNumber,
@@ -37,6 +43,7 @@ export default function VerifyRegistration() {
           ...(continueRegistration === "1" ? { "X-EcoChain-Continue-Registration": "1" } : {}),
         } },
       });
+
       if (result?.error) {
         if (
           String(result.error.code ?? "").includes("ACCOUNT_ALREADY_COMPLETE")
@@ -53,7 +60,9 @@ export default function VerifyRegistration() {
           );
         throw new Error(result.error.message);
       }
+
       const token = result.data?.token;
+
       if (token) await setStoredToken(token);
       await refetchSession();
       router.replace("/(auth)/register" as any);
@@ -66,6 +75,7 @@ export default function VerifyRegistration() {
       setBusy(false);
     }
   };
+
   return (
     <SafeAreaView className="flex-1 bg-gray-50">
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}>
@@ -102,12 +112,15 @@ export default function VerifyRegistration() {
             }}
             onChangeText={(value) => {
               const values = value.replace(/\D/g, "");
+
               if (!values) {
                 const next = [...digits];
                 next[index] = "";
                 setDigits(next);
+
                 return;
               }
+
               const next = [...digits];
               values.slice(0, 6 - index).split("").forEach((item, offset) => {
                 next[index + offset] = item;

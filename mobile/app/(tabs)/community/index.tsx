@@ -26,11 +26,13 @@ export default function Community() {
 
   const loadFirstPage = useCallback(async () => {
     setLoading(true);
+
     try {
       const [page, mine] = await Promise.all([
         fetchLeaderboard(0, PAGE_SIZE),
         currentUserId ? fetchMyRank().catch(() => undefined) : Promise.resolve(undefined),
       ]);
+
       setUsers(page.users);
       setHasMore(page.hasMore);
       setPinnedUser(mine);
@@ -47,6 +49,7 @@ export default function Community() {
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
+
     try {
       await loadFirstPage();
     } finally {
@@ -57,6 +60,7 @@ export default function Community() {
   const handleEndReached = useCallback(async () => {
     if (loadingMore || !hasMore) return;
     setLoadingMore(true);
+
     try {
       const next = await fetchLeaderboard(users.length, PAGE_SIZE);
       setUsers((prev) => [...prev, ...next.users]);

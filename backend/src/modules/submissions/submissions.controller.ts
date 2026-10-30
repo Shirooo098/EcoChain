@@ -30,10 +30,12 @@ function calculateAwardedPoints(
   rates: Record<string, MaterialRate>,
 ): number {
   const rate = rates[item.materialType];
+
   // Unknown materials are rejected upstream; this guard keeps a stale rate
   // table from ever awarding unbounded points.
   if (!rate) return 0;
   const factor = item.qualityState === "bad" ? rate.badQualityFactor : 1;
+
   return Math.max(
     0,
     Math.round(item.measuredWeightGrams * rate.pointsPerGram * factor),
@@ -42,6 +44,7 @@ function calculateAwardedPoints(
 
 export const createSubmission = async (req: Request, res: Response) => {
   const userId = (req as any).user.id as string;
+
   const body = req.body as {
     kioskId?: string;
     idempotencyKey?: string;
@@ -53,6 +56,7 @@ export const createSubmission = async (req: Request, res: Response) => {
   };
 
   const idempotencyKey = String(req.headers["idempotency-key"] ?? "").trim();
+
   if (
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
       idempotencyKey,
@@ -62,6 +66,7 @@ export const createSubmission = async (req: Request, res: Response) => {
   }
 
   const rawItems = body?.items;
+
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
     return res
       .status(400)
@@ -69,6 +74,7 @@ export const createSubmission = async (req: Request, res: Response) => {
   }
 
   const parsedItems: SubmissionItemInput[] = [];
+
   for (const raw of rawItems) {
     if (
       typeof raw?.materialType !== "string" ||
@@ -78,6 +84,7 @@ export const createSubmission = async (req: Request, res: Response) => {
         .status(400)
         .json({ error: `Unrecognized material type: '${raw?.materialType}'.` });
     }
+
     if (raw.qualityState !== "good" && raw.qualityState !== "bad") {
       return res
         .status(400)
@@ -85,6 +92,7 @@ export const createSubmission = async (req: Request, res: Response) => {
     }
 
     const weight = Number(raw?.measuredWeightGrams);
+
     if (!Number.isFinite(weight) || weight <= 0 || weight > 100_000) {
       return res.status(400).json({
         error: "Each item needs a measuredWeightGrams between 0 and 100000.",
@@ -114,6 +122,7 @@ export const createSubmission = async (req: Request, res: Response) => {
             ),
           )
           .limit(1);
+
         if (existing)
           return {
             submissionId: existing.id,
@@ -122,20 +131,24 @@ export const createSubmission = async (req: Request, res: Response) => {
             replay: true,
           };
       }
+
       if (body.kioskId) {
         const [kioskRow] = await tx
           .select({ id: kiosk.id })
           .from(kiosk)
           .where(eq(kiosk.id, body.kioskId))
           .limit(1);
+
         if (!kioskRow) throw new HttpError(400, "Unknown kioskId.");
       }
 
       const rates = DEFAULT_MATERIAL_RATES;
+
       const scored = parsedItems.map((item) => ({
         ...item,
         awardedPoints: calculateAwardedPoints(item, rates),
       }));
+
       const totalCalculatedPoints = scored.reduce(
         (sum, item) => sum + item.awardedPoints,
         0,
@@ -182,6 +195,7 @@ export const createSubmission = async (req: Request, res: Response) => {
     if (err instanceof HttpError) {
       return res.status(err.status).json({ error: err.message });
     }
+
     console.error("Failed to save kiosk submission:", err);
     res.status(500).json({ error: "Failed to save kiosk submission" });
   }

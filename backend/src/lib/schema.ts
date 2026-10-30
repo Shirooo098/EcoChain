@@ -258,6 +258,7 @@ export const redemption = pgTable(
   },
   (table) => [index("redemption_userId_idx").on(table.userId)],
 );
+
 export const redemptionItem = pgTable(
   "redemption_item",
   {

@@ -25,6 +25,7 @@ function MenuGroup({ items }: { items: MenuItem[] }) {
     <View style={styles.card}>
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
+
         return (
           <TouchableOpacity
             key={item.key}

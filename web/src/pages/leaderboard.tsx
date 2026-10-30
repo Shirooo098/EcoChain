@@ -19,6 +19,7 @@ export function LeaderboardPage() {
     queryFn: ({ pageParam }) => api.getLeaderboard(pageParam, PAGE_SIZE),
     getNextPageParam: (lastPage, allPages) => lastPage.hasMore ? allPages.length * PAGE_SIZE : undefined,
   })
+
   const entries = leaderboard.data?.pages.flatMap((page) => page.users) ?? []
 
   return <div className="min-h-screen bg-background">

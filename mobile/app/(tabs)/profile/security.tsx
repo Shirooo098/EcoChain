@@ -8,6 +8,7 @@ import {
 
 export default function SecurityRoute() {
   const router = useRouter();
+
   const [activity, setActivity] = useState<
     SecurityActivityItem[] | undefined
   >();
@@ -19,6 +20,7 @@ export default function SecurityRoute() {
         if (!cancelled) setActivity(data.activity);
       })
       .catch((err) => console.error("Failed to load security activity:", err));
+
     return () => {
       cancelled = true;
     };

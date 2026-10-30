@@ -22,7 +22,9 @@ async function incrementThrottle(key: string, now: Date): Promise<ThrottleRecord
         THEN ${now} ELSE "otp_throttle"."window_start" END
     RETURNING "count", "window_start"
   `);
+
   const row = (result.rows as Array<{ count: number | string; window_start: Date | string }>)[0];
+
   return { count: Number(row.count), firstRequestTimestamp: new Date(row.window_start) };
 }
 
@@ -33,40 +35,66 @@ export const otpThrottlingGate = (req: Request, res: Response, next: NextFunctio
 
 async function runOtpThrottlingGate(req: Request, res: Response, next: NextFunction): Promise<void> {
   const path = req.path || "";
-  if (!path.includes("send-otp") && !path.includes("phone-number")) { next(); return; }
+
+  if (!path.includes("send-otp") && !path.includes("phone-number")) {
+    next();
+
+    return;
+  }
 
   const WINDOW_MS = 15 * 60 * 1000;
   const MAX_REQUESTS = 3;
   const now = new Date();
   const rawPhone = req.body && typeof req.body === "object" && req.body.phoneNumber ? String(req.body.phoneNumber) : "";
   const phone = normalizePhoneNumber(rawPhone);
+
   if (phone && req.body && typeof req.body === "object") req.body.phoneNumber = phone;
   const ip = req.ip || req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown-client";
   const kioskId = String(req.kioskId ?? "").trim();
 
   if (kioskId && path.includes("/auth/send-otp")) {
     const kioskRecord = await incrementThrottle(`kiosk:${kioskId}`, now);
-    if (kioskRecord.count > 30) { res.status(429).json({ error: "Too Many Requests", code: "OTP_THROTTLE_LIMIT_EXCEEDED" }); return; }
+
+    if (kioskRecord.count > 30) {
+      res.status(429).json({ error: "Too Many Requests", code: "OTP_THROTTLE_LIMIT_EXCEEDED" });
+
+      return;
+    }
+
     if (phone) {
       const phoneRecord = await incrementThrottle(`phone:${phone}`, now);
-      if (phoneRecord.count > MAX_REQUESTS) { res.status(429).json({ error: "Too Many Requests", code: "OTP_THROTTLE_LIMIT_EXCEEDED" }); return; }
+
+      if (phoneRecord.count > MAX_REQUESTS) {
+        res.status(429).json({ error: "Too Many Requests", code: "OTP_THROTTLE_LIMIT_EXCEEDED" });
+
+        return;
+      }
     }
-    next(); return;
+
+    next();
+
+    return;
   }
 
   const ipRecord = await incrementThrottle(`ip:${ip}`, now);
+
   if (ipRecord.count > MAX_REQUESTS) {
     const minutesRemaining = Math.ceil((WINDOW_MS - (Date.now() - ipRecord.firstRequestTimestamp.getTime())) / 60000);
     res.status(429).json({ error: "Too Many Requests", message: `SMS OTP request budget exceeded (maximum ${MAX_REQUESTS} requests per IP address within a 15-minute window). Please try again in approximately ${minutesRemaining} minute(s).`, code: "OTP_THROTTLE_LIMIT_EXCEEDED", retryAfterMinutes: minutesRemaining });
+
     return;
   }
+
   if (phone) {
     const phoneRecord = await incrementThrottle(`phone:${phone}`, now);
+
     if (phoneRecord.count > MAX_REQUESTS) {
       const minutesRemaining = Math.ceil((WINDOW_MS - (Date.now() - phoneRecord.firstRequestTimestamp.getTime())) / 60000);
       res.status(429).json({ error: "Too Many Requests", message: `SMS OTP request budget exceeded (maximum ${MAX_REQUESTS} requests per telephone number within a 15-minute window). Please try again in approximately ${minutesRemaining} minute(s).`, code: "OTP_THROTTLE_LIMIT_EXCEEDED", retryAfterMinutes: minutesRemaining });
+
       return;
     }
   }
+
   next();
 }

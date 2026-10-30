@@ -59,9 +59,13 @@ export const forgotPasswordSchema = z.object({
 });
 
 export type LoginFormData = z.infer<typeof loginSchema>;
+
 export type SignUpFormData = z.infer<typeof signUpSchema>;
+
 export type RegistrationStartData = z.infer<typeof registrationStartSchema>;
+
 export type CompleteProfileData = z.infer<typeof completeProfileSchema>;
+
 export type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
 
 /**
@@ -70,14 +74,18 @@ export type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
  */
 export function normalizePhoneNumber(phone: string): string {
   const cleaned = phone.replace(/\D/g, "");
+
   if (cleaned.startsWith("63")) {
     return `+${cleaned}`;
   }
+
   if (cleaned.startsWith("0") && cleaned.length === 11) {
     return `+63${cleaned.slice(1)}`;
   }
+
   if (cleaned.length === 10) {
     return `+63${cleaned}`;
   }
+
   return `+${cleaned}`;
 }

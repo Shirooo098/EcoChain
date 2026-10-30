@@ -20,25 +20,31 @@ const upload = multer({
     if (!ALLOWED_IMAGE_TYPES.has(file.mimetype)) {
       return cb(new Error("Only JPEG, PNG, WebP or HEIC images are allowed."));
     }
+
     cb(null, true);
   },
 });
 
 userSupportRouter.post("/", ...requireCompletedMobileUser, upload.single("file"), submitTicket);
+
 userSupportRouter.get("/mine", ...requireCompletedMobileUser, listMyTickets);
+
 userSupportRouter.get("/mine/:id", ...requireCompletedMobileUser, getMyTicket);
 
 export const adminSupportRouter = Router();
 
 adminSupportRouter.get("/tickets", requireAuth, requireWebGovernance, requireModeratorOrAdmin, listTickets);
+
 adminSupportRouter.patch("/tickets/:id", requireAuth, requireWebGovernance, requireModeratorOrAdmin, updateTicketStatus);
 
 userSupportRouter.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
   if (err instanceof multer.MulterError) {
     return res.status(400).json({ error: err.code === "LIMIT_FILE_SIZE" ? "Attachment must be under 5 MB." : "Invalid attachment." });
   }
+
   if (err instanceof Error && err.message === "Only JPEG, PNG, WebP or HEIC images are allowed.") {
     return res.status(400).json({ error: err.message });
   }
+
   next(err);
 });

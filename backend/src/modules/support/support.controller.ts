@@ -34,6 +34,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 async function insertTicketNotification(tx: Tx, ticket: TicketRow, prev: TicketStatus | null) {
   const notification = notificationFor(prev, ticket.status, ticket.problemType);
+
   if (!notification) return;
   await tx.insert(userNotification).values({
     id: randomUUID(),
@@ -46,12 +47,14 @@ async function insertTicketNotification(tx: Tx, ticket: TicketRow, prev: TicketS
 // POST /api/v1/user/support
 export const submitTicket = async (req: Request, res: Response) => {
   const parsed = submitTicketSchema.safeParse(req.body);
+
   if (!parsed.success) {
     return res.status(400).json({ error: "Choose a problem type and describe the problem (up to 2000 characters)." });
   }
 
   try {
     const userId = req.user.id;
+
     // shortcut: count-then-insert can let two simultaneous submits exceed the cap by one; add a row lock if abuse shows up.
     const [{ active }] = await db
       .select({ active: count() })
@@ -65,6 +68,7 @@ export const submitTicket = async (req: Request, res: Response) => {
     }
 
     const id = randomUUID();
+
     // shortcut: an image uploaded before a failed insert is left orphaned in Cloudinary; clean up if storage cost matters.
     const attachmentUrl = req.file
       ? await uploadImage(req.file.buffer, { folder: "ecochain/support", public_id: `ticket_${id}` })
@@ -75,13 +79,16 @@ export const submitTicket = async (req: Request, res: Response) => {
         .insert(supportTicket)
         .values({ id, userId, ...parsed.data, attachmentUrl })
         .returning();
+
       await insertTicketNotification(tx, row, null);
+
       return row;
     });
 
     return res.status(201).json({ data: serializeTicket(created) });
   } catch (error) {
     console.error("Failed to submit support ticket:", error);
+
     return res.status(500).json({ error: "Failed to submit support ticket." });
   }
 };
@@ -102,6 +109,7 @@ export const listTickets = async (_req: Request, res: Response) => {
     });
   } catch (error) {
     console.error("Failed to load support tickets:", error);
+
     return res.status(500).json({ error: "Failed to load support tickets." });
   }
 };
@@ -110,6 +118,7 @@ export const listTickets = async (_req: Request, res: Response) => {
 // Staff may move a ticket to any status; reopening ignores the per-user cap.
 export const updateTicketStatus = async (req: Request, res: Response) => {
   const parsed = updateStatusSchema.safeParse(req.body);
+
   if (!parsed.success) {
     return res.status(400).json({ error: "Invalid ticket status." });
   }
@@ -121,7 +130,9 @@ export const updateTicketStatus = async (req: Request, res: Response) => {
     const result = await db.transaction(async (tx) => {
       // Row lock so concurrent staff edits record the right "from" status and notify once.
       const [current] = await tx.select().from(supportTicket).where(eq(supportTicket.id, id)).limit(1).for("update");
+
       if (!current) return null;
+
       if (current.status === next) return current;
 
       const [updated] = await tx
@@ -163,6 +174,7 @@ export const updateTicketStatus = async (req: Request, res: Response) => {
     return res.json({ data: { ...serializeTicket(result), ...owner } });
   } catch (error) {
     console.error("Failed to update support ticket:", error);
+
     return res.status(500).json({ error: "Failed to update support ticket." });
   }
 };
@@ -180,6 +192,7 @@ export const listMyTickets = async (req: Request, res: Response) => {
     return res.json({ data: rows.map(serializeTicket) });
   } catch (error) {
     console.error("Failed to load user support tickets:", error);
+
     return res.status(500).json({ error: "Failed to load your support tickets." });
   }
 };
@@ -196,9 +209,11 @@ export const getMyTicket = async (req: Request, res: Response) => {
     if (!row) {
       return res.status(404).json({ error: "Support ticket not found." });
     }
+
     return res.json({ data: serializeTicket(row) });
   } catch (error) {
     console.error("Failed to load support ticket:", error);
+
     return res.status(500).json({ error: "Failed to load support ticket." });
   }
 };

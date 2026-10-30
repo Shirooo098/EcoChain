@@ -19,6 +19,7 @@ import { loginSchema, type LoginFormData } from "@/utils/validation";
 const isRoleAccessError = (error?: any, message?: string): boolean => {
   const text = (message || error?.message || "").toLowerCase();
   const status = error?.status;
+
   return (
     status === 403 ||
     text.includes("role") ||
@@ -48,6 +49,7 @@ export default function Login() {
 
   const onSubmit = async (data: LoginFormData) => {
     setGlobalError(null);
+
     try {
       const res = await signIn.email({
         email: data.email,
@@ -57,9 +59,12 @@ export default function Login() {
       if (res?.error) {
         if (isRoleAccessError(res.error)) {
           setGlobalError("This app is for user accounts only. Moderators and admins must use the web portal.");
+
           return;
         }
+
         setGlobalError(res.error.message || "Invalid email or password");
+
         return;
       }
 
@@ -68,6 +73,7 @@ export default function Login() {
       if (resData?.user && resData.user.role && resData.user.role !== "user") {
         await signOut();
         setGlobalError("This app is for user accounts only. Moderators and admins must use the web portal.");
+
         return;
       }
 
@@ -75,6 +81,7 @@ export default function Login() {
       router.replace("/(tabs)/home");
     } catch (err: any) {
       const msg = err?.message || "An unexpected error occurred during login.";
+
       if (isRoleAccessError(err, msg)) {
         setGlobalError("This app is for user accounts only. Moderators and admins must use the web portal.");
       } else {

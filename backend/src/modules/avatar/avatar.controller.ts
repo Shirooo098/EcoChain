@@ -21,12 +21,15 @@ export const uploadAvatar = async (
   try {
     if (!req.file) {
       res.status(400).json({ error: "No file uploaded" });
+
       return;
     }
 
     const userId = (req as any).user?.id;
+
     if (!userId) {
       res.status(401).json({ error: "Unauthorized" });
+
       return;
     }
 

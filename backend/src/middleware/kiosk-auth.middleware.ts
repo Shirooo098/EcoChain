@@ -24,16 +24,20 @@ export async function requireKiosk(
   const kioskId = String(req.headers["x-kiosk-id"] ?? "").trim();
   const authorization = String(req.headers.authorization ?? "");
   const match = /^Kiosk\s+(.+)$/i.exec(authorization);
+
   if (!kioskId || !match?.[1]) return unauthorized(res);
+
   try {
     const [row] = await db
       .select({ id: kiosk.id, apiKeyHash: kiosk.apiKeyHash })
       .from(kiosk)
       .where(eq(kiosk.id, kioskId))
       .limit(1);
+
     if (!row?.apiKeyHash) return unauthorized(res);
     const supplied = createHash("sha256").update(match[1]).digest();
     const expected = Buffer.from(row.apiKeyHash, "hex");
+
     if (
       expected.length !== supplied.length ||
       !timingSafeEqual(expected, supplied)

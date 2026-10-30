@@ -30,8 +30,10 @@ const phoneScope = (phone: string) =>
     (hash, digit) => Math.imul(hash ^ digit.charCodeAt(0), 16777619) >>> 0,
     2166136261,
   ).toString(36);
+
 const draftKey = (user: ReturnType<typeof useAuth>["user"]) =>
   `ecochain:registration-draft:${user?.id ?? "unknown"}:${phoneScope(user?.phoneNumber ?? "")}`;
+
 const draftOwnerKey = "ecochain:registration-draft-owner";
 
 type CompletionDraft = {
@@ -81,40 +83,53 @@ export function RegistrationFlow() {
 
   useEffect(() => {
     const generation = ++draftGeneration.current;
+
     if (!user) return;
     const key = draftKey(user);
+
     const operation = draftOperations.current.then(async () => {
       if (draftGeneration.current !== generation) return;
       const previousKey = await AsyncStorage.getItem(draftOwnerKey);
+
       if (draftGeneration.current !== generation) return;
+
       if (previousKey && previousKey !== key) await AsyncStorage.removeItem(previousKey);
+
       if (draftGeneration.current !== generation) return;
       await AsyncStorage.setItem(draftOwnerKey, key);
+
       if (draftGeneration.current !== generation) return;
       const raw = await AsyncStorage.getItem(key);
+
       if (draftGeneration.current !== generation) return;
       let saved: Partial<CompletionDraft> = {};
+
       try {
         saved = raw ? JSON.parse(raw) as Partial<CompletionDraft> : {};
       } catch {
         await AsyncStorage.removeItem(key);
       }
+
       const persisted = draftFromUser(user);
       const merged = { ...persisted };
+
       for (const key of ["name", "username", "email", "barangay", "city", "stateOrProvince", "zipCode"] as const) {
         if (!isValidProfileField(key, user[key]) && typeof saved[key] === "string") {
           (merged as Record<string, unknown>)[key] = saved[key];
         }
       }
+
       for (const key of ["lot", "houseNo", "street"] as const) {
         if (typeof saved[key] === "string") merged[key] = saved[key];
       }
+
       if (draftGeneration.current !== generation) return;
       setEditing({});
       setForm(merged);
       setLoadedDraftKey(key);
       setDraftStorageUnavailableKey(null);
     });
+
     draftOperations.current = operation.catch(() => undefined);
     void operation.catch(() => {
       if (draftGeneration.current !== generation) return;
@@ -128,13 +143,16 @@ export function RegistrationFlow() {
   useEffect(() => {
     if (!user) return;
     const key = draftKey(user);
+
     if (loadedDraftKey !== key) return;
     const { password: _password, confirmPassword: _confirmPassword, termsAccepted: _termsAccepted, ...safeDraft } = form;
     const generation = draftGeneration.current;
+
     const operation = draftOperations.current.then(async () => {
       if (draftGeneration.current !== generation) return;
       await AsyncStorage.setItem(key, JSON.stringify(safeDraft));
     });
+
     draftOperations.current = operation.catch(() => undefined);
     void operation.catch(() => {
       if (draftGeneration.current !== generation) return;
@@ -156,7 +174,9 @@ export function RegistrationFlow() {
     const validPersistedValue = options.profileField
       ? isValidProfileField(options.profileField, user?.[options.profileField])
       : typeof options.persistedValue === "string" && options.persistedValue.trim().length > 0;
+
     const locked = validPersistedValue && !editing[key];
+
     return (
       <View className="mb-5">
         <View className="flex-row items-center justify-between mb-2">
@@ -201,11 +221,15 @@ export function RegistrationFlow() {
       ...form,
       termsVersion: CURRENT_TERMS_VERSION,
     });
+
     if (!parsed.success) {
       Alert.alert("Incomplete profile", parsed.error.issues[0]?.message ?? "Check the required fields.");
+
       return;
     }
+
     setBusy(true);
+
     try {
       await apiRequest("/api/v1/user/registration/complete", {
         method: "POST",
@@ -233,19 +257,25 @@ export function RegistrationFlow() {
   const advance = () => {
     const schema = credentialMissing ? completeProfileSchema : completeProfileWithCredentialSchema;
     const parsed = schema.safeParse({ ...form, termsAccepted: true, termsVersion: CURRENT_TERMS_VERSION });
+
     const stepFields = credentialMissing
       ? ["name", "username", "email", "password", "confirmPassword"]
       : ["name", "username", "email"];
+
     const issue = parsed.success ? undefined : parsed.error.issues.find((item) => stepFields.includes(String(item.path[0])));
+
     if (issue) {
       Alert.alert("Check your credentials", issue.message);
+
       return;
     }
+
     setSelectedStep(3);
   };
 
   const currentDraftKey = user ? draftKey(user) : null;
   const draftStorageUnavailable = currentDraftKey !== null && draftStorageUnavailableKey === currentDraftKey;
+
   if (!user || (!draftStorageUnavailable && loadedDraftKey !== currentDraftKey)) {
     return (
       <View className="flex-1 items-center justify-center gap-3 p-6 bg-[#F9FAFB]">
@@ -347,6 +377,7 @@ export default function AccountSettingsRoute() {
   const { profile } = state;
   const { user } = useAuth();
   const isVerified = isProfileComplete(profile ?? user);
+
   return (
     <AccountSettingsScreen
       onBack={() => router.back()}

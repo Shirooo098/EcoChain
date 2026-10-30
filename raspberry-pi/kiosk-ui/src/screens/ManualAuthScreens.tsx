@@ -34,12 +34,15 @@ export function ManualPhoneScreen({
       !termsAccepted
     ) {
       setError("Enter an 11-digit mobile number starting with 09.");
+
       return;
     }
+
     setBusy(true);
     setError(null);
     const result = await sendPhoneOtp(digits);
     setBusy(false);
+
     if (result.ok && result.termsVersion)
       onCodeSent(digits, termsAccepted, result.termsVersion);
     else setError(result.message ?? "Could not send the verification code.");
@@ -107,13 +110,16 @@ export function ManualOtpScreen({
   const verify = async () => {
     setBusy(true);
     setError(null);
+
     const result = await verifyPhoneOtp(
       phoneNumber,
       code,
       termsAccepted,
       termsVersion,
     );
+
     setBusy(false);
+
     if (result.ok && result.token) onVerified(result.token);
     else setError(result.message ?? "Incorrect or expired code.");
   };

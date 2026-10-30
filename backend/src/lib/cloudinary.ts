@@ -23,9 +23,11 @@ export function uploadImage(
         if (err || !result) {
           return reject(err || new Error("Cloudinary upload returned no result"));
         }
+
         resolve(result.secure_url);
       },
     );
+
     stream.end(buffer);
   });
 }

@@ -52,6 +52,7 @@ export const LoginPage: React.FC = () => {
   const getErrorMessage = (err: any) => {
     const status = err?.status ?? err?.response?.status ?? err?.error?.status
     const msg = String(err?.message ?? err?.error?.message ?? "")
+
     if (
       status === 403 ||
       msg.toLowerCase().includes("role") ||
@@ -60,12 +61,14 @@ export const LoginPage: React.FC = () => {
     ) {
       return "Access denied. The web portal is reserved for Moderators and Admins."
     }
+
     return "Invalid email or password."
   }
 
   const onSubmit = async (values: LoginSchemaType) => {
     setServerError(null)
     setIsSubmitting(true)
+
     try {
       const res = await authClient.signIn.email({
         email: values.email,

@@ -32,7 +32,9 @@ const NAVY = "#2F5D8A";
 const INK = "#1A2230";
 const MUTED = "#6B7A90";
 const BORDER = "#DDE4EE";
+
 type Kind = "alert" | "info" | "reminder" | "cancelled";
+
 type Entry = {
   key: string;
   source: "announcement" | "personal";
@@ -44,6 +46,7 @@ type Entry = {
   unread: boolean;
   supportTicketId?: string | null;
 };
+
 const ICONS: Record<
   Kind,
   { name: keyof typeof Ionicons.glyphMap; color: string; bg: string }
@@ -53,6 +56,7 @@ const ICONS: Record<
   reminder: { name: "notifications-outline", color: MUTED, bg: "#E8EDF4" },
   cancelled: { name: "close-circle-outline", color: "#B45353", bg: "#FBEAEA" },
 };
+
 const priorityKind = (priority: RawAnnouncement["priority"]): Kind =>
   priority === "high" ? "alert" : priority === "low" ? "reminder" : "info";
 
@@ -73,6 +77,7 @@ export default function Notification() {
       if (isRefresh) setRefreshing(true);
       else setLoading(true);
       setError(null);
+
       try {
         // Allow announcements to load even if the personal notification API is temporarily unavailable.
         const [announcementResult, readResult, personalResult] =
@@ -81,21 +86,27 @@ export default function Notification() {
             getReadIds(userId),
             fetchMyNotifications(),
           ]);
+
         const announcements =
           announcementResult.status === "fulfilled"
             ? announcementResult.value
             : null;
+
         const readIds =
           readResult.status === "fulfilled"
             ? readResult.value
             : new Set<string>();
+
         const personal =
           personalResult.status === "fulfilled" ? personalResult.value : [];
+
         setOffline(Boolean(announcements?.stale));
         setPersonalError(personalResult.status === "rejected");
+
         if (!announcements && personalResult.status === "rejected") {
           throw new Error("Unable to load notifications. Please try again.");
         }
+
         const combined: Entry[] = [
           ...(announcements?.data ?? []).map(
             (a): Entry => ({
@@ -126,6 +137,7 @@ export default function Notification() {
           (a, b) =>
             new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
         );
+
         setItems(combined);
       } catch (e) {
         setError(
@@ -147,7 +159,9 @@ export default function Notification() {
 
   const openItem = async (item: Entry) => {
     setSelected(item);
+
     if (!item.unread) return;
+
     try {
       if (item.source === "personal") await markNotificationAsRead(item.id);
       else await markAsRead(item.id, userId);
@@ -163,6 +177,7 @@ export default function Notification() {
   };
 
   const unreadCount = items.filter((n) => n.unread).length;
+
   return (
     <View style={styles.root}>
       <View
@@ -239,6 +254,7 @@ export default function Notification() {
           }
           renderItem={({ item }) => {
             const icon = ICONS[item.kind];
+
             return (
               <TouchableOpacity
                 style={[styles.card, item.unread && styles.cardUnread]}
@@ -339,6 +355,7 @@ export default function Notification() {
                   onPress={() => {
                     const ticketId = selected.supportTicketId;
                     setSelected(null);
+
                     if (ticketId) {
                       router.push(`/profile/support-tickets/${ticketId}`);
                     }

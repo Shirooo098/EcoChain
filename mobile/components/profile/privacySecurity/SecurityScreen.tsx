@@ -116,6 +116,7 @@ export default function SecurityScreen({
       <View style={styles.card}>
         {toggleRows.map((row, i) => {
           const isLast = i === toggleRows.length - 1;
+
           return (
             <View
               key={row.key}
@@ -160,6 +161,7 @@ export default function SecurityScreen({
             <View style={styles.card}>
               {recentActivity.map((activity, i) => {
                 const isLast = i === recentActivity.length - 1;
+
                 return (
                   <View
                     key={activity.key}

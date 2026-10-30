@@ -97,12 +97,14 @@ export default function ContactSupportScreen({
 
   const handleAttach = async () => {
     const uri = await onAttachFile?.();
+
     if (uri) setAttachmentUri(uri);
   };
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
     setSubmitting(true);
+
     try {
       await onSubmit?.({
         problemType,
@@ -151,6 +153,7 @@ export default function ContactSupportScreen({
       <View style={styles.card}>
         {channels.map((channel, i) => {
           const isLast = i === channels.length - 1;
+
           return (
             <TouchableOpacity
               key={channel.key}
@@ -184,6 +187,7 @@ export default function ContactSupportScreen({
         <View style={styles.problemGrid}>
           {PROBLEM_TYPES.map((option) => {
             const isSelected = problemType === option.key;
+
             return (
               <TouchableOpacity
                 key={option.key}

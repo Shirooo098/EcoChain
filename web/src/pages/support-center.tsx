@@ -648,6 +648,7 @@ export function SupportCenterPage() {
                   disabled={saving}
                   onChange={(e) => {
                     const next = e.target.value as TicketStatus;
+
                     if (next !== selectedTicket.status) setPendingStatus(next);
                   }}
                   className="h-11 w-full rounded-lg border bg-background px-3 text-sm disabled:opacity-50"
@@ -729,6 +730,7 @@ export function SupportCenterPage() {
               if (pendingStatus) {
                 void handleStatusChange(selectedTicket, pendingStatus);
               }
+
               setPendingStatus(null);
             }}
           />

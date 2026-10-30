@@ -40,9 +40,11 @@ async function move(
     .from(user)
     .where(eq(user.id, userId))
     .for("update");
+
   if (!row) throw new PointsLedgerError(404, "User not found.");
 
   const newBalance = row.pointsBalance + direction * amount;
+
   if (newBalance < 0) throw new PointsLedgerError(400, "Insufficient points.");
 
   await tx
@@ -63,5 +65,6 @@ async function move(
 
 export const credit = (tx: Tx, movement: PointsMovement) =>
   move(tx, 1, movement);
+
 export const debit = (tx: Tx, movement: PointsMovement) =>
   move(tx, -1, movement);

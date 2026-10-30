@@ -63,7 +63,9 @@ const KioskSelectModal = forwardRef<KioskSelectModalRef, KioskSelectModalProps>(
 
     const filtered = useMemo(() => {
       const q = query.trim().toLowerCase();
+
       if (!q) return kiosks;
+
       // Client-side filter — fine at this scale (currently 1 record). If the
       // kiosk list grows large later, swap this for a `?q=` query param on
       // GET /api/v1/kiosks and filter server-side instead.
@@ -185,6 +187,7 @@ const KioskSelectModal = forwardRef<KioskSelectModalRef, KioskSelectModalProps>(
 );
 
 KioskSelectModal.displayName = "KioskSelectModal";
+
 export default KioskSelectModal;
 
 function KioskRow({

@@ -24,12 +24,15 @@ function stripHtml(html: string): string {
   if (!html) return "";
   const withSpaces = html.replace(/<\/(p|div|li|h[1-6])>|<br\s*\/?>/gi, " ");
   const doc = new DOMParser().parseFromString(withSpaces, "text/html");
+
   return (doc.body.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
 function formatDateTime(iso: string) {
   const date = new Date(iso);
+
   if (Number.isNaN(date.getTime())) return "—";
+
   return date.toLocaleString(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -38,6 +41,7 @@ function formatDateTime(iso: string) {
 
 function StatusPill({ status }: { status: string }) {
   const isSent = status?.toLowerCase() === "sent";
+
   return (
     <span
       className={`rounded-full px-2 py-0.5 text-[11px] font-medium capitalize ${
@@ -59,6 +63,7 @@ function PriorityPill({ priority }: { priority?: string }) {
       </span>
     );
   }
+
   if (priority === "low") {
     return (
       <span className="rounded-full bg-slate-500/20 px-2 py-0.5 text-[11px] font-medium text-slate-500">
@@ -66,6 +71,7 @@ function PriorityPill({ priority }: { priority?: string }) {
       </span>
     );
   }
+
   return null; // normal priority: no badge, keeps the list clean
 }
 
@@ -78,6 +84,7 @@ export function AnnouncementHistory({ refreshKey }: AnnouncementHistoryProps) {
   const load = useCallback(async (query: string) => {
     setIsLoading(true);
     setError(null);
+
     try {
       const results = await fetchAnnouncementHistory(query || undefined);
       setAnnouncements(results);
@@ -97,6 +104,7 @@ export function AnnouncementHistory({ refreshKey }: AnnouncementHistoryProps) {
   // Debounced search-as-you-type.
   useEffect(() => {
     const timeout = setTimeout(() => load(search), 300);
+
     return () => clearTimeout(timeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);

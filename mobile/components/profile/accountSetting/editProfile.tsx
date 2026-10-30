@@ -108,9 +108,11 @@ export default function EditProfileScreen({
   const [localAvatarUri, setLocalAvatarUri] = useState<string | undefined>(
     undefined,
   );
+
   const [localAvatarMime, setLocalAvatarMime] = useState<string | undefined>(
     undefined,
   );
+
   const [saving, setSaving] = useState(false);
 
   // Values coming from the server/session
@@ -125,6 +127,7 @@ export default function EditProfileScreen({
     province: provinceProp ?? "",
     zipCode: zipCodeProp ?? "",
   };
+
   const serverKey = JSON.stringify(serverValues);
 
   const [form, setForm] = useState(serverValues);
@@ -165,6 +168,7 @@ export default function EditProfileScreen({
           "Permission needed",
           "Please allow photo library access to change your profile picture.",
         );
+
         return;
       }
 
@@ -182,6 +186,7 @@ export default function EditProfileScreen({
       // Basic 5MB guard (fileSize isn't always available depending on platform)
       if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
         Alert.alert("Image too large", "Please choose an image under 5MB.");
+
         return;
       }
 
@@ -199,10 +204,12 @@ export default function EditProfileScreen({
   const handleSave = async () => {
     if (!displayName.trim()) {
       Alert.alert("Display name required", "Please enter a display name.");
+
       return;
     }
 
     setSaving(true);
+
     try {
       await onSave?.({
         name: (displayName ?? "").trim(),

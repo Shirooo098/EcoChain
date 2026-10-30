@@ -10,15 +10,18 @@ export default function ResetPassword() {
   const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+
   const submit = async () => {
     if (otp.length !== 6 || password.length < 8) return;
     setBusy(true);
+
     try {
       const result = await (authClient as any).phoneNumber.resetPassword({
         phoneNumber,
         otp,
         newPassword: password,
       });
+
       if (result?.error) throw new Error(result.error.message);
       Alert.alert("Password reset", "You can now sign in.", [
         {
@@ -32,6 +35,7 @@ export default function ResetPassword() {
       setBusy(false);
     }
   };
+
   return (
     <SafeAreaView className="flex-1 bg-gray-50">
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}>

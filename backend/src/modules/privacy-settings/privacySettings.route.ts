@@ -8,6 +8,7 @@ import {
 export const privacySettingsRouter = Router();
 
 privacySettingsRouter.get("/", requireCompletedMobileUser, getPrivacySettings);
+
 privacySettingsRouter.patch(
   "/",
   requireCompletedMobileUser,

@@ -116,11 +116,13 @@ export const auth = betterAuth({
   socialProviders: (() => {
     const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+
     if (Boolean(clientId) !== Boolean(clientSecret)) {
       throw new Error(
         "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be configured together.",
       );
     }
+
     return clientId && clientSecret
       ? { google: { clientId, clientSecret } }
       : {};
@@ -143,6 +145,7 @@ export const auth = betterAuth({
           ) {
             if (!(await isPublicRegistrationAllowed()))
               throw new Error("PUBLIC_REGISTRATION_DISABLED");
+
             return { data: { ...newUser, profileCompleted: false } };
           }
         },
@@ -165,17 +168,23 @@ export const auth = betterAuth({
       create: {
         before: async (newSession, context) => {
           if (!context) return;
+
           const headers = (context as any).request?.headers as
             Headers | undefined;
+
           const client = headers?.get("x-ecochain-client")?.toLowerCase();
           const flow = headers?.get("x-ecochain-flow")?.toLowerCase();
+
           const requestPath = (context as any).request?.url
             ? new URL((context as any).request.url).pathname
             : "";
+
           if (client !== "mobile" && client !== "web")
             throw new Error("AUTH_CLIENT_REQUIRED");
+
           if (client === "web" && flow === "registration")
             throw new Error("WEB_REGISTRATION_FORBIDDEN");
+
           const current = (
             await db
               .select()
@@ -183,14 +192,18 @@ export const auth = betterAuth({
               .where(eq(schema.user.id, newSession.userId))
               .limit(1)
           )[0];
+
           if (!current) return false;
+
           if (
             client === "web" &&
             !["admin", "moderator"].includes(current.role ?? "user")
           )
             throw new Error("GOVERNANCE_ROLE_REQUIRED");
+
           if (client === "mobile" && current.role !== "user")
             throw new Error("MOBILE_USER_REQUIRED");
+
           if (flow === "registration") {
             const [credential] = await db
               .select({ id: schema.account.id })
@@ -202,12 +215,16 @@ export const auth = betterAuth({
                 ),
               )
               .limit(1);
+
             const access = evaluateMobileAccess(current, Boolean(credential));
+
             if (access.state !== "REGISTRATION_REQUIRED")
               throw new Error(access.state);
             const verifiedPhone = normalizePhoneNumber(current.phoneNumber ?? "");
+
             if (!requestPath.endsWith("/phone-number/verify") || !verifiedPhone)
               throw new Error("RECENT_PHONE_PROOF_REQUIRED");
+
             return {
               data: {
                 ...newSession,
@@ -257,4 +274,5 @@ export const auth = betterAuth({
 });
 
 export type Session = typeof auth.$Infer.Session;
+
 export type User = typeof auth.$Infer.Session.user;

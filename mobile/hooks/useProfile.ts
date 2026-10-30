@@ -45,6 +45,7 @@ export function useProfile(): UseProfileResult {
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
+
     try {
       await refetchSession();
     } finally {

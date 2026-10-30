@@ -7,6 +7,7 @@ import {
 import { getAuditLog } from "./audit.controller";
 
 export const auditLogRouter = Router();
+
 auditLogRouter.get(
   "/",
   requireAuth,

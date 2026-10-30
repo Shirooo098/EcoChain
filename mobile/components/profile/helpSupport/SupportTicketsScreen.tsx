@@ -31,6 +31,7 @@ const STATUS_COLORS: Record<TicketStatus, { bg: string; fg: string }> = {
 
 function formatDate(iso: string) {
   const date = new Date(iso);
+
   return Number.isNaN(date.getTime())
     ? "Unknown date"
     : date.toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" });
@@ -50,6 +51,7 @@ function useLoad<T>(loader: () => Promise<T>) {
         .catch((err: unknown) => {
           if (active) setError(err instanceof Error ? err.message : "Something went wrong.");
         });
+
       return () => {
         active = false;
       };
@@ -61,6 +63,7 @@ function useLoad<T>(loader: () => Promise<T>) {
 
 function StatusBadge({ status }: { status: TicketStatus }) {
   const colors = STATUS_COLORS[status];
+
   return (
     <View style={[styles.badge, { backgroundColor: colors.bg }]}>
       <Text style={[styles.badgeText, { color: colors.fg }]}>
@@ -82,6 +85,7 @@ function Shell({
   children: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+
   return (
     <ScrollView
       style={styles.root}
@@ -119,7 +123,9 @@ function StateMessage({ error, loading }: { error: string | null; loading: boole
       </Text>
     );
   }
+
   if (loading) return <ActivityIndicator color={ACCENT} style={styles.loader} />;
+
   return null;
 }
 

@@ -15,6 +15,7 @@ export function issueDepositPass(
   void userId;
   void kioskId;
   void ttlSeconds;
+
   // Opaque until server-side persistence is available; never put identity or
   // authorization claims in a QR value that the kiosk can replay.
   return randomBytes(32).toString("base64url");
@@ -29,6 +30,7 @@ export function verifyDepositPass(
 ): DepositPassClaims | null {
   void token;
   void kioskId;
+
   // TODO: persist a hashed pass with owner, kiosk, expiry, and single-use state
   // before accepting it for a submission.
   return null;

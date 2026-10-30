@@ -8,6 +8,7 @@ import { randomUUID } from "crypto";
 // used elsewhere in the app.
 function formatLogTimestamp(date: Date | string): string {
   const d = typeof date === "string" ? new Date(date) : date;
+
   return d.toLocaleString("en-US", {
     month: "short",
     day: "numeric",

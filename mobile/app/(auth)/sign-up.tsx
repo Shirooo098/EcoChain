@@ -27,9 +27,12 @@ const EMPTY_CODE = () => Array<string>(6).fill("");
 
 const authErrorMessage = (error: unknown): string | null => {
   if (typeof error === "string") return error;
+
   if (!error || typeof error !== "object") return null;
   const value = error as { error?: unknown; message?: unknown };
+
   if (typeof value.error === "string" && value.error) return value.error;
+
   return typeof value.message === "string" && value.message
     ? value.message
     : null;
@@ -37,11 +40,13 @@ const authErrorMessage = (error: unknown): string | null => {
 
 export default function SignUp() {
   const router = useRouter();
+
   const { continueRegistration, phoneNumber: expectedPhone } =
     useLocalSearchParams<{
       continueRegistration?: string;
       phoneNumber?: string;
     }>();
+
   const { refetchSession } = useAuth();
   const isContinuation = continueRegistration === "1";
   const [phone, setPhone] = useState(expectedPhone ?? "");
@@ -63,10 +68,13 @@ export default function SignUp() {
 
   const submit = async () => {
     const phoneNumber = normalizePhoneNumber(phone);
+
     if (!registrationStartSchema.safeParse({ phoneNumber }).success) {
       Alert.alert("Invalid phone", "Enter a valid Philippine mobile number.");
+
       return;
     }
+
     if (
       isContinuation &&
       expectedPhone &&
@@ -76,10 +84,12 @@ export default function SignUp() {
         "Use the same phone",
         "Resume registration with the phone number you verified before.",
       );
+
       return;
     }
 
     setBusy(true);
+
     try {
       const result = await authClient.phoneNumber.sendOtp({
         phoneNumber,
@@ -92,16 +102,19 @@ export default function SignUp() {
           },
         },
       });
+
       if (result?.error) {
         throw new Error(
           authErrorMessage(result.error) ?? "Unable to send verification code.",
         );
       }
+
       setVerifiedPhone(phoneNumber);
       setSent(true);
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : "Please try again later.";
+
       if (isContinuation && message.includes("continuation is unavailable")) {
         Alert.alert(
           "No unfinished registration",
@@ -121,12 +134,15 @@ export default function SignUp() {
 
   const verify = async () => {
     const code = digits.join("");
+
     if (!otpSchema.safeParse(code).success) {
       Alert.alert("Enter the code", "Enter all six digits to continue.");
+
       return;
     }
 
     setBusy(true);
+
     try {
       const result = await authClient.phoneNumber.verify({
         phoneNumber: verifiedPhone,
@@ -141,11 +157,13 @@ export default function SignUp() {
           },
         },
       });
+
       if (result.error) {
         throw new Error(
           authErrorMessage(result.error) ?? "Unable to verify the code.",
         );
       }
+
       if (result.data?.token) await setStoredToken(result.data.token);
       await refetchSession();
       router.replace("/(auth)/register" as never);
@@ -162,6 +180,7 @@ export default function SignUp() {
   const updateDigit = (value: string, index: number) => {
     const values = value.replace(/\D/g, "");
     const next = [...digits];
+
     if (!values) next[index] = "";
     values
       .slice(0, 6 - index)
@@ -170,6 +189,7 @@ export default function SignUp() {
         next[index + offset] = item;
       });
     setDigits(next);
+
     if (values) inputs.current[Math.min(index + values.length, 5)]?.focus();
   };
 

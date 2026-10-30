@@ -9,6 +9,7 @@ export async function getOrCreateUserReusableDepositPass(
   res: Response,
 ): Promise<void> {
   const userId = req.user?.id;
+
   if (!userId) return void res.status(401).json({ error: "Unauthorized" });
 
   try {
@@ -20,6 +21,7 @@ export async function getOrCreateUserReusableDepositPass(
 
     if (!existing)
       return void res.status(404).json({ error: "User not found." });
+
     if (existing.depositPassId)
       return void res.status(200).json({ depositPass: existing.depositPassId });
 
@@ -54,6 +56,7 @@ export async function resetUserReusableDepositPass(
   res: Response,
 ): Promise<void> {
   const userId = req.user?.id;
+
   if (!userId) return void res.status(401).json({ error: "Unauthorized" });
 
   try {

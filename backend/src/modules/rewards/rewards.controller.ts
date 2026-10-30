@@ -14,9 +14,11 @@ const rewardFields = z.object({
   description: z.string().trim().max(500).optional().default(""),
   status: z.enum(["Active", "Draft"]).default("Draft"),
 });
+
 const rewardUpdateFields = rewardFields.partial().extend({
   removeImage: z.enum(["true", "false"]).optional(),
 }).strict();
+
 const rewardId = z.string().uuid();
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -30,13 +32,16 @@ function uploadRewardImage(buffer: Buffer, rewardId: string): Promise<string> {
         resolve(result.secure_url);
       }
     );
+
     stream.end(buffer);
   });
 }
 
 export function computeStockStatus(quantity: number): "In Stock" | "Limited Stock" | "Out of Stock" {
   if (quantity <= 0) return "Out of Stock";
+
   if (quantity < 5) return "Limited Stock";
+
   return "In Stock";
 }
 
@@ -59,6 +64,7 @@ export const listAvailableRewards = async (_req: Request, res: Response) => {
       .from(reward)
       .where(and(eq(reward.status, "Active"), gt(reward.quantity, 0)))
       .orderBy(asc(reward.sortOrder), desc(reward.createdAt));
+
     res.json(rows);
   } catch (err) {
     console.error("Failed to fetch available rewards:", err);
@@ -69,11 +75,13 @@ export const listAvailableRewards = async (_req: Request, res: Response) => {
 export const createReward = async (req: Request, res: Response) => {
   try {
     const parsed = rewardFields.safeParse(req.body);
+
     if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid reward." });
     const { title, category, description, points, quantity, status } = parsed.data;
 
     const id = randomUUID();
     let imageUrl = "";
+
     if (req.file) {
       imageUrl = await uploadRewardImage(req.file.buffer, id);
     }
@@ -104,23 +112,30 @@ export const createReward = async (req: Request, res: Response) => {
 export const updateReward = async (req: Request, res: Response) => {
   try {
     const idResult = rewardId.safeParse(req.params.id);
+
     if (!idResult.success) return res.status(400).json({ error: "Invalid reward identifier." });
     const id = idResult.data;
     const [existing] = await db.select().from(reward).where(eq(reward.id, id)).limit(1);
+
     if (!existing) return res.status(404).json({ error: "Reward not found" });
 
     const parsed = rewardUpdateFields.safeParse(req.body ?? {});
+
     if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid reward update." });
     const { removeImage, quantity, ...fields } = parsed.data;
     const updates: Partial<typeof reward.$inferInsert> = { ...fields };
+
     if (quantity !== undefined) {
       updates.quantity = quantity;
       updates.stockStatus = computeStockStatus(quantity);
     }
+
     if (removeImage === "true") updates.image = "";
+
     if (req.file) {
       updates.image = await uploadRewardImage(req.file.buffer, id);
     }
+
     if (!Object.keys(updates).length)
       return res.status(400).json({ error: "No reward changes supplied." });
 
@@ -135,11 +150,14 @@ export const updateReward = async (req: Request, res: Response) => {
 export const reorderRewards = async (req: Request, res: Response) => {
   try {
     const parsed = z.object({ orderedIds: z.array(z.string().min(1)).min(1) }).refine((v) => new Set(v.orderedIds).size === v.orderedIds.length).safeParse(req.body);
+
     if (!parsed.success) return res.status(400).json({ error: "orderedIds must be an array of IDs" });
     const { orderedIds } = parsed.data;
     const invalidId = orderedIds.find((id) => !rewardId.safeParse(id).success);
+
     if (invalidId) return res.status(400).json({ error: "orderedIds contains an invalid identifier" });
     const existing = await db.select({ id: reward.id }).from(reward);
+
     if (orderedIds.length !== existing.length || orderedIds.some((id) => !existing.some((row) => row.id === id))) return res.status(400).json({ error: "orderedIds must contain every reward exactly once" });
 
     await Promise.all(
@@ -156,9 +174,11 @@ export const reorderRewards = async (req: Request, res: Response) => {
 export const deleteReward = async (req: Request, res: Response) => {
   try {
     const idResult = rewardId.safeParse(req.params.id);
+
     if (!idResult.success) return res.status(400).json({ error: "Invalid reward identifier." });
     const id = idResult.data;
     const [deleted] = await db.delete(reward).where(eq(reward.id, id)).returning();
+
     if (!deleted) return res.status(404).json({ error: "Reward not found" });
     res.json({ success: true });
   } catch (err) {
@@ -173,10 +193,14 @@ import multer from "multer";
 
 export const rewardsErrorHandler = (err: any, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof multer.MulterError) return res.status(400).json({ error: err.message });
+
   if (err?.message === "Only image files are allowed") return res.status(400).json({ error: "Image must be JPEG, PNG, or WebP." });
+
   if (err) {
     console.error("Rewards route error:", err);
+
     return res.status(500).json({ error: "Request failed" });
   }
+
   _next();
 };

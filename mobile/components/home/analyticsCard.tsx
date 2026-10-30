@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { typography } from "../../utils/typography";
 
 const INK = "#1D1D1D";
+
 const SHADES = [
   "#1D4E89",
   "#2F6FAE",
@@ -24,7 +25,9 @@ const SHADES = [
 ];
 
 type Period = "Today" | "Week" | "Month";
+
 type Material = { label: string; count: number; kg: number; points: number };
+
 type PeriodData = {
   kg: number;
   points: number;
@@ -73,6 +76,7 @@ const PERIODS: Record<Period, PeriodData> = {
 
 function assertPeriodTotals(period: Period, data: PeriodData) {
   if (!__DEV__) return;
+
   const totals = data.materials.reduce(
     (summary, item) => ({
       kg: summary.kg + item.kg,
@@ -80,6 +84,7 @@ function assertPeriodTotals(period: Period, data: PeriodData) {
     }),
     { kg: 0, points: 0 },
   );
+
   console.assert(
     Math.abs(totals.kg - data.kg) < 0.0001 && totals.points === data.points,
     `${period} analytics totals do not match its material breakdown`,
@@ -91,11 +96,14 @@ export default function Analytics() {
   const [period, setPeriod] = useState<Period>("Week");
   const data = PERIODS[period];
   const sheetRef = useRef<BottomSheetModal>(null);
+
   const total = useMemo(
     () => data.materials.reduce((sum, item) => sum + item.count, 0),
     [data],
   );
+
   assertPeriodTotals(period, data);
+
   const backdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
       <BottomSheetBackdrop
@@ -107,6 +115,7 @@ export default function Analytics() {
     ),
     [],
   );
+
   const ring = () => {
     const size = moderateScale(112);
     const stroke = moderateScale(12);
@@ -114,11 +123,13 @@ export default function Analytics() {
     const circumference = 2 * Math.PI * radius;
     const origin = `${size / 2},${size / 2}`;
     let offset = 0;
+
     return (
       <Svg width={size} height={size}>
         {data.materials.map((item, index) => {
           const length = total ? (item.count / total) * circumference : 0;
           const visibleLength = Math.max(length - 3, 0);
+
           const node = (
             <Circle
               key={item.label}
@@ -134,7 +145,9 @@ export default function Analytics() {
               origin={origin}
             />
           );
+
           offset += length;
+
           return node;
         })}
       </Svg>
@@ -248,6 +261,7 @@ export default function Analytics() {
             </View>
             {data.materials.map((item, index) => {
               const percentage = total ? (item.count / total) * 100 : 0;
+
               return (
                 <View key={item.label} style={styles.material}>
                   <View className="flex-row justify-between">

@@ -18,6 +18,7 @@ export function useUnreadNotifications() {
   const refreshUnreadCount = useCallback(async () => {
     if (!userId) {
       setUnreadCount(0);
+
       return;
     }
 

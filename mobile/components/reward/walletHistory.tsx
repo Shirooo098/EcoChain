@@ -34,16 +34,19 @@ import * as Clipboard from "expo-clipboard";
 import { captureRef } from "react-native-view-shot";
 import * as MediaLibrary from "expo-media-library";
 import type { RedemptionResult, RedemptionStatus } from "../../types/rewards";
+
 const NAVY = "#2F5D8A";
 const INK = "#1A2230";
 const MUTED = "#6B7A90";
 const BORDER = "#DDE4EE";
+
 type FilterKey =
   | "all"
   | "pending_pickup"
   | "collected"
   | "expired"
   | "cancelled";
+
 const FILTERS: { key: FilterKey; label: string }[] = [
   { key: "all", label: "All activity" },
   { key: "pending_pickup", label: "Pending" },
@@ -51,6 +54,7 @@ const FILTERS: { key: FilterKey; label: string }[] = [
   { key: "expired", label: "Expired" },
   { key: "cancelled", label: "Cancelled" },
 ];
+
 const STATUS: Record<
   RedemptionStatus,
   {
@@ -85,8 +89,10 @@ const STATUS: Record<
     icon: "close-circle-outline",
   },
 };
+
 const formatDate = (iso: string) => {
   const d = new Date(iso);
+
   return Number.isNaN(d.getTime())
     ? iso
     : d.toLocaleDateString(undefined, {
@@ -95,8 +101,10 @@ const formatDate = (iso: string) => {
         year: "numeric",
       });
 };
+
 const formatTimestamp = (iso: string) => {
   const d = new Date(iso);
+
   return Number.isNaN(d.getTime())
     ? iso
     : d.toLocaleString(undefined, {
@@ -107,6 +115,7 @@ const formatTimestamp = (iso: string) => {
         minute: "2-digit",
       });
 };
+
 export function Receipt({
   visible,
   result,
@@ -142,12 +151,14 @@ export function Receipt({
   const secondsLeft = Number.isFinite(deadline)
     ? Math.max(0, Math.ceil((deadline - now) / 1000))
     : null;
+
   const canShowCode = isPending && secondsLeft !== null && secondsLeft > 0;
 
 
   useEffect(() => {
     if (!visible || !isPending) return;
     const interval = setInterval(() => setNow(Date.now()), 1000);
+
     return () => clearInterval(interval);
   }, [visible, isPending, result?.id]);
 
@@ -155,6 +166,7 @@ export function Receipt({
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
     const secs = seconds % 60;
+
     return [hours, minutes, secs]
       .map((n) => String(n).padStart(2, "0"))
       .join(":");
@@ -164,6 +176,7 @@ export function Receipt({
     if (visible && result) sheet.current?.present();
     else sheet.current?.dismiss();
   }, [visible, result?.id]);
+
   const backdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
       <BottomSheetBackdrop
@@ -175,8 +188,10 @@ export function Receipt({
     ),
     [],
   );
+
   const copyCode = async () => {
     if (!result) return;
+
     try {
       await Clipboard.setStringAsync(result.claimCode);
       Alert.alert("Copied", "Claim code copied.");
@@ -184,28 +199,35 @@ export function Receipt({
       Alert.alert("Error", "Unable to copy claim code.");
     }
   };
+
   const saveQR = async () => {
     try {
       if (!qrRef.current) return;
       const permission = await MediaLibrary.requestPermissionsAsync();
+
       if (permission.status !== "granted") {
         Alert.alert(
           "Permission needed",
           "Allow photo access to save your QR code.",
         );
+
         return;
       }
+
       const uri = await captureRef(qrRef.current, {
         format: "png",
         quality: 1,
       });
+
       await MediaLibrary.saveToLibraryAsync(uri);
       Alert.alert("Saved", "QR code saved to your gallery.");
     } catch {
       Alert.alert("Error", "Unable to save the QR code.");
     }
   };
+
   if (!result) return null;
+
   const hasExpired =
     result.status === "pending_pickup" &&
     secondsLeft !== null &&
@@ -216,6 +238,7 @@ export function Receipt({
   const meta = STATUS[displayStatus];
   const lines = result.items ?? [];
   const bulk = lines.length > 0;
+
   return (
     <BottomSheetModal
       ref={sheet}
@@ -418,6 +441,7 @@ export function Receipt({
     </BottomSheetModal>
   );
 }
+
 function Detail({
   label,
   value,
@@ -450,6 +474,7 @@ function Detail({
     </View>
   );
 }
+
 export interface WalletHistoryProps {
   history: RedemptionResult[];
   loading?: boolean;
@@ -460,6 +485,7 @@ export interface WalletHistoryProps {
   onRefresh?: () => void;
   listContentContainerStyle?: StyleProp<ViewStyle>;
 }
+
 export default function WalletHistory({
   history,
   loading = false,
@@ -475,6 +501,7 @@ export default function WalletHistory({
   const [filterOpen, setFilterOpen] = useState(false);
   const filterRef = useRef<View>(null);
   const [anchor, setAnchor] = useState({ top: 0, right: 0 });
+
   const filtered = useMemo(
     () =>
       activeFilter === "all"
@@ -482,8 +509,10 @@ export default function WalletHistory({
         : history.filter((r) => r.status === activeFilter),
     [history, activeFilter],
   );
+
   const currentFilter =
     FILTERS.find((f) => f.key === activeFilter)?.label ?? "All activity";
+
   const openFilter = () =>
     filterRef.current?.measureInWindow((x, y, width, height) => {
       setAnchor({
@@ -492,6 +521,7 @@ export default function WalletHistory({
       });
       setFilterOpen(true);
     });
+
   const header = (
     <>
       {ListHeaderComponent ? (
@@ -530,6 +560,7 @@ export default function WalletHistory({
       </View>
     </>
   );
+
   return (
     <>
       <Modal
@@ -615,10 +646,13 @@ export default function WalletHistory({
           const lines = item.items ?? [];
           const bulk = lines.length > 0;
           const first = bulk ? lines[0] : item.reward;
+
           const title = bulk
             ? `${lines.length} rewards redeemed`
             : item.reward.title.replace(/\n/g, " ");
+
           const meta = STATUS[item.status];
+
           return (
             <TouchableOpacity
               style={s.card}
@@ -673,6 +707,7 @@ export default function WalletHistory({
     </>
   );
 }
+
 const s = StyleSheet.create({
   countdownContainer: {
     alignItems: "center",

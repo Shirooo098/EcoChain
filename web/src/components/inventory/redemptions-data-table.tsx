@@ -45,6 +45,7 @@ const PAGE_SIZE = 10;
 function formatDate(value: string | null) {
   if (!value) return "—";
   const date = new Date(value);
+
   return Number.isNaN(date.getTime())
     ? "—"
     : date.toLocaleString("en-PH", {
@@ -117,7 +118,9 @@ function exportCSV(rows: RedemptionRecord[]) {
   // potentially malicious values from user-controlled fields.
   const escapeCSV = (value: unknown) => {
     let text = String(value ?? "");
+
     if (/^[\s]*[=+\-@]/.test(text)) text = "'" + text;
+
     return `"${text.replace(/"/g, '""')}"`;
   };
 
@@ -128,6 +131,7 @@ function exportCSV(rows: RedemptionRecord[]) {
   const blob = new Blob(["\uFEFF", csv], {
     type: "text/csv;charset=utf-8;",
   });
+
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -187,6 +191,7 @@ export function RedemptionsDataTable({ data }: Props) {
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
+
   const visible = filtered.slice(
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE

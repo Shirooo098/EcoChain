@@ -11,4 +11,5 @@ userRouter.use(requireCompletedMobileUser);
 userRouter.get("/user/profile", getProfile);
 
 userRouter.post("/user/scan", upload.single("file"), scanImage);
+
 userRouter.get("/dashboard", getDashboard);

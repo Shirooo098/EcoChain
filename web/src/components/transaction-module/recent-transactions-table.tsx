@@ -22,7 +22,9 @@ const statusConfig: Record<TransactionStatus, { label: string; className: string
 
 function summarizeItems(entry: TransactionRecord): string {
   if (!entry.items || entry.items.length === 0) return "—"
+
   if (entry.items.length === 1) return entry.items[0].title
+
   return `${entry.items.length} items`
 }
 
@@ -50,6 +52,7 @@ export const RecentTransactionsTable: React.FC<RecentTransactionsTableProps> = (
               <tbody>
                 {entries.map((entry) => {
                   const config = statusConfig[entry.status]
+
                   return (
                     <tr
                       key={entry.id}

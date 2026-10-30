@@ -53,6 +53,7 @@ export class SMSVerificationEngine implements ISMSVerificationModule {
 
     // 1. Mandatory E.164 Normalization
     const normalizedPhone = normalizePhoneNumber(phone);
+
     if (!normalizedPhone || !/^\+63\d{10}$/.test(normalizedPhone)) {
       throw new SMSVerificationError(
         "INVALID_PHONE_FORMAT",
@@ -89,11 +90,13 @@ export class SMSVerificationEngine implements ISMSVerificationModule {
     const { phone, code, userId } = options;
 
     const normalizedPhone = normalizePhoneNumber(phone);
+
     if (!normalizedPhone) {
       throw new SMSVerificationError("INVALID_PHONE_FORMAT", "Invalid telephone number formatting.");
     }
 
     const record = this.activeChallenges.get(normalizedPhone);
+
     if (!record || Date.now() > record.expiresAt) {
       if (record) this.activeChallenges.delete(normalizedPhone);
       throw new SMSVerificationError("INVALID_CHALLENGE", "Verification code has expired or does not exist.");
@@ -127,8 +130,10 @@ export class SMSVerificationEngine implements ISMSVerificationModule {
       try {
         // Inspect session identity attached by authentication layers
         const user = (req as any).user || (req as any).session?.user;
+
         if (!user) {
           res.status(401).json({ error: "UNAUTHENTICATED", message: "Active session required." });
+
           return;
         }
 
@@ -139,6 +144,7 @@ export class SMSVerificationEngine implements ISMSVerificationModule {
             message: "Account restricted by Verification Trap. Complete SMS Verification before continuing.",
             trapCode: "SMS_VERIFICATION_REQUIRED",
           });
+
           return;
         }
 
@@ -153,6 +159,7 @@ export class SMSVerificationEngine implements ISMSVerificationModule {
               error: "INSUFFICIENT_PRIVILEGE",
               message: `Role Governance rules require '${options.requireRole}' privileges for this operation.`,
             });
+
             return;
           }
         }

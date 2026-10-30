@@ -157,6 +157,7 @@ export default function PrivacySecurityScreen({
           <View style={styles.card}>
             {section.rows.map((row, i) => {
               const isLast = i === section.rows.length - 1;
+
               return (
                 <TouchableOpacity
                   key={row.key}

@@ -18,7 +18,11 @@ export const adminRouter = Router();
 adminRouter.use(requireAuth, requireWebGovernance);
 
 adminRouter.get("/system-governance", requireAdmin, getSystemGovernance);
+
 adminRouter.post("/users/:userId/governance-action", requireAdmin, executeGovernanceAction);
+
 adminRouter.get("/users", getUsers);
+
 adminRouter.patch("/users/:userId/ban", updateBanStatus);
+
 adminRouter.delete("/users/:userId", requireAdmin, removeUser);

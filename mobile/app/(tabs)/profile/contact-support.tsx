@@ -18,11 +18,13 @@ export default function ContactSupportRoute() {
   const pickAttachment = async (): Promise<string | undefined> => {
     try {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
       if (status !== "granted") {
         Alert.alert(
           "Permission needed",
           "Please allow photo library access to attach a screenshot.",
         );
+
         return undefined;
       }
 
@@ -30,16 +32,20 @@ export default function ContactSupportRoute() {
         mediaTypes: ["images"],
         quality: 0.8,
       });
+
       const asset = result.canceled ? undefined : result.assets?.[0];
+
       if (!asset?.uri) return undefined;
 
       // fileSize isn't always available; the backend enforces the limit too.
       if (asset.fileSize && asset.fileSize > MAX_ATTACHMENT_BYTES) {
         Alert.alert("Image too large", "Please choose an image under 5 MB.");
+
         return undefined;
       }
 
       pickedMime.current = asset.mimeType ?? "image/jpeg";
+
       return asset.uri;
     } catch (err) {
       console.error("[ContactSupport] Pick image failed:", err);
@@ -47,6 +53,7 @@ export default function ContactSupportRoute() {
         "Couldn't open photos",
         "Something went wrong while opening your photo library. Please try again.",
       );
+
       return undefined;
     }
   };

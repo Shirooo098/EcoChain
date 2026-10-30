@@ -52,6 +52,7 @@ const statusConfig: Record<KioskStatus, { label: string; icon: typeof CircleChec
 const StatusPill: React.FC<{ status: KioskStatus }> = ({ status }) => {
   const config = statusConfig[status]
   const Icon = config.icon
+
   return (
     <span
       className={cn(
@@ -74,6 +75,7 @@ const fillSegments: Array<{ key: keyof KioskFillLevels; className: string }> = [
 
 const FillLevelBar: React.FC<{ levels: KioskFillLevels }> = ({ levels }) => {
   const total = Object.values(levels).reduce((sum, v) => sum + v, 0)
+
   return (
     <div className="flex items-center gap-0.5 h-2 w-32 rounded-full overflow-hidden bg-muted">
       {fillSegments.map(
@@ -101,6 +103,7 @@ export const KioskTable: React.FC<KioskTableProps> = ({
 
   const filteredKiosks = kiosks.filter((kiosk) => {
     const haystack = `${kiosk.id} ${kiosk.location}`.toLowerCase()
+
     return haystack.includes(query.toLowerCase())
   })
 

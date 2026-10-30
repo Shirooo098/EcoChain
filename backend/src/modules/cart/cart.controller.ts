@@ -47,12 +47,16 @@ export const addCartItem = async (req: Request, res: Response) => {
     const requestedQty = Number(req.body.quantity ?? 1);
 
     if (!rewardId) return res.status(400).json({ error: "rewardId is required." });
+
     if (!Number.isInteger(requestedQty) || requestedQty <= 0)
       return res.status(400).json({ error: "quantity must be a positive whole number." });
 
     const [rewardRow] = await db.select().from(reward).where(eq(reward.id, rewardId)).limit(1);
+
     if (!rewardRow) return res.status(404).json({ error: "Reward not found." });
+
     if (rewardRow.status !== "Active") return res.status(400).json({ error: "Reward is not available." });
+
     if (rewardRow.stockStatus === "Out of Stock")
       return res.status(400).json({ error: "Reward is out of stock." });
 
@@ -63,6 +67,7 @@ export const addCartItem = async (req: Request, res: Response) => {
       .limit(1);
 
     const newQuantity = (existing?.quantity ?? 0) + requestedQty;
+
     if (newQuantity > rewardRow.quantity)
       return res.status(400).json({ error: `Only ${rewardRow.quantity} left in stock.` });
 
@@ -93,10 +98,13 @@ export const updateCartItem = async (req: Request, res: Response) => {
       .from(cartItem)
       .where(and(eq(cartItem.userId, userId), eq(cartItem.rewardId, rewardId)))
       .limit(1);
+
     if (!existing) return res.status(404).json({ error: "Item not in cart." });
 
     const [rewardRow] = await db.select().from(reward).where(eq(reward.id, rewardId)).limit(1);
+
     if (!rewardRow) return res.status(404).json({ error: "Reward not found." });
+
     if (quantity > rewardRow.quantity)
       return res.status(400).json({ error: `Only ${rewardRow.quantity} left in stock.` });
 

@@ -13,6 +13,7 @@ export const UserManagementPage: React.FC = () => {
   const loadUsers = async () => {
     setLoading(true)
     setError(null)
+
     try {
       const { users } = await api.getUsers()
       setUsers(users)
@@ -30,6 +31,7 @@ export const UserManagementPage: React.FC = () => {
   const handleRoleChange = async (userId: string, role: Role) => {
     const prev = users
     setUsers((p) => p.map((u) => (u.id === userId ? { ...u, role } : u)))
+
     try {
       await api.updateUserRole(userId, role)
     } catch (err) {
@@ -40,6 +42,7 @@ export const UserManagementPage: React.FC = () => {
 
   const handleBan = async (userId: string, banReason: string, banExpiresIn?: number) => {
   const target = users.find((u) => u.id === userId)
+
   if (!target) return
   const prev = users
 
@@ -50,6 +53,7 @@ export const UserManagementPage: React.FC = () => {
   setUsers((p) =>
     p.map((u) => (u.id === userId ? { ...u, status: "banned", banExpires } : u))
   )
+
     try {
       await api.toggleUserBan(userId, true, banReason, banExpiresIn)
   } catch (err) {
@@ -60,9 +64,11 @@ export const UserManagementPage: React.FC = () => {
 
   const handleUnban = async (userId: string) => {
     const target = users.find((u) => u.id === userId)
+
     if (!target) return
     const prev = users
     setUsers((p) => p.map((u) => (u.id === userId ? { ...u, status: "active" } : u)))
+
     try {
       await api.toggleUserBan(userId, false)
     } catch (err) {
@@ -74,6 +80,7 @@ export const UserManagementPage: React.FC = () => {
   const handleRemove = async (userId: string) => {
     const prev = users
     setUsers((p) => p.filter((u) => u.id !== userId))
+
     try {
       await api.deleteUser(userId)
     } catch (err) {

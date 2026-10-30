@@ -55,6 +55,7 @@ export const KioskMonitoringPage: React.FC = () => {
       .then((result) => setQuarantine(result.reservations))
       .catch(() => setQuarantine([]));
   }, []);
+
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors">
       <DashboardHeader />
