@@ -20,3 +20,52 @@ export function canSubmitTicket(activeCount: number) {
 }
 
 export const updateStatusSchema = z.object({ status: z.enum(TICKET_STATUSES) });
+
+const PROBLEM_TYPE_LABELS: Record<ProblemType, string> = {
+  "wrong-points": "Wrong Points",
+  "app-bug": "App Bug",
+  "account-issue": "Account Issue",
+  other: "Other",
+};
+
+type TicketNotification = { type: string; title: string; message: string };
+
+// prev is null for a brand-new submission. In Progress never notifies.
+export function notificationFor(
+  prev: TicketStatus | null,
+  next: TicketStatus,
+  problemType: ProblemType,
+): TicketNotification | null {
+  if (prev === next) return null;
+  const label = PROBLEM_TYPE_LABELS[problemType] ?? "Support";
+
+  if (prev === null) {
+    return {
+      type: "support_ticket_received",
+      title: "Support Ticket Received",
+      message: `We received your ${label} support ticket. Our team will reply to your email within one business day.`,
+    };
+  }
+  switch (next) {
+    case "open":
+      return {
+        type: "support_ticket_reopened",
+        title: "Support Ticket Reopened",
+        message: `Your ${label} support ticket has been reopened. Our team is taking another look.`,
+      };
+    case "resolved":
+      return {
+        type: "support_ticket_resolved",
+        title: "Support Ticket Resolved",
+        message: `Your ${label} support ticket has been resolved. Check your email for our reply.`,
+      };
+    case "closed":
+      return {
+        type: "support_ticket_closed",
+        title: "Support Ticket Closed",
+        message: `Your ${label} support ticket has been closed. If you still need help, you can submit a new ticket.`,
+      };
+    default:
+      return null;
+  }
+}

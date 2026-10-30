@@ -309,6 +309,11 @@ export const userNotification = pgTable(
         onDelete: "cascade",
       }),
 
+    supportTicketId: text("support_ticket_id")
+      .references(() => supportTicket.id, {
+        onDelete: "cascade",
+      }),
+
     type: text("type").notNull(),
 
     title: text("title").notNull(),

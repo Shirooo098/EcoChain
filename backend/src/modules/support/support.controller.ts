@@ -3,13 +3,16 @@ import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { db } from "../../lib/db";
 import { uploadImage } from "../../lib/cloudinary";
-import { supportTicket, user } from "../../lib/schema";
+import { supportTicket, user, userNotification } from "../../lib/schema";
 import { writeAuditEvent } from "../audit-log/audit.persistence";
 import {
   ACTIVE_STATUSES,
   OPEN_TICKET_CAP,
   canSubmitTicket,
+  notificationFor,
   submitTicketSchema,
+  type ProblemType,
+  type TicketStatus,
   updateStatusSchema,
 } from "./support.rules";
 
@@ -26,6 +29,19 @@ function serializeTicket(row: TicketRow) {
     updatedAt: row.updatedAt.toISOString(),
     resolvedAt: row.resolvedAt?.toISOString() ?? null,
   };
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function insertTicketNotification(tx: Tx, ticket: TicketRow, prev: TicketStatus | null) {
+  const notification = notificationFor(prev, ticket.status as TicketStatus, ticket.problemType as ProblemType);
+  if (!notification) return;
+  await tx.insert(userNotification).values({
+    id: randomUUID(),
+    userId: ticket.userId,
+    supportTicketId: ticket.id,
+    ...notification,
+  });
 }
 
 // POST /api/v1/user/support
@@ -55,10 +71,14 @@ export const submitTicket = async (req: Request, res: Response) => {
       ? await uploadImage(req.file.buffer, { folder: "ecochain/support", public_id: `ticket_${id}` })
       : null;
 
-    const [created] = await db
-      .insert(supportTicket)
-      .values({ id, userId, ...parsed.data, attachmentUrl })
-      .returning();
+    const created = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(supportTicket)
+        .values({ id, userId, ...parsed.data, attachmentUrl })
+        .returning();
+      await insertTicketNotification(tx, row, null);
+      return row;
+    });
 
     return res.status(201).json({ data: serializeTicket(created) });
   } catch (error) {
@@ -108,6 +128,8 @@ export const updateTicketStatus = async (req: Request, res: Response) => {
         .set({ status: next, resolvedAt: next === "resolved" ? new Date() : null })
         .where(eq(supportTicket.id, id))
         .returning();
+
+      await insertTicketNotification(tx, updated, current.status as TicketStatus);
 
       await writeAuditEvent(tx, {
         actorId: req.user.id,

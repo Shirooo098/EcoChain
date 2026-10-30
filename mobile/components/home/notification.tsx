@@ -42,6 +42,7 @@ type Entry = {
   description: string;
   createdAt: string;
   unread: boolean;
+  supportTicketId?: string | null;
 };
 const ICONS: Record<
   Kind,
@@ -118,6 +119,7 @@ export default function Notification() {
               description: n.message,
               createdAt: n.createdAt,
               unread: !n.isRead,
+              supportTicketId: n.supportTicketId,
             }),
           ),
         ].sort(
@@ -334,9 +336,18 @@ export default function Notification() {
                 )}
                 <TouchableOpacity
                   style={styles.action}
-                  onPress={() => setSelected(null)}
+                  onPress={() => {
+                    const ticketId = selected.supportTicketId;
+                    setSelected(null);
+                    if (ticketId) {
+                      router.push(`/profile/support-tickets/${ticketId}`);
+                    }
+                  }}
+                  accessibilityRole="button"
                 >
-                  <Text style={styles.actionText}>Got it</Text>
+                  <Text style={styles.actionText}>
+                    {selected.supportTicketId ? "View ticket" : "Got it"}
+                  </Text>
                 </TouchableOpacity>
               </>
             )}
