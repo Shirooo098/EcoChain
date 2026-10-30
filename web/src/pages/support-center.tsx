@@ -9,7 +9,6 @@ import {
   AlertCircle,
   RefreshCw,
   ExternalLink,
-  Loader2,
   MessageSquare,
   Paperclip,
   Send,
@@ -19,6 +18,7 @@ import {
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { ConfirmActionDialog } from "@/components/user-management/confirm-action-dialog";
 import { PageShell } from "@/components/layout/page-shell";
+import { TableSkeleton } from "@/components/loading/skeletons";
 
 type ProblemType =
   | "wrong-points"
@@ -445,9 +445,11 @@ export function SupportCenterPage() {
         )}
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-20 text-muted-foreground">
-            <Loader2 className="animate-spin" size={20} />
-            Loading support requests...
+          <div className="p-4">
+            <TableSkeleton
+              label="Loading support requests"
+              columns={["Ticket ID", "User", "Category", "Concern", "Status", "Submitted", "Action"]}
+            />
           </div>
         ) : filteredTickets.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-20 text-muted-foreground">

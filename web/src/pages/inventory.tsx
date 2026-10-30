@@ -1,6 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
-import { Search, Loader2 } from "lucide-react";
+import { Search } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -25,6 +25,7 @@ import { fetchAdminRedemptions } from "@/lib/redemptions";
 
 import type { Reward, RewardInput } from "@/types/reward";
 import { PageShell } from "@/components/layout/page-shell";
+import { TableSkeleton } from "@/components/loading/skeletons";
 
 export function InventoryPage() {
   // ==========================================
@@ -53,7 +54,8 @@ export function InventoryPage() {
     RedemptionRecord[]
   >([]);
 
-  const [redemptionsLoading, setRedemptionsLoading] =
+  // revisiting the tab refetches in the background without re-showing the skeleton
+  const [redemptionsLoaded, setRedemptionsLoaded] =
     useState(false);
 
   const [redemptionsError, setRedemptionsError] = useState<
@@ -105,7 +107,6 @@ export function InventoryPage() {
 
     let cancelled = false;
 
-    setRedemptionsLoading(true);
     setRedemptionsError(null);
 
     fetchAdminRedemptions()
@@ -125,7 +126,7 @@ export function InventoryPage() {
       })
       .finally(() => {
         if (!cancelled) {
-          setRedemptionsLoading(false);
+          setRedemptionsLoaded(true);
         }
       });
 
@@ -319,10 +320,10 @@ export function InventoryPage() {
 
           {/* Catalog Loading */}
           {loading ? (
-            <div className="flex items-center justify-center gap-2 rounded-xl border border-dashed py-16 text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
-              Loading rewards...
-            </div>
+            <TableSkeleton
+              label="Loading rewards"
+              columns={["Reward", "Category", "Description", "Points", "Quantity", "Stock", "Status"]}
+            />
           ) : (
             <RewardsDataTable
               data={filteredRewards}
@@ -352,11 +353,11 @@ export function InventoryPage() {
           )}
 
           {/* Redemption Loading */}
-          {redemptionsLoading ? (
-            <div className="flex items-center justify-center gap-2 rounded-xl border border-dashed py-16 text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
-              Loading redemption records...
-            </div>
+          {!redemptionsLoaded ? (
+            <TableSkeleton
+              label="Loading redemption records"
+              columns={["Claim Code", "User", "Rewards", "Qty", "Points", "Status", "Pickup Location", "Redeemed At", "Processed By", "Actions"]}
+            />
           ) : !redemptionsError ? (
             <RedemptionsDataTable
               data={redemptions}

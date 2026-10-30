@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   Inbox,
-  Loader2,
   MapPin,
   RefreshCw,
   Search,
@@ -13,6 +12,7 @@ import { Input } from "@/components/ui/input";
 
 import { fetchAnnouncementHistory } from "@/lib/announcements-api";
 import type { Announcement } from "@/types/announcement";
+import { ListSkeleton } from "@/components/loading/skeletons";
 
 interface AnnouncementHistoryProps {
   // Bump this from the parent (e.g. after a successful send) to force a reload.
@@ -79,6 +79,7 @@ export function AnnouncementHistory({ refreshKey }: AnnouncementHistoryProps) {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async (query: string) => {
@@ -92,6 +93,7 @@ export function AnnouncementHistory({ refreshKey }: AnnouncementHistoryProps) {
       setError(err instanceof Error ? err.message : "Failed to load history.");
     } finally {
       setIsLoading(false);
+      setLoaded(true);
     }
   }, []);
 
@@ -120,7 +122,7 @@ export function AnnouncementHistory({ refreshKey }: AnnouncementHistoryProps) {
               Previously sent announcements.
             </p>
           </div>
-          {!isLoading && !error && (
+          {loaded && !error && (
             <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
               {announcements.length}{" "}
               {announcements.length === 1 ? "announcement" : "announcements"}
@@ -152,18 +154,13 @@ export function AnnouncementHistory({ refreshKey }: AnnouncementHistoryProps) {
 
       {/* List */}
       <div className="max-h-[calc(100vh-18rem)] min-h-[16rem] overflow-y-auto p-4">
-        {isLoading && (
-          <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
-            Loading history...
-          </div>
-        )}
+        {!loaded && <ListSkeleton label="Loading announcement history" rows={4} />}
 
-        {!isLoading && error && (
+        {loaded && error && (
           <p className="py-12 text-center text-sm text-destructive">{error}</p>
         )}
 
-        {!isLoading && !error && announcements.length === 0 && (
+        {loaded && !error && announcements.length === 0 && (
           <div className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground">
             <Inbox className="size-8 opacity-60" />
             <p className="text-sm">
@@ -172,7 +169,7 @@ export function AnnouncementHistory({ refreshKey }: AnnouncementHistoryProps) {
           </div>
         )}
 
-        {!isLoading && !error && announcements.length > 0 && (
+        {loaded && !error && announcements.length > 0 && (
           <ul className="flex flex-col gap-3">
             {announcements.map((a) => (
               <li

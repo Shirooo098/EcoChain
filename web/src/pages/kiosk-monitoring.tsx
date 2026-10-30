@@ -5,6 +5,7 @@ import type { KioskEntry } from "@/components/kiosk-monitoring/kiosk-table";
 import { Badge } from "@/components/ui/badge";
 import { api } from "@/lib/api";
 import { PageShell } from "@/components/layout/page-shell";
+import { ListSkeleton } from "@/components/loading/skeletons";
 
 // TODO: replace mock data with live API data once endpoints are available
 const kiosksData: KioskEntry[] = [
@@ -79,9 +80,9 @@ export const KioskMonitoringPage: React.FC = () => {
       <section className="rounded-xl border border-border bg-card p-5">
         <h2 className="font-semibold">Quarantined submissions</h2>
         {quarantineLoading ? (
-          <p role="status" className="mt-2 text-sm text-muted-foreground">
-            Loading quarantined submissions…
-          </p>
+          <div className="mt-4">
+            <ListSkeleton label="Loading quarantined submissions" rows={3} />
+          </div>
         ) : quarantineError ? (
           <p role="alert" className="mt-2 text-sm text-destructive">
             {quarantineError}

@@ -1,6 +1,7 @@
 import React from "react"
 import { Navigate, Outlet } from "react-router-dom"
 import { useAuthContext } from "@/context/auth-context"
+import { AppShellSkeleton, LoadingRegion } from "@/components/loading/skeletons"
 
 interface AuthGuardProps {
   requireAuth?: boolean
@@ -11,11 +12,10 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({ requireAuth = true, allowe
   const { isAuthenticated, isLoading, user } = useAuthContext()
 
   if (isLoading) {
-    return (
-      <div role="status" className="flex h-screen w-screen items-center justify-center bg-background text-muted-foreground">
-        Loading session...
-      </div>
-    )
+    // public routes (login) don't render the app frame, so don't preview it there
+    return requireAuth
+      ? <AppShellSkeleton />
+      : <LoadingRegion label="Loading session" className="min-h-screen bg-background">{null}</LoadingRegion>
   }
 
   if (requireAuth && !isAuthenticated) {

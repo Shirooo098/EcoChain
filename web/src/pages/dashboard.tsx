@@ -21,6 +21,8 @@ import {
   Megaphone,
 } from "lucide-react";
 import { PageShell } from "@/components/layout/page-shell";
+import { ListSkeleton } from "@/components/loading/skeletons";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 // TODO: replace mock data with live API data once endpoints are available
 const statsData = {
@@ -121,6 +123,19 @@ function errorText(result: PromiseRejectedResult, fallback: string) {
   return result.reason instanceof Error ? result.reason.message : `${fallback} Refresh the page to try again.`;
 }
 
+function SummaryCardSkeleton({ title }: { title: string }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="ui-label text-base font-semibold">{title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ListSkeleton label={`Loading ${title.toLowerCase()}`} rows={4} />
+      </CardContent>
+    </Card>
+  );
+}
+
 export const DashboardPage: React.FC = () => {
   const [users, setUsers] = useState<UserEntry[]>([]);
   const [auditEntries, setAuditEntries] = useState<AuditLogEntry[]>([]);
@@ -168,8 +183,8 @@ export const DashboardPage: React.FC = () => {
       <div className="grid gap-6 md:grid-cols-2">
         {summaryLoading ? (
           <>
-            <p role="status" className="text-sm text-muted-foreground">Loading user summary…</p>
-            <p role="status" className="text-sm text-muted-foreground">Loading recent activity…</p>
+            <SummaryCardSkeleton title="User Management" />
+            <SummaryCardSkeleton title="Recent Activity" />
           </>
         ) : (
           <>

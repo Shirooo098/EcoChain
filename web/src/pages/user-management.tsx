@@ -4,14 +4,14 @@ import { api } from "@/lib/api"
 import type { Role } from "@/types/auth"
 import type { UserEntry } from "@/types/user"
 import { PageShell } from "@/components/layout/page-shell";
+import { TableSkeleton } from "@/components/loading/skeletons"
 
 export const UserManagementPage: React.FC = () => {
   const [users, setUsers] = useState<UserEntry[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const loadUsers = async () => {
-    setLoading(true)
     setError(null)
 
     try {
@@ -20,7 +20,7 @@ export const UserManagementPage: React.FC = () => {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load users")
     } finally {
-      setLoading(false)
+      setLoaded(true)
     }
   }
 
@@ -101,8 +101,11 @@ export const UserManagementPage: React.FC = () => {
         </div>
       )}
 
-      {loading ? (
-        <p role="status" className="text-sm text-muted-foreground">Loading users…</p>
+      {!loaded ? (
+        <TableSkeleton
+          label="Loading users"
+          columns={["User", "Barangay", "Role", "Points Balance", "Status", "Ban Duration", "Actions"]}
+        />
       ) : (
         <UserTable
           users={users}

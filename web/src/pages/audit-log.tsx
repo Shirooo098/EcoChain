@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api"
 import type { AuditLogEntry, AuditActionType, AuditActorRole } from "@/types/audit"
 import { PageShell } from "@/components/layout/page-shell";
+import { TableSkeleton } from "@/components/loading/skeletons"
 
 const ACTION_TYPES: AuditActionType[] = ["update", "delete", "kiosk_quarantine"]
 const ROLES: AuditActorRole[] = ["admin", "moderator"]
@@ -16,6 +17,7 @@ export const AuditLogPage: React.FC = () => {
   const [offset, setOffset] = useState(0)
   const [hasMore, setHasMore] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selectedActionType, setSelectedActionType] = useState<AuditActionType>()
   const [selectedRole, setSelectedRole] = useState<AuditActorRole>()
@@ -45,7 +47,9 @@ export const AuditLogPage: React.FC = () => {
       setEntries([])
       setHasMore(false)
     }).finally(() => {
-      if (!controller.signal.aborted) setLoading(false)
+      if (controller.signal.aborted) return
+      setLoading(false)
+      setLoaded(true)
     })
 
     return () => controller.abort()
@@ -64,8 +68,8 @@ export const AuditLogPage: React.FC = () => {
         onRoleChange={updateRole}
       />
       {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div>}
-      {loading ? (
-        <p role="status" className="text-sm text-muted-foreground ui-label">Loading audit log...</p>
+      {!loaded ? (
+        <TableSkeleton label="Loading audit log" columns={["Timestamp", "User", "Action", "Target", "IP address"]} />
       ) : (
         <>
           <AuditLogTable entries={entries} />
