@@ -13,7 +13,7 @@ export class ApiError extends Error {
 // Android emulator reaches the host machine at 10.0.2.2. On a physical
 // device over LAN, set EXPO_PUBLIC_API_URL=http://<your-lan-ip>:5000 in
 // mobile/.env — same backend, same port 5000, just a different host.
-const API_BASE = process.env.EXPO_PUBLIC_API_URL || "http://10.0.2.2:5000";
+export const API_BASE = process.env.EXPO_PUBLIC_API_URL || "http://10.0.2.2:5000";
 
 export async function apiRequest<T>(
   path: string,

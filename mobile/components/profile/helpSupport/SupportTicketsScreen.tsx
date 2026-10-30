@@ -6,6 +6,7 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
+  Image,
 } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -186,6 +187,14 @@ export function SupportTicketDetailScreen({
           </View>
           <Text style={styles.rowDate}>Submitted {formatDate(ticket.createdAt)}</Text>
           <Text style={styles.message}>{ticket.message}</Text>
+          {ticket.attachmentUrl && (
+            <Image
+              source={{ uri: ticket.attachmentUrl }}
+              style={styles.attachment}
+              resizeMode="contain"
+              accessibilityLabel="Attached screenshot"
+            />
+          )}
         </View>
       )}
     </Shell>
@@ -228,6 +237,13 @@ const styles = StyleSheet.create({
   detailCard: { padding: scale(16) },
   detailHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   message: { fontSize: moderateScale(13), color: "#1A2230", lineHeight: moderateScale(20), marginTop: verticalScale(12) },
+  attachment: {
+    width: "100%",
+    height: verticalScale(220),
+    borderRadius: scale(10),
+    marginTop: verticalScale(12),
+    backgroundColor: "#F2F5F9",
+  },
   emptyText: { fontSize: moderateScale(13), color: "#6B7A90", textAlign: "center", marginTop: verticalScale(32) },
   errorText: { fontSize: moderateScale(13), color: "#B42318", textAlign: "center", marginTop: verticalScale(32) },
   loader: { marginTop: verticalScale(32) },

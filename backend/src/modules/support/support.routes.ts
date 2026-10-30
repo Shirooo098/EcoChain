@@ -1,4 +1,5 @@
-import { Router } from "express";
+import { Router, Request, Response, NextFunction } from "express";
+import multer from "multer";
 import {
   requireAuth,
   requireCompletedMobileUser,
@@ -9,7 +10,19 @@ import { getMyTicket, listMyTickets, listTickets, submitTicket, updateTicketStat
 
 export const userSupportRouter = Router();
 
-userSupportRouter.post("/", ...requireCompletedMobileUser, submitTicket);
+// Optional single screenshot, same limits as avatars.
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, cb) => {
+    if (!file.mimetype.startsWith("image/")) {
+      return cb(new Error("Only image attachments are allowed."));
+    }
+    cb(null, true);
+  },
+});
+
+userSupportRouter.post("/", ...requireCompletedMobileUser, upload.single("file"), submitTicket);
 userSupportRouter.get("/mine", ...requireCompletedMobileUser, listMyTickets);
 userSupportRouter.get("/mine/:id", ...requireCompletedMobileUser, getMyTicket);
 
@@ -17,3 +30,13 @@ export const adminSupportRouter = Router();
 
 adminSupportRouter.get("/tickets", requireAuth, requireWebGovernance, requireModeratorOrAdmin, listTickets);
 adminSupportRouter.patch("/tickets/:id", requireAuth, requireWebGovernance, requireModeratorOrAdmin, updateTicketStatus);
+
+userSupportRouter.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+  if (err instanceof multer.MulterError) {
+    return res.status(400).json({ error: err.code === "LIMIT_FILE_SIZE" ? "Attachment must be under 5 MB." : err.message });
+  }
+  if (err instanceof Error && err.message === "Only image attachments are allowed.") {
+    return res.status(400).json({ error: err.message });
+  }
+  next(err);
+});

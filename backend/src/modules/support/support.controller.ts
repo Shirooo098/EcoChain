@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { db } from "../../lib/db";
+import { uploadImage } from "../../lib/cloudinary";
 import { supportTicket, user } from "../../lib/schema";
 import { writeAuditEvent } from "../audit-log/audit.persistence";
 import {
@@ -48,9 +49,15 @@ export const submitTicket = async (req: Request, res: Response) => {
       });
     }
 
+    const id = randomUUID();
+    // shortcut: an image uploaded before a failed insert is left orphaned in Cloudinary; clean up if storage cost matters.
+    const attachmentUrl = req.file
+      ? await uploadImage(req.file.buffer, { folder: "ecochain/support", public_id: `ticket_${id}` })
+      : null;
+
     const [created] = await db
       .insert(supportTicket)
-      .values({ id: randomUUID(), userId, ...parsed.data })
+      .values({ id, userId, ...parsed.data, attachmentUrl })
       .returning();
 
     return res.status(201).json({ data: serializeTicket(created) });
