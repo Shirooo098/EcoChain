@@ -4,10 +4,8 @@ import { Bell } from "lucide-react";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { ComposeAnnouncementCard } from "@/components/announcements/compose-announcement-card";
 import { AnnouncementHistory } from "@/components/announcements/announcement-history";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function AnnouncementsPage() {
-  // Bumping this tells the History tab to refetch after a send.
   const [refreshKey, setRefreshKey] = useState(0);
 
   return (
@@ -29,21 +27,18 @@ export default function AnnouncementsPage() {
         </button>
       </header>
 
-      <main className="px-6 py-10">
-        <Tabs defaultValue="compose" className="mx-auto w-full max-w-2xl">
-          <TabsList className="mx-auto mb-6 grid w-full max-w-xs grid-cols-2">
-            <TabsTrigger value="compose">Compose</TabsTrigger>
-            <TabsTrigger value="history">History</TabsTrigger>
-          </TabsList>
+      <main className="px-6 py-8">
+        <div className="mx-auto grid w-full max-w-6xl items-start gap-6 lg:grid-cols-2">
+          {/* Compose (left) */}
+          <div className="[&>*]:w-full [&>*]:max-w-none">
+            <ComposeAnnouncementCard
+              onSent={() => setRefreshKey((k) => k + 1)}
+            />
+          </div>
 
-          <TabsContent value="compose">
-            <ComposeAnnouncementCard onSent={() => setRefreshKey((k) => k + 1)} />
-          </TabsContent>
-
-          <TabsContent value="history">
-            <AnnouncementHistory refreshKey={refreshKey} />
-          </TabsContent>
-        </Tabs>
+          {/* History (right) */}
+          <AnnouncementHistory refreshKey={refreshKey} />
+        </div>
       </main>
     </div>
   );
