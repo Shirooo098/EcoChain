@@ -11,7 +11,7 @@ import { getMyTicket, listMyTickets, listTickets, submitTicket, updateTicketStat
 export const userSupportRouter = Router();
 
 // Optional single screenshot. No SVG: it can carry script.
-const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]);
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic", "image/heif"]);
 
 const upload = multer({
   storage: multer.memoryStorage(),
