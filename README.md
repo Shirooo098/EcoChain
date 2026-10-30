@@ -1,6 +1,6 @@
-# EcoChain
+# EcoLekta
 
-This repository contains the operational execution manual for running the core services of the EcoChain platform: **Backend API**, **ML Service**, **Web Administration Portal**, and **Mobile Application**.
+This repository contains the operational execution manual for running the core services of the EcoLekta platform: **Backend API**, **ML Service**, **Web Administration Portal**, and **Mobile Application**.
 
 ---
 
