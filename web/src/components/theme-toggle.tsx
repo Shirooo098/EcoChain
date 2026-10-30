@@ -16,7 +16,7 @@ export const ThemeToggle: React.FC = () => {
       {theme === "dark" ? (
         <Sun className="h-5 w-5 text-yellow-400 transition-all" />
       ) : (
-        <Moon className="h-5 w-5 text-slate-700 transition-all" />
+        <Moon className="h-5 w-5 text-foreground transition-all" />
       )}
     </Button>
   )

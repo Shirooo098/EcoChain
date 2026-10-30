@@ -125,11 +125,11 @@ function DragHandle({ id }: { id: string }) {
 function stockBadgeClass(stockStatus: StockStatus) {
   switch (stockStatus) {
     case "In Stock":
-      return "border-emerald-200 bg-emerald-100 text-emerald-700"
+      return "border-success/30 bg-success/10 text-success"
     case "Limited Stock":
-      return "border-amber-200 bg-amber-100 text-amber-700"
+      return "border-warning/30 bg-warning/10 text-warning"
     case "Out of Stock":
-      return "border-red-200 bg-red-100 text-red-700"
+      return "border-destructive/30 bg-destructive/10 text-destructive"
   }
 }
 
@@ -177,7 +177,7 @@ function DescriptionCell({ reward, onSave }: DescriptionCellProps) {
 
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) commit()
         }}
-        className="text-sm resize-none w-72"
+        className="text-sm resize-none w-full min-w-40"
       />
     )
   }
@@ -186,9 +186,13 @@ function DescriptionCell({ reward, onSave }: DescriptionCellProps) {
     <button
       type="button"
       onClick={() => setEditing(true)}
-      className="text-sm text-left line-clamp-2 w-72 text-muted-foreground hover:text-foreground"
+      className="text-sm text-left line-clamp-2 w-full min-w-40 max-w-72 text-muted-foreground hover:text-foreground"
     >
-      {reward.description || <span className="italic">Click to add description...</span>}
+      {reward.description || (
+        <>
+          Add description<span className="sr-only"> for {reward.title}</span>
+        </>
+      )}
     </button>
   )
 }
@@ -540,9 +544,9 @@ function buildColumns(
     },
     {
       accessorKey: "title",
-      header: () => <div className="w-56">Reward</div>,
+      header: () => <div className="w-48">Reward</div>,
       cell: ({ row }) => (
-        <div className="flex items-center w-56 gap-3">
+        <div className="flex items-center w-48 gap-3">
           <div className="flex items-center justify-center overflow-hidden border rounded-md size-12 shrink-0 bg-muted">
             {row.original.image ? (
               <img
@@ -561,25 +565,25 @@ function buildColumns(
     },
     {
       accessorKey: "category",
-      header: () => <div className="w-28">Category</div>,
+      header: () => <div className="w-24">Category</div>,
       cell: ({ row }) => (
-        <div className="w-28">
-          <Badge variant="outline" className="px-1.5 text-muted-foreground">
-            {row.original.category}
+        <div className="w-24">
+          <Badge variant="outline" title={row.original.category} className="max-w-full px-1.5 text-muted-foreground">
+            <span className="truncate">{row.original.category}</span>
           </Badge>
         </div>
       ),
     },
     {
       accessorKey: "description",
-      header: () => <div className="w-72">Description</div>,
+      header: () => <div className="min-w-40">Description</div>,
       cell: ({ row }) => <DescriptionCell reward={row.original} onSave={onSave} />,
     },
     {
       accessorKey: "points",
       header: () => <div className="w-24 pr-4 text-right">Points</div>,
       cell: ({ row }) => (
-        <div className="w-24 pr-4 font-medium text-right text-emerald-600">
+        <div className="w-24 pr-4 font-medium text-right text-success">
           {row.original.points} pts
         </div>
       ),
@@ -595,12 +599,12 @@ function buildColumns(
     },
     {
       accessorKey: "stockStatus",
-      header: () => <div className="w-32 pl-2">Stock</div>,
+      header: () => <div className="w-28 pl-2">Stock</div>,
       cell: ({ row }) => {
         const computed = getStockStatus(row.original.quantity)
 
         return (
-          <div className="w-32 pl-2">
+          <div className="w-28 pl-2">
             <Badge variant="outline" className={`px-1.5 ${stockBadgeClass(computed)}`}>
               {computed}
             </Badge>
@@ -622,7 +626,7 @@ function buildColumns(
             }
           >
             {row.original.status === "Active" ? (
-              <IconCircleCheckFilled className="size-3.5 fill-emerald-500" />
+              <IconCircleCheckFilled className="size-3.5 fill-success" />
             ) : (
               <IconLoader className="size-3.5" />
             )}

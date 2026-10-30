@@ -10,11 +10,13 @@ async function adminRequest<T>(path: string, options: RequestInit = {}): Promise
     ...options,
     credentials: "include",
     headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+  }).catch((err) => {
+    throw new Error("Can't reach the EcoLekta server. Check your connection and try again.", { cause: err });
   });
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || `Request failed (${res.status})`);
+    throw new Error(body.error || `The server couldn't complete this request (error ${res.status}). Try again.`);
   }
 
   return res.json();

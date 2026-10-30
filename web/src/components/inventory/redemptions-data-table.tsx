@@ -64,16 +64,16 @@ function statusColor(status: string) {
     case "completed":
     case "claimed":
     case "picked_up":
-      return "bg-emerald-500/10 text-emerald-400";
+      return "bg-success/10 text-success";
     case "pending_pickup":
     case "pending":
-      return "bg-amber-500/10 text-amber-400";
+      return "bg-warning/10 text-warning";
     case "rejected":
     case "cancelled":
     case "expired":
-      return "bg-red-500/10 text-red-400";
+      return "bg-destructive/10 text-destructive";
     default:
-      return "bg-slate-500/10 text-slate-400";
+      return "bg-muted text-muted-foreground";
   }
 }
 
@@ -293,7 +293,7 @@ export function RedemptionsDataTable({ data }: Props) {
                 <td className="px-4 py-4">
                   {r.items.reduce((sum, i) => sum + i.quantity, 0)}
                 </td>
-                <td className="px-4 py-4 font-semibold text-emerald-400">
+                <td className="px-4 py-4 font-semibold text-success">
                   {r.totalPoints.toLocaleString()} pts
                 </td>
                 <td className="px-4 py-4">

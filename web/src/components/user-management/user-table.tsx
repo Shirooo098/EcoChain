@@ -35,13 +35,13 @@ export interface UserTableProps {
 }
 
 const statusConfig: Record<UserStatus, { label: string; className: string }> = {
-  active: { label: "Active", className: "text-emerald-600 dark:text-emerald-400" },
-  banned: { label: "Banned", className: "text-red-600 dark:text-red-400" },
+  active: { label: "Active", className: "text-success" },
+  banned: { label: "Banned", className: "text-destructive" },
 }
 
 const roleConfig: Record<Role, { label: string; className: string }> = {
   admin: { label: "Admin", className: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
-  moderator: { label: "Moderator", className: "bg-blue-500/10 text-blue-600 dark:text-blue-400" },
+  moderator: { label: "Moderator", className: "bg-info/10 text-info" },
   user: { label: "User", className: "bg-muted text-muted-foreground" },
 }
 
@@ -137,8 +137,10 @@ export const UserTable: React.FC<UserTableProps> = ({
       <CardContent className="p-4 space-y-4">
         <div className="flex items-center gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
+              type="search"
+              aria-label="Search users"
               placeholder="Search users by name, email, or ID..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -146,6 +148,7 @@ export const UserTable: React.FC<UserTableProps> = ({
             />
           </div>
           <Input
+            aria-label="Filter by barangay"
             placeholder="Filter by barangay"
             value={barangayFilter}
             onChange={(e) => setBarangayFilter(e.target.value)}
@@ -285,7 +288,7 @@ export const UserTable: React.FC<UserTableProps> = ({
             {filteredUsers.length === 0 && (
               <TableRow>
                 <TableCell colSpan={7} className="py-6 text-center text-muted-foreground ui-label">
-                  No users match your filters.
+                  No users match your filters. Check the spelling, or clear the filters.
                 </TableCell>
               </TableRow>
             )}

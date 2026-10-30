@@ -9,15 +9,16 @@ import {
   AlertCircle,
   RefreshCw,
   ExternalLink,
-  Loader2,
   MessageSquare,
   Paperclip,
   Send,
   X,
 } from "lucide-react";
 
-import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { ConfirmActionDialog } from "@/components/user-management/confirm-action-dialog";
+import { PageShell } from "@/components/layout/page-shell";
+import { TableSkeleton } from "@/components/loading/skeletons";
 
 type ProblemType =
   | "wrong-points"
@@ -66,10 +67,10 @@ const statuses: Record<TicketStatus, string> = {
 };
 
 const statusStyles: Record<TicketStatus, string> = {
-  open: "bg-amber-500/10 text-amber-400",
-  in_progress: "bg-blue-500/10 text-blue-400",
-  resolved: "bg-emerald-500/10 text-emerald-400",
-  closed: "bg-slate-500/10 text-slate-400",
+  open: "bg-warning/10 text-warning",
+  in_progress: "bg-info/10 text-info",
+  resolved: "bg-success/10 text-success",
+  closed: "bg-muted text-muted-foreground",
 };
 
 function formatDate(date: string) {
@@ -303,19 +304,10 @@ export function SupportCenterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <DashboardHeader />
-
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
-        <div>
-          <h1 className="text-lg font-semibold">
-            Support Center
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Manage EcoLekta user inquiries and concerns.
-          </p>
-        </div>
-
+    <PageShell
+      title="Support Center"
+      description="Manage EcoLekta user inquiries and concerns."
+      actions={
         <button
           onClick={() => void loadTickets()}
           disabled={loading || refreshing}
@@ -327,252 +319,252 @@ export function SupportCenterPage() {
           />
           Refresh
         </button>
-      </header>
-
-      <main className="space-y-6 p-6">
-        {/* STATISTICS */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            {
-              label: "Total Requests",
-              value: stats.total,
-              icon: Headset,
-            },
-            {
-              label: "Open Tickets",
-              value: stats.open,
-              icon: AlertCircle,
-            },
-            {
-              label: "In Progress",
-              value: stats.inProgress,
-              icon: Clock3,
-            },
-            {
-              label: "Resolved",
-              value: stats.resolved,
-              icon: CheckCircle2,
-            },
-          ].map(({ label, value, icon: Icon }) => (
-            <div
-              key={label}
-              className="rounded-xl border bg-card p-5"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">
-                  {label}
-                </span>
-                <Icon size={19} className="text-blue-400" />
-              </div>
-
-              <p className="mt-3 text-3xl font-semibold">
-                {value}
-              </p>
+      }
+    >
+      {/* STATISTICS */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          {
+            label: "Total Requests",
+            value: stats.total,
+            icon: Headset,
+          },
+          {
+            label: "Open Tickets",
+            value: stats.open,
+            icon: AlertCircle,
+          },
+          {
+            label: "In Progress",
+            value: stats.inProgress,
+            icon: Clock3,
+          },
+          {
+            label: "Resolved",
+            value: stats.resolved,
+            icon: CheckCircle2,
+          },
+        ].map(({ label, value, icon: Icon }) => (
+          <div
+            key={label}
+            className="rounded-xl border bg-card p-5"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">
+                {label}
+              </span>
+              <Icon size={19} className="text-muted-foreground" />
             </div>
-          ))}
+
+            <p className="mt-3 text-3xl font-semibold">
+              {value}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {/* INBOX */}
+      <section className="overflow-hidden rounded-xl border bg-card">
+        <div className="border-b p-5">
+          <div className="flex items-center gap-2">
+            <MessageSquare
+              size={20}
+              className="text-muted-foreground"
+            />
+            <h2 className="font-semibold">
+              Support Inbox
+            </h2>
+          </div>
+
+          <p className="mt-1 text-sm text-muted-foreground">
+            View submitted concerns and manage their status.
+          </p>
+
+          <div className="mt-5 flex flex-wrap gap-3">
+            <div className="relative min-w-[220px] flex-1">
+              <Search
+                size={16}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+              />
+
+              <input
+                type="search"
+                aria-label="Search tickets"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search user, email, ticket..."
+                className="h-10 w-full rounded-lg border border-field bg-background pl-9 pr-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+
+            <select
+              aria-label="Filter by status"
+              value={statusFilter}
+              onChange={(e) =>
+                setStatusFilter(e.target.value)
+              }
+              className="h-10 rounded-lg border border-field bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="all">All Statuses</option>
+              {Object.entries(statuses).map(
+                ([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                )
+              )}
+            </select>
+
+            <select
+              aria-label="Filter by category"
+              value={categoryFilter}
+              onChange={(e) =>
+                setCategoryFilter(e.target.value)
+              }
+              className="h-10 rounded-lg border border-field bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="all">All Categories</option>
+              {Object.entries(categories).map(
+                ([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                )
+              )}
+            </select>
+          </div>
         </div>
 
-        {/* INBOX */}
-        <section className="overflow-hidden rounded-xl border bg-card">
-          <div className="border-b p-5">
-            <div className="flex items-center gap-2">
-              <MessageSquare
-                size={20}
-                className="text-blue-400"
-              />
-              <h2 className="font-semibold">
-                Support Inbox
-              </h2>
-            </div>
+        {error && (
+          <div
+            role="alert"
+            className="m-4 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+          >
+            {error}
+          </div>
+        )}
 
-            <p className="mt-1 text-sm text-muted-foreground">
-              View submitted concerns and manage their status.
+        {loading ? (
+          <div className="p-4">
+            <TableSkeleton
+              label="Loading support requests"
+              columns={["Ticket ID", "User", "Category", "Concern", "Status", "Submitted", "Action"]}
+            />
+          </div>
+        ) : filteredTickets.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 py-20 text-muted-foreground">
+            <Mail size={36} />
+            <p className="text-sm">
+              No support requests found.
             </p>
-
-            <div className="mt-5 flex flex-wrap gap-3">
-              <div className="relative min-w-[220px] flex-1">
-                <Search
-                  size={16}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                />
-
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search user, email, ticket..."
-                  className="h-10 w-full rounded-lg border bg-background pl-9 pr-3 text-sm outline-none focus:border-blue-500"
-                />
-              </div>
-
-              <select
-                value={statusFilter}
-                onChange={(e) =>
-                  setStatusFilter(e.target.value)
-                }
-                className="h-10 rounded-lg border bg-background px-3 text-sm"
-              >
-                <option value="all">All Statuses</option>
-                {Object.entries(statuses).map(
-                  ([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  )
-                )}
-              </select>
-
-              <select
-                value={categoryFilter}
-                onChange={(e) =>
-                  setCategoryFilter(e.target.value)
-                }
-                className="h-10 rounded-lg border bg-background px-3 text-sm"
-              >
-                <option value="all">All Categories</option>
-                {Object.entries(categories).map(
-                  ([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  )
-                )}
-              </select>
-            </div>
           </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b bg-muted/40 text-muted-foreground">
+                <tr>
+                  <th className="p-4">Ticket ID</th>
+                  <th className="p-4">User</th>
+                  <th className="p-4">Category</th>
+                  <th className="p-4">Concern</th>
+                  <th className="p-4">Status</th>
+                  <th className="p-4">Submitted</th>
+                  <th className="p-4">Action</th>
+                </tr>
+              </thead>
 
-          {error && (
-            <div
-              role="alert"
-              className="m-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400"
-            >
-              {error}
-            </div>
-          )}
+              <tbody>
+                {filteredTickets.map((ticket) => (
+                  <tr
+                    key={ticket.id}
+                    className="border-b last:border-0 hover:bg-muted/20"
+                  >
+                    <td className="p-4 font-mono text-xs">
+                      {ticket.id.slice(0, 12)}
+                    </td>
 
-          {loading ? (
-            <div className="flex items-center justify-center gap-2 py-20 text-muted-foreground">
-              <Loader2 className="animate-spin" size={20} />
-              Loading support requests...
-            </div>
-          ) : filteredTickets.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 py-20 text-muted-foreground">
-              <Mail size={36} />
-              <p className="text-sm">
-                No support requests found.
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b bg-muted/40 text-muted-foreground">
-                  <tr>
-                    <th className="p-4">Ticket ID</th>
-                    <th className="p-4">User</th>
-                    <th className="p-4">Category</th>
-                    <th className="p-4">Concern</th>
-                    <th className="p-4">Status</th>
-                    <th className="p-4">Submitted</th>
-                    <th className="p-4">Action</th>
+                    <td className="p-4">
+                      <div className="font-medium">
+                        {ticket.userName}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {ticket.userEmail}
+                      </div>
+                    </td>
+
+                    <td className="p-4">
+                      {categories[ticket.problemType] ??
+                        ticket.problemType}
+                    </td>
+
+                    <td className="max-w-[240px] truncate p-4 text-muted-foreground">
+                      {ticket.message}
+                    </td>
+
+                    <td className="p-4">
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-medium ${
+                          statusStyles[ticket.status] ??
+                          "bg-muted"
+                        }`}
+                      >
+                        {statuses[ticket.status] ??
+                          ticket.status}
+                      </span>
+                    </td>
+
+                    <td className="whitespace-nowrap p-4 text-muted-foreground">
+                      {formatDate(ticket.createdAt)}
+                    </td>
+
+                    <td className="p-4">
+                      <button
+                        onClick={() => {
+                          setSelectedId(ticket.id);
+                          setReply("");
+                        }}
+                        className="rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-accent"
+                      >
+                        View Details
+                      </button>
+                    </td>
                   </tr>
-                </thead>
-
-                <tbody>
-                  {filteredTickets.map((ticket) => (
-                    <tr
-                      key={ticket.id}
-                      className="border-b last:border-0 hover:bg-muted/20"
-                    >
-                      <td className="p-4 font-mono text-xs">
-                        {ticket.id.slice(0, 12)}
-                      </td>
-
-                      <td className="p-4">
-                        <div className="font-medium">
-                          {ticket.userName}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {ticket.userEmail}
-                        </div>
-                      </td>
-
-                      <td className="p-4">
-                        {categories[ticket.problemType] ??
-                          ticket.problemType}
-                      </td>
-
-                      <td className="max-w-[240px] truncate p-4 text-muted-foreground">
-                        {ticket.message}
-                      </td>
-
-                      <td className="p-4">
-                        <span
-                          className={`rounded-full px-3 py-1 text-xs font-medium ${
-                            statusStyles[ticket.status] ??
-                            "bg-muted"
-                          }`}
-                        >
-                          {statuses[ticket.status] ??
-                            ticket.status}
-                        </span>
-                      </td>
-
-                      <td className="whitespace-nowrap p-4 text-muted-foreground">
-                        {formatDate(ticket.createdAt)}
-                      </td>
-
-                      <td className="p-4">
-                        <button
-                          onClick={() => {
-                            setSelectedId(ticket.id);
-                            setReply("");
-                          }}
-                          className="rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-accent"
-                        >
-                          View Details
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <div className="border-t px-5 py-3 text-xs text-muted-foreground">
-            Showing {filteredTickets.length} of {tickets.length} tickets
+                ))}
+              </tbody>
+            </table>
           </div>
-        </section>
-      </main>
+        )}
+
+        <div className="border-t px-5 py-3 text-xs text-muted-foreground">
+          Showing {filteredTickets.length} of {tickets.length} tickets
+        </div>
+      </section>
 
       {/* TICKET DETAILS PANEL */}
       {selectedTicket && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/65">
-          <button
-            aria-label="Close ticket details"
-            className="absolute inset-0 cursor-default"
-            onClick={() => setSelectedId(null)}
-          />
-
-          <aside
-            role="dialog"
-            aria-modal="true"
-            aria-label="Support ticket details"
-            className="relative z-10 flex h-full w-full max-w-xl flex-col overflow-hidden border-l bg-background shadow-2xl"
-          >
+        <Drawer
+          open
+          swipeDirection="right"
+          onOpenChange={(open) => {
+            if (!open) setSelectedId(null);
+          }}
+        >
+          <DrawerContent className="bg-background data-[swipe-axis=x]:[--drawer-content-width:100%] data-[swipe-axis=x]:sm:[--drawer-content-width:36rem]">
             <div className="flex items-center justify-between border-b p-5">
               <div>
-                <h2 className="text-lg font-semibold">
+                <DrawerTitle className="text-lg font-semibold">
                   Support Ticket
-                </h2>
+                </DrawerTitle>
                 <p className="font-mono text-xs text-muted-foreground">
                   {selectedTicket.id}
                 </p>
               </div>
 
               <button
+                type="button"
                 onClick={() => setSelectedId(null)}
-                aria-label="Close"
-                className="rounded-lg p-2 hover:bg-accent"
+                aria-label="Close ticket details"
+                className="flex size-11 items-center justify-center rounded-lg hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X size={20} />
               </button>
@@ -629,7 +621,7 @@ export function SupportCenterPage() {
                     href={selectedTicket.attachmentUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-3 inline-flex items-center gap-2 text-sm text-blue-400 hover:underline"
+                    className="mt-3 inline-flex items-center gap-2 text-sm text-link hover:underline"
                   >
                     <Paperclip size={16} />
                     View Attachment
@@ -669,7 +661,7 @@ export function SupportCenterPage() {
 
               <div>
                 <div className="mb-3 flex items-center gap-2">
-                  <Mail size={18} className="text-blue-400" />
+                  <Mail size={18} className="text-muted-foreground" />
                   <h3 className="font-semibold">
                     Reply via Email
                   </h3>
@@ -681,17 +673,18 @@ export function SupportCenterPage() {
                 </p>
 
                 <textarea
+                  aria-label="Reply message"
                   value={reply}
                   onChange={(e) => setReply(e.target.value)}
                   placeholder="Write your response to the user's concern..."
                   rows={7}
-                  className="w-full resize-y rounded-xl border bg-background p-4 text-sm outline-none focus:border-blue-500"
+                  className="w-full resize-y rounded-xl border border-field bg-background p-4 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring"
                 />
 
                 <button
                   onClick={() => handleEmailReply(selectedTicket)}
                   disabled={!reply.trim()}
-                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-blue-500 px-4 py-3 text-sm font-medium text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Send size={16} />
                   Open Email Draft
@@ -703,39 +696,39 @@ export function SupportCenterPage() {
                 </p>
               </div>
             </div>
-          </aside>
 
-          <ConfirmActionDialog
-            open={pendingStatus !== null}
-            onOpenChange={(open) => {
-              if (!open) setPendingStatus(null);
-            }}
-            title={
-              selectedTicket.status === "closed" && pendingStatus === "open"
-                ? "Reopen closed ticket?"
-                : "Change ticket status?"
-            }
-            description={
-              pendingStatus
-                ? `Change ticket ${selectedTicket.id.slice(0, 12)} from ${statuses[selectedTicket.status]} to ${statuses[pendingStatus]}?${
-                    pendingStatus === "in_progress"
-                      ? ""
-                      : " The user will be notified."
-                  }`
-                : ""
-            }
-            confirmLabel={`Set to ${pendingStatus ? statuses[pendingStatus] : ""}`}
-            destructive={pendingStatus === "closed"}
-            onConfirm={() => {
-              if (pendingStatus) {
-                void handleStatusChange(selectedTicket, pendingStatus);
+            <ConfirmActionDialog
+              open={pendingStatus !== null}
+              onOpenChange={(open) => {
+                if (!open) setPendingStatus(null);
+              }}
+              title={
+                selectedTicket.status === "closed" && pendingStatus === "open"
+                  ? "Reopen closed ticket?"
+                  : "Change ticket status?"
               }
+              description={
+                pendingStatus
+                  ? `Change ticket ${selectedTicket.id.slice(0, 12)} from ${statuses[selectedTicket.status]} to ${statuses[pendingStatus]}?${
+                      pendingStatus === "in_progress"
+                        ? ""
+                        : " The user will be notified."
+                    }`
+                  : ""
+              }
+              confirmLabel={`Set to ${pendingStatus ? statuses[pendingStatus] : ""}`}
+              destructive={pendingStatus === "closed"}
+              onConfirm={() => {
+                if (pendingStatus) {
+                  void handleStatusChange(selectedTicket, pendingStatus);
+                }
 
-              setPendingStatus(null);
-            }}
-          />
-        </div>
-      )}
-    </div>
+                setPendingStatus(null);
+              }}
+            />
+          </DrawerContent>
+        </Drawer>
+        )}
+    </PageShell>
   );
 }

@@ -1,17 +1,17 @@
 import React, { useEffect, useState } from "react"
-import { DashboardHeader } from "@/components/dashboard/dashboard-header"
 import { UserTable } from "@/components/user-management/user-table"
 import { api } from "@/lib/api"
 import type { Role } from "@/types/auth"
 import type { UserEntry } from "@/types/user"
+import { PageShell } from "@/components/layout/page-shell";
+import { TableSkeleton } from "@/components/loading/skeletons"
 
 export const UserManagementPage: React.FC = () => {
   const [users, setUsers] = useState<UserEntry[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const loadUsers = async () => {
-    setLoading(true)
     setError(null)
 
     try {
@@ -20,7 +20,7 @@ export const UserManagementPage: React.FC = () => {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load users")
     } finally {
-      setLoading(false)
+      setLoaded(true)
     }
   }
 
@@ -90,34 +90,31 @@ export const UserManagementPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground transition-colors">
-      <DashboardHeader />
+    <PageShell
+      title="User Management"
+      description="Review portal users, change their roles, and ban or remove accounts."
+    >
 
-      <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
-        <div className="space-y-1">
-          <h2 className="ui-label text-2xl font-bold tracking-tight">
-            User Management
-          </h2>
+      {error && (
+        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          {error}
         </div>
+      )}
 
-        {error && (
-          <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
-            {error}
-          </div>
-        )}
-
-        {loading ? (
-          <p className="text-sm text-muted-foreground ui-label">Loading users...</p>
-        ) : (
-          <UserTable
-            users={users}
-            onRoleChange={handleRoleChange}
-            onBan={handleBan}
-            onUnban={handleUnban}
-            onRemove={handleRemove}
-          />
-        )}
-      </main>
-    </div>
+      {!loaded ? (
+        <TableSkeleton
+          label="Loading users"
+          columns={["User", "Barangay", "Role", "Points Balance", "Status", "Ban Duration", "Actions"]}
+        />
+      ) : (
+        <UserTable
+          users={users}
+          onRoleChange={handleRoleChange}
+          onBan={handleBan}
+          onUnban={handleUnban}
+          onRemove={handleRemove}
+        />
+      )}
+    </PageShell>
   )
 }

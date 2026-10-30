@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { useNavigate } from "react-router-dom"
 import { authClient } from "@/lib/auth-client"
+import { getLoginErrorMessage } from "@/lib/login-error"
 import { useAuthContext } from "@/context/auth-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -23,7 +24,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { ThemeToggle } from "@/components/theme-toggle"
-import { Shield, Loader2, AlertCircle } from "lucide-react"
+import { Loader2, AlertCircle } from "lucide-react"
 
 const loginSchema = z.object({
   email: z
@@ -49,22 +50,6 @@ export const LoginPage: React.FC = () => {
     },
   })
 
-  const getErrorMessage = (err: any) => {
-    const status = err?.status ?? err?.response?.status ?? err?.error?.status
-    const msg = String(err?.message ?? err?.error?.message ?? "")
-
-    if (
-      status === 403 ||
-      msg.toLowerCase().includes("role") ||
-      msg.toLowerCase().includes("forbidden") ||
-      msg.toLowerCase().includes("gating")
-    ) {
-      return "Access denied. The web portal is reserved for Moderators and Admins."
-    }
-
-    return "Invalid email or password."
-  }
-
   const onSubmit = async (values: LoginSchemaType) => {
     setServerError(null)
     setIsSubmitting(true)
@@ -76,13 +61,13 @@ export const LoginPage: React.FC = () => {
       })
 
       if (res?.error) {
-        setServerError(getErrorMessage(res))
+        setServerError(getLoginErrorMessage(res))
       } else {
         await refetchSession()
         navigate("/dashboard", { replace: true })
       }
     } catch (err: any) {
-      setServerError(getErrorMessage(err))
+      setServerError(getLoginErrorMessage(err))
     } finally {
       setIsSubmitting(false)
     }
@@ -95,23 +80,15 @@ export const LoginPage: React.FC = () => {
       </div>
 
       <div className="w-full max-w-md space-y-6">
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center h-12 w-12 rounded-xl bg-primary/10 text-primary">
-            <Shield className="h-6 w-6" />
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            EcoLekta Governance Portal
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Sign in to access administration & moderation tools
-          </p>
-        </div>
+        <h1 className="text-center text-2xl font-bold tracking-tight">
+          EcoLekta Governance Portal
+        </h1>
 
-        <Card className="shadow-lg">
+        <Card>
           <CardHeader>
-            <CardTitle>Authentication</CardTitle>
+            <CardTitle>Sign in</CardTitle>
             <CardDescription>
-              Enter your bootstrapped credentials to proceed.
+              Use the moderator or admin account issued to you.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -175,7 +152,7 @@ export const LoginPage: React.FC = () => {
                   {isSubmitting ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Signing in...
+                      Signing in…
                     </>
                   ) : (
                     "Sign In"

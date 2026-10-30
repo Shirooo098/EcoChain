@@ -35,9 +35,9 @@ const PRIORITIES: {
   label: string;
   active: string;
 }[] = [
-  { value: "low", label: "Low", active: "bg-slate-500/20 text-slate-300" },
-  { value: "medium", label: "Normal", active: "bg-sky-500/20 text-sky-300" },
-  { value: "high", label: "High", active: "bg-red-500/20 text-red-300" },
+  { value: "low", label: "Low", active: "bg-muted text-foreground" },
+  { value: "medium", label: "Normal", active: "bg-info/15 text-info" },
+  { value: "high", label: "High", active: "bg-destructive/15 text-destructive" },
 ];
 
 function toIso(local: string): string | null {
@@ -347,7 +347,7 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
             Mobile preview
           </Label>
           <div className="flex items-start gap-3 rounded-2xl border bg-background/60 p-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-success/10 text-success">
               <Bell className="size-4" />
             </div>
             <div className="min-w-0 flex-1">
@@ -368,7 +368,7 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
                 {body.trim() || "Your message will appear here."}
               </p>
               {priority === "high" && (
-                <span className="mt-1.5 inline-block rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-medium text-red-300">
+                <span className="mt-1.5 inline-block rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-medium text-destructive">
                   High priority
                 </span>
               )}

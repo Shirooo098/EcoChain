@@ -15,8 +15,8 @@ export const UnauthorizedPage: React.FC = () => {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background text-foreground px-6 text-center">
-      <div className="h-12 w-12 rounded-full bg-red-500/10 flex items-center justify-center">
-        <ShieldAlert className="h-6 w-6 text-red-500" />
+      <div className="h-12 w-12 rounded-full bg-destructive/10 flex items-center justify-center">
+        <ShieldAlert className="h-6 w-6 text-destructive" />
       </div>
       <h1 className="text-xl font-bold">You don't have access to this portal</h1>
       <p className="text-muted-foreground max-w-sm">

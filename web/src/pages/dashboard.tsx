@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 
-import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { StatsOverview } from "@/components/dashboard/stats-overview";
 import { CollectionTrendsChart } from "@/components/dashboard/collection-trends-chart";
 import { WasteCompositionChart } from "@/components/dashboard/waste-composition-chart";
@@ -8,7 +7,9 @@ import { LiveActivityFeed } from "@/components/dashboard/live-activity-feed";
 import { UserManagementSummary } from "@/components/dashboard/user-management-summary";
 import { AuditLogSummary } from "@/components/dashboard/audit-log-summary";
 import { ModulePlaceholderCard } from "@/components/dashboard/module-placeholder-card";
+import { Badge } from "@/components/ui/badge";
 import { api } from "@/lib/api";
+import { WASTE_COLORS } from "@/lib/waste-colors";
 import type { UserEntry } from "@/types/user";
 import type { AuditLogEntry } from "@/types/audit";
 import {
@@ -19,6 +20,9 @@ import {
   BarChart3,
   Megaphone,
 } from "lucide-react";
+import { PageShell } from "@/components/layout/page-shell";
+import { ListSkeleton } from "@/components/loading/skeletons";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 // TODO: replace mock data with live API data once endpoints are available
 const statsData = {
@@ -26,7 +30,7 @@ const statsData = {
   activeKiosks: "24/27",
   todaysDeposits: "842",
   totalCollected: "45.8t",
-  rewardsDistributed: "1250k pts",
+  rewardsDistributed: "1.25M pts",
 };
 
 const collectionTrendsData = [
@@ -39,10 +43,10 @@ const collectionTrendsData = [
 ];
 
 const wasteCompositionData = [
-  { name: "Plastic", value: 40, color: "hsl(var(--primary))" },
-  { name: "Paper/Cardboard", value: 30, color: "hsl(38 92% 50%)" },
-  { name: "Glass", value: 20, color: "hsl(160 84% 39%)" },
-  { name: "Metal", value: 10, color: "hsl(var(--muted-foreground))" },
+  { name: "Plastic", value: 40, color: WASTE_COLORS.plastic },
+  { name: "Paper/Cardboard", value: 30, color: WASTE_COLORS.paper },
+  { name: "Glass", value: 20, color: WASTE_COLORS.glass },
+  { name: "Metal", value: 10, color: WASTE_COLORS.metal },
 ];
 
 const activityData = [
@@ -83,7 +87,7 @@ const otherModules = [
     icon: Gift,
   },
   {
-    title: "Transaction Module",
+    title: "Transactions",
     description: "QR scan & manual entry",
     href: "/transaction-module",
     icon: QrCode,
@@ -95,9 +99,9 @@ const otherModules = [
     icon: Trophy,
   },
   {
-    title: "Analytics & Reports",
+    title: "Analytics and Reports",
     description: "Material recovery & efficiency",
-    href: "/analytics-report",
+    href: "/analytics-reports",
     icon: BarChart3,
   },
   {
@@ -108,21 +112,47 @@ const otherModules = [
   },
 ];
 
+const SummaryError: React.FC<{ message: string }> = ({ message }) => (
+  <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+    {message}
+  </div>
+);
+
+function errorText(result: PromiseRejectedResult, fallback: string) {
+  // api errors already carry recovery copy; only the fallback needs it
+  return result.reason instanceof Error ? result.reason.message : `${fallback} Refresh the page to try again.`;
+}
+
+function SummaryCardSkeleton({ title }: { title: string }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="ui-label text-base font-semibold">{title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ListSkeleton label={`Loading ${title.toLowerCase()}`} rows={4} />
+      </CardContent>
+    </Card>
+  );
+}
+
 export const DashboardPage: React.FC = () => {
   const [users, setUsers] = useState<UserEntry[]>([]);
   const [auditEntries, setAuditEntries] = useState<AuditLogEntry[]>([]);
   const [summaryLoading, setSummaryLoading] = useState(true);
-  const [summaryError, setSummaryError] = useState<string | null>(null);
+  const [usersError, setUsersError] = useState<string | null>(null);
+  const [auditError, setAuditError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([api.getUsers(), api.getAuditLog()])
+    // settle separately so one failed request doesn't blank both summaries
+    Promise.allSettled([api.getUsers(), api.getAuditLog()])
       .then(([usersRes, auditRes]) => {
-        setUsers(usersRes.users);
-        setAuditEntries(auditRes.entries);
+        if (usersRes.status === "fulfilled") setUsers(usersRes.value.users);
+        else setUsersError(errorText(usersRes, "Couldn't load the user summary."));
+
+        if (auditRes.status === "fulfilled") setAuditEntries(auditRes.value.entries);
+        else setAuditError(errorText(auditRes, "Couldn't load recent activity."));
       })
-      .catch((err) =>
-        setSummaryError(err instanceof Error ? err.message : "Failed to load dashboard summaries")
-      )
       .finally(() => setSummaryLoading(false));
   }, []);
 
@@ -135,58 +165,43 @@ export const DashboardPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground transition-colors">
-      <DashboardHeader />
+    <PageShell
+      title="Dashboard Overview"
+      badge={<Badge variant="outline">Demo data</Badge>}
+      description="Welcome to the EcoLekta Governance Portal. Stats, charts, and the activity feed show sample figures until kiosk data is connected; the user and audit summaries are live."
+    >
 
-      <main className="mx-auto max-w-7xl space-y-6 p-6">
-        <div className="space-y-1">
-          <h2 className="ui-label text-2xl font-bold tracking-tight">
-            Dashboard Overview
-          </h2>
+      <StatsOverview data={statsData} />
 
-          <p className="ui-label text-muted-foreground">
-            Welcome to the EcoLekta Governance Portal.
-          </p>
-        </div>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <CollectionTrendsChart data={collectionTrendsData} />
+        <WasteCompositionChart data={wasteCompositionData} />
+      </div>
 
-        <StatsOverview data={statsData} />
+      <LiveActivityFeed entries={activityData} />
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <CollectionTrendsChart data={collectionTrendsData} />
-          <WasteCompositionChart data={wasteCompositionData} />
-        </div>
-
-        <LiveActivityFeed entries={activityData} />
-
-        {summaryError && (
-          <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
-            {summaryError}
-          </div>
+      <div className="grid gap-6 md:grid-cols-2">
+        {summaryLoading ? (
+          <>
+            <SummaryCardSkeleton title="User Management" />
+            <SummaryCardSkeleton title="Recent Activity" />
+          </>
+        ) : (
+          <>
+            {usersError ? <SummaryError message={usersError} /> : <UserManagementSummary {...userSummary} />}
+            {auditError ? <SummaryError message={auditError} /> : <AuditLogSummary entries={auditEntries} />}
+          </>
         )}
+      </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          {summaryLoading ? (
-            <>
-              <p className="text-sm text-muted-foreground ui-label">Loading user summary...</p>
-              <p className="text-sm text-muted-foreground ui-label">Loading recent activity...</p>
-            </>
-          ) : (
-            <>
-              <UserManagementSummary {...userSummary} />
-              <AuditLogSummary entries={auditEntries} />
-            </>
-          )}
+      <div className="space-y-3">
+        <h2 className="ui-label text-lg font-semibold">Other Modules</h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {otherModules.map((mod) => (
+            <ModulePlaceholderCard key={mod.href} {...mod} />
+          ))}
         </div>
-
-        <div className="space-y-3">
-          <h3 className="ui-label text-lg font-semibold">Other Modules</h3>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {otherModules.map((mod) => (
-              <ModulePlaceholderCard key={mod.href} {...mod} />
-            ))}
-          </div>
-        </div>
-      </main>
-    </div>
+      </div>
+    </PageShell>
   );
 };

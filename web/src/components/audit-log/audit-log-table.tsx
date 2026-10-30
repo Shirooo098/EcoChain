@@ -9,9 +9,9 @@ export interface AuditLogTableProps {
 }
 
 const actionConfig: Record<AuditActionType, { label: string; className: string }> = {
-  update: { label: "Update", className: "bg-blue-500/10 text-blue-600 dark:text-blue-400" },
-  delete: { label: "Delete", className: "bg-red-500/10 text-red-600 dark:text-red-400" },
-  kiosk_quarantine: { label: "Kiosk quarantine", className: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+  update: { label: "Update", className: "bg-info/10 text-info" },
+  delete: { label: "Delete", className: "bg-destructive/10 text-destructive" },
+  kiosk_quarantine: { label: "Kiosk quarantine", className: "bg-warning/10 text-warning" },
 }
 
 export const AuditLogTable: React.FC<AuditLogTableProps> = ({ entries }) => {

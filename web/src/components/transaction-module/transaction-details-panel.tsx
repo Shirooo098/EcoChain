@@ -19,6 +19,7 @@ export interface TransactionDetailsPanelProps {
   transaction: TransactionRecord | null
   errorMessage: string | null
   justCompleted: boolean
+  busy: boolean
   onComplete: () => void
   onReject: () => void
 }
@@ -27,6 +28,7 @@ export const TransactionDetailsPanel: React.FC<TransactionDetailsPanelProps> = (
   transaction,
   errorMessage,
   justCompleted,
+  busy,
   onComplete,
   onReject,
 }) => {
@@ -39,12 +41,12 @@ export const TransactionDetailsPanel: React.FC<TransactionDetailsPanelProps> = (
     setConfirmAction(null)
   }
 
-  if (errorMessage) {
+  if (errorMessage && !transaction) {
     return (
-      <Card className="border-red-500/30">
+      <Card role="alert" className="border-destructive/30">
         <CardContent className="p-4 sm:p-5 h-full min-h-64 flex flex-col items-center justify-center text-center gap-3">
-          <div className="h-12 w-12 rounded-full bg-red-500/10 flex items-center justify-center">
-            <AlertTriangle className="h-6 w-6 text-red-500" />
+          <div className="h-12 w-12 rounded-full bg-destructive/10 flex items-center justify-center">
+            <AlertTriangle className="h-6 w-6 text-destructive" />
           </div>
           <h3 className="font-semibold ui-label">Invalid transaction</h3>
           <p className="text-sm text-muted-foreground max-w-xs ui-label">{errorMessage}</p>
@@ -55,10 +57,10 @@ export const TransactionDetailsPanel: React.FC<TransactionDetailsPanelProps> = (
 
   if (justCompleted && transaction) {
     return (
-      <Card className="border-emerald-500/30">
+      <Card className="border-success/30">
         <CardContent className="p-4 sm:p-5 h-full min-h-64 flex flex-col items-center justify-center text-center gap-3">
-          <div className="h-12 w-12 rounded-full bg-emerald-500/10 flex items-center justify-center">
-            <CheckCircle2 className="h-6 w-6 text-emerald-500" />
+          <div className="h-12 w-12 rounded-full bg-success/10 flex items-center justify-center">
+            <CheckCircle2 className="h-6 w-6 text-success" />
           </div>
           <h3 className="font-semibold ui-label">Transaction completed</h3>
           <p className="text-sm text-muted-foreground ui-label">
@@ -94,7 +96,7 @@ export const TransactionDetailsPanel: React.FC<TransactionDetailsPanelProps> = (
               <h3 className="font-semibold ui-label">Transaction Details</h3>
               <p className="text-xs text-muted-foreground ui-label">{transaction.claimCode}</p>
             </div>
-            <Badge className="border-transparent bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <Badge className="border-transparent bg-warning/10 text-warning">
               Pending
             </Badge>
           </div>
@@ -131,11 +133,17 @@ export const TransactionDetailsPanel: React.FC<TransactionDetailsPanelProps> = (
             <span>{transaction.pointsCost.toLocaleString()} pts</span>
           </div>
 
+          {errorMessage && (
+            <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+              {errorMessage} Rescan the code to check its current status before trying again.
+            </p>
+          )}
+
           <div className="flex flex-col sm:flex-row gap-2 pt-2">
-            <Button onClick={() => setConfirmAction("complete")} className="flex-1">
+            <Button onClick={() => setConfirmAction("complete")} disabled={busy} className="flex-1">
               Complete Transaction
             </Button>
-            <Button onClick={() => setConfirmAction("reject")} variant="outline" className="flex-1">
+            <Button onClick={() => setConfirmAction("reject")} disabled={busy} variant="outline" className="flex-1">
               Reject
             </Button>
           </div>
@@ -168,7 +176,8 @@ export const TransactionDetailsPanel: React.FC<TransactionDetailsPanelProps> = (
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmed}
-              className={confirmAction === "reject" ? "bg-red-600 hover:bg-red-700" : undefined}
+              disabled={busy}
+              className={confirmAction === "reject" ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : undefined}
             >
               {confirmAction === "complete" ? "Complete Transaction" : "Reject Transaction"}
             </AlertDialogAction>

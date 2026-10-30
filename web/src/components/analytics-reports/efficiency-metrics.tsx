@@ -20,8 +20,8 @@ export function EfficiencyMetrics({ metrics }: EfficiencyMetricsProps) {
               <span
                 className={
                   metric.tone === "success"
-                    ? "font-medium text-emerald-600"
-                    : "font-medium text-amber-600"
+                    ? "font-medium text-success"
+                    : "font-medium text-warning"
                 }
               >
                 {metric.value}%
@@ -31,8 +31,8 @@ export function EfficiencyMetrics({ metrics }: EfficiencyMetricsProps) {
               <div
                 className={
                   metric.tone === "success"
-                    ? "h-full rounded-full bg-emerald-500 transition-all"
-                    : "h-full rounded-full bg-amber-500 transition-all"
+                    ? "h-full rounded-full bg-success transition-all"
+                    : "h-full rounded-full bg-warning transition-all"
                 }
                 style={{ width: `${Math.min(100, Math.max(0, metric.value))}%` }}
               />
