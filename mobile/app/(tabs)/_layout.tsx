@@ -149,13 +149,6 @@ export default function TabsLayout() {
       />
 
       <Tabs.Screen
-        name="home/kiosk-pass"
-        options={{
-          href: null,
-        }}
-      />
-
-      <Tabs.Screen
         name="home/transaction-history"
         options={{
           href: null,

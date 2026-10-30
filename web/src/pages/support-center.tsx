@@ -277,7 +277,7 @@ export function SupportCenterPage() {
   function handleEmailReply(ticket: SupportTicket) {
     if (!reply.trim()) return;
 
-    const subject = `Re: EcoChain Support - ${categories[ticket.problemType]} [${ticket.id}]`;
+    const subject = `Re: EcoLekta Support - ${categories[ticket.problemType]} [${ticket.id}]`;
 
     const body = [
       `Hello ${ticket.userName},`,
@@ -285,7 +285,7 @@ export function SupportCenterPage() {
       reply.trim(),
       "",
       "Best regards,",
-      "EcoChain Support Team",
+      "EcoLekta Support Team",
       SUPPORT_EMAIL,
       "",
       `Reference: ${ticket.id}`,
@@ -312,7 +312,7 @@ export function SupportCenterPage() {
             Support Center
           </h1>
           <p className="text-sm text-muted-foreground">
-            Manage EcoChain user inquiries and concerns.
+            Manage EcoLekta user inquiries and concerns.
           </p>
         </div>
 

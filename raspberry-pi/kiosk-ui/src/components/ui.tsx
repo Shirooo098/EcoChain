@@ -86,7 +86,7 @@ export function ScreenShell({
   children: ReactNode;
 }) {
   return (
-    <main className="flex h-screen flex-col items-center justify-center gap-6 p-10">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-6 sm:p-10">
       <header className="text-center">
         <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">
           {title}

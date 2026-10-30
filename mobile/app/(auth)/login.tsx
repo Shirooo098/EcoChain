@@ -106,7 +106,7 @@ export default function Login() {
           <View className="w-full max-w-[480px] self-center">
             <View className="items-center mb-8">
               <View className="bg-[#6EA4D7] h-3 w-16 rounded-md mb-3" />
-              <Text className="text-[34px] font-bold text-[#6EA4D7] mb-1">EcoChain</Text>
+              <Text className="text-[34px] font-bold text-[#6EA4D7] mb-1">EcoLekta</Text>
               <Text className="text-[15px] text-[#4B5563]">Smart Recycling System</Text>
             </View>
 

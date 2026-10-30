@@ -45,9 +45,17 @@ export function parseQrSessionPayload(raw: string): QrParseResult | null {
   }
 }
 
+export interface SendPhoneOtpResult {
+  ok: boolean;
+  termsVersion?: string;
+  message?: string;
+  retryAfterSeconds?: number;
+  retryAfterMinutes?: number;
+}
+
 export async function sendPhoneOtp(
   phoneNumber: string,
-): Promise<{ ok: boolean; termsVersion?: string; message?: string }> {
+): Promise<SendPhoneOtpResult> {
   try {
     const response = await fetch(SEND_OTP_ENDPOINT, {
       method: "POST",
@@ -58,19 +66,25 @@ export async function sendPhoneOtp(
     const body = (await response.json().catch(() => null)) as {
       termsVersion?: string;
       message?: string;
+      retryAfterSeconds?: number;
+      retryAfterMinutes?: number;
     } | null;
 
-    if (response.ok) return { ok: true, termsVersion: body?.termsVersion };
+    if (response.ok && typeof body?.termsVersion === "string" && body.termsVersion)
+      return { ok: true, termsVersion: body.termsVersion };
+    const retry = body?.retryAfterSeconds ?? (body?.retryAfterMinutes ?? 0) * 60;
 
     return {
       ok: false,
-      message: body?.message ?? `OTP request failed (${response.status}).`,
+      message: response.ok ? "Could not request a verification code. Please try again later."
+        : body?.message ?? `OTP request failed (${response.status}).`,
+      retryAfterSeconds: Number.isFinite(retry) && retry > 0 ? Math.ceil(retry) : undefined,
     };
   } catch {
     return {
       ok: false,
       message:
-        "Cannot reach the EcoChain server. Check the kiosk's connection.",
+        "Cannot reach the EcoLekta server. Check the kiosk's connection.",
     };
   }
 }
@@ -105,7 +119,7 @@ export async function verifyPhoneOtp(
     return {
       ok: false,
       message:
-        "Cannot reach the EcoChain server. Check the kiosk's connection.",
+        "Cannot reach the EcoLekta server. Check the kiosk's connection.",
     };
   }
 }

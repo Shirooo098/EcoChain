@@ -33,7 +33,7 @@ export const getDashboard = (req: Request, res: Response) => {
   res.json({
     success: true,
     message:
-      "Welcome to the EcoChain dashboard! Your session is authenticated and SMS verified.",
+      "Welcome to the EcoLekta dashboard! Your session is authenticated and SMS verified.",
     user: projectUserMetadata(req.user),
   });
 };

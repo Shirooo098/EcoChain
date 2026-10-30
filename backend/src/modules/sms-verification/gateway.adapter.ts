@@ -41,7 +41,7 @@ export class SemaphoreNetworkAdapter implements SMSGatewayAdapter {
   ): Promise<{ success: boolean; messageId?: string }> {
     const message = messageTemplate
       ? messageTemplate.replace("{{code}}", code)
-      : `Your EcoChain verification code is ${code}. Never share this code with anyone.`;
+      : `Your EcoLekta verification code is ${code}. Never share this code with anyone.`;
 
     try {
       const response = await fetch(this.endpoint, {

@@ -410,4 +410,3 @@ export const listAllRedemptions = async (
     });
   }
 };
-

@@ -100,7 +100,7 @@ export const LoginPage: React.FC = () => {
             <Shield className="h-6 w-6" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight">
-            EcoChain Governance Portal
+            EcoLekta Governance Portal
           </h1>
           <p className="text-sm text-muted-foreground">
             Sign in to access administration & moderation tools

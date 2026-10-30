@@ -56,7 +56,16 @@ async function runOtpThrottlingGate(req: Request, res: Response, next: NextFunct
     const kioskRecord = await incrementThrottle(`kiosk:${kioskId}`, now);
 
     if (kioskRecord.count > 30) {
-      res.status(429).json({ error: "Too Many Requests", code: "OTP_THROTTLE_LIMIT_EXCEEDED" });
+      const retryAfterSeconds = Math.max(1, Math.ceil((WINDOW_MS - (Date.now() - kioskRecord.firstRequestTimestamp.getTime())) / 1000));
+      const minutesRemaining = Math.ceil(retryAfterSeconds / 60);
+      res.setHeader("Retry-After", String(retryAfterSeconds));
+      res.status(429).json({
+        error: "Too Many Requests",
+        message: `Kiosk OTP request budget exceeded (maximum 30 requests within a 15-minute window). Please try again in approximately ${minutesRemaining} minute(s).`,
+        code: "OTP_THROTTLE_LIMIT_EXCEEDED",
+        retryAfterMinutes: minutesRemaining,
+        retryAfterSeconds,
+      });
 
       return;
     }
@@ -65,7 +74,16 @@ async function runOtpThrottlingGate(req: Request, res: Response, next: NextFunct
       const phoneRecord = await incrementThrottle(`phone:${phone}`, now);
 
       if (phoneRecord.count > MAX_REQUESTS) {
-        res.status(429).json({ error: "Too Many Requests", code: "OTP_THROTTLE_LIMIT_EXCEEDED" });
+        const retryAfterSeconds = Math.max(1, Math.ceil((WINDOW_MS - (Date.now() - phoneRecord.firstRequestTimestamp.getTime())) / 1000));
+        const minutesRemaining = Math.ceil(retryAfterSeconds / 60);
+        res.setHeader("Retry-After", String(retryAfterSeconds));
+        res.status(429).json({
+          error: "Too Many Requests",
+          message: `SMS OTP request budget exceeded (maximum ${MAX_REQUESTS} requests per telephone number within a 15-minute window). Please try again in approximately ${minutesRemaining} minute(s).`,
+          code: "OTP_THROTTLE_LIMIT_EXCEEDED",
+          retryAfterMinutes: minutesRemaining,
+          retryAfterSeconds,
+        });
 
         return;
       }
@@ -79,8 +97,16 @@ async function runOtpThrottlingGate(req: Request, res: Response, next: NextFunct
   const ipRecord = await incrementThrottle(`ip:${ip}`, now);
 
   if (ipRecord.count > MAX_REQUESTS) {
-    const minutesRemaining = Math.ceil((WINDOW_MS - (Date.now() - ipRecord.firstRequestTimestamp.getTime())) / 60000);
-    res.status(429).json({ error: "Too Many Requests", message: `SMS OTP request budget exceeded (maximum ${MAX_REQUESTS} requests per IP address within a 15-minute window). Please try again in approximately ${minutesRemaining} minute(s).`, code: "OTP_THROTTLE_LIMIT_EXCEEDED", retryAfterMinutes: minutesRemaining });
+    const retryAfterSeconds = Math.max(1, Math.ceil((WINDOW_MS - (Date.now() - ipRecord.firstRequestTimestamp.getTime())) / 1000));
+    const minutesRemaining = Math.ceil(retryAfterSeconds / 60);
+    res.setHeader("Retry-After", String(retryAfterSeconds));
+    res.status(429).json({
+      error: "Too Many Requests",
+      message: `SMS OTP request budget exceeded (maximum ${MAX_REQUESTS} requests per IP address within a 15-minute window). Please try again in approximately ${minutesRemaining} minute(s).`,
+      code: "OTP_THROTTLE_LIMIT_EXCEEDED",
+      retryAfterMinutes: minutesRemaining,
+      retryAfterSeconds,
+    });
 
     return;
   }
@@ -89,8 +115,16 @@ async function runOtpThrottlingGate(req: Request, res: Response, next: NextFunct
     const phoneRecord = await incrementThrottle(`phone:${phone}`, now);
 
     if (phoneRecord.count > MAX_REQUESTS) {
-      const minutesRemaining = Math.ceil((WINDOW_MS - (Date.now() - phoneRecord.firstRequestTimestamp.getTime())) / 60000);
-      res.status(429).json({ error: "Too Many Requests", message: `SMS OTP request budget exceeded (maximum ${MAX_REQUESTS} requests per telephone number within a 15-minute window). Please try again in approximately ${minutesRemaining} minute(s).`, code: "OTP_THROTTLE_LIMIT_EXCEEDED", retryAfterMinutes: minutesRemaining });
+      const retryAfterSeconds = Math.max(1, Math.ceil((WINDOW_MS - (Date.now() - phoneRecord.firstRequestTimestamp.getTime())) / 1000));
+      const minutesRemaining = Math.ceil(retryAfterSeconds / 60);
+      res.setHeader("Retry-After", String(retryAfterSeconds));
+      res.status(429).json({
+        error: "Too Many Requests",
+        message: `SMS OTP request budget exceeded (maximum ${MAX_REQUESTS} requests per telephone number within a 15-minute window). Please try again in approximately ${minutesRemaining} minute(s).`,
+        code: "OTP_THROTTLE_LIMIT_EXCEEDED",
+        retryAfterMinutes: minutesRemaining,
+        retryAfterSeconds,
+      });
 
       return;
     }

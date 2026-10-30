@@ -152,7 +152,7 @@ app.use("/api/v1", protectedRouter);
 app.get("/health", (req: Request, res: Response) => {
   res.json({
     status: "ok",
-    service: "EcoChain Backend API",
+    service: "EcoLekta Backend API",
     database: "Neon PostgreSQL (Direct Pool)",
     auth: "Better-Auth (Web & Mobile supported)",
     timestamp: new Date().toISOString(),
@@ -169,7 +169,7 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
 
 if (process.env.NODE_ENV !== "test") {
   app.listen(PORT, () => {
-    console.log(`🚀 EcoChain Backend API server running on port ${PORT}`);
+    console.log(`🚀 EcoLekta Backend API server running on port ${PORT}`);
     console.log(`🔒 Better-Auth mounted at: http://localhost:${PORT}/api/auth`);
     console.log(`📱 Supports Web Cookies & Mobile Bearer Tokens`);
   });

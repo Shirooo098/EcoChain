@@ -145,7 +145,7 @@ export const DashboardPage: React.FC = () => {
           </h2>
 
           <p className="ui-label text-muted-foreground">
-            Welcome to the EcoChain Governance Portal.
+            Welcome to the EcoLekta Governance Portal.
           </p>
         </div>
 

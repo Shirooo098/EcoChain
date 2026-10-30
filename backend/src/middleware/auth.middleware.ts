@@ -49,7 +49,7 @@ export const requireAuth = async (
       res.status(403).json({
         error: "Account Banned",
         code: "ACCOUNT_RESTRICTED",
-        message: "This account is not permitted to access EcoChain.",
+        message: "This account is not permitted to access EcoLekta.",
       });
 
       return;

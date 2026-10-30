@@ -15,7 +15,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Cleanup resources on shutdown if necessary
 
 
-app = FastAPI(title="EcoChain ML Service", lifespan=lifespan)
+app = FastAPI(title="EcoLekta ML Service", lifespan=lifespan)
 
 
 @app.get("/health", tags=["Monitoring"])
