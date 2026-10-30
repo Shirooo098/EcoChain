@@ -17,15 +17,12 @@ export function SecuritySection({ role }: SecuritySectionProps) {
     setRevoking(true);
 
     try {
-      // NOTE: confirm this against your installed better-auth version's client
-      // API before relying on it — the admin plugin exposes session revocation,
-      // but the exact method name (authClient.revokeSessions vs.
-      // authClient.admin.revokeUserSessions, etc.) depends on your version.
-      await authClient.revokeSessions();
+      // revokeSessions would also end this session; revokeOtherSessions keeps it
+      await authClient.revokeOtherSessions();
       toast.success("Signed out of all other devices.");
     } catch (error) {
       console.error("Failed to revoke sessions", error);
-      toast.error("Couldn't revoke sessions. Check the console for details.");
+      toast.error("Couldn't sign out other devices. Try again.");
     } finally {
       setRevoking(false);
     }
@@ -48,13 +45,13 @@ export function SecuritySection({ role }: SecuritySectionProps) {
 
       <div className="flex items-center justify-between border-t pt-4">
         <div>
-          <p className="text-sm font-medium text-foreground">Sign out of all devices</p>
+          <p className="text-sm font-medium text-foreground">Sign out of other devices</p>
           <p className="text-xs text-muted-foreground">
             Immediately revokes every active session except this one.
           </p>
         </div>
         <Button variant="outline" onClick={handleRevokeAllSessions} disabled={revoking}>
-          {revoking ? "Revoking..." : "Revoke all sessions"}
+          {revoking ? "Signing out..." : "Sign out other devices"}
         </Button>
       </div>
     </SettingsSection>

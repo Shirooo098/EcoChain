@@ -46,7 +46,7 @@ function StatusPill({ status }: { status: string }) {
     <span
       className={`rounded-full px-2 py-0.5 text-[11px] font-medium capitalize ${
         isSent
-          ? "bg-emerald-500/15 text-emerald-400"
+          ? "bg-success/10 text-success"
           : "bg-muted text-muted-foreground"
       }`}
     >
@@ -58,7 +58,7 @@ function StatusPill({ status }: { status: string }) {
 function PriorityPill({ priority }: { priority?: string }) {
   if (priority === "high") {
     return (
-      <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-medium text-red-500">
+      <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-medium text-destructive">
         High
       </span>
     );
@@ -66,7 +66,7 @@ function PriorityPill({ priority }: { priority?: string }) {
 
   if (priority === "low") {
     return (
-      <span className="rounded-full bg-slate-500/20 px-2 py-0.5 text-[11px] font-medium text-slate-500">
+      <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
         Low
       </span>
     );

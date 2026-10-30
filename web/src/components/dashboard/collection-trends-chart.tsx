@@ -14,6 +14,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts"
+import { WASTE_COLORS } from "@/lib/waste-colors"
 
 export interface CollectionTrendPoint {
   month: string
@@ -41,16 +42,6 @@ export const CollectionTrendsChart: React.FC<CollectionTrendsChartProps> = ({
       <CardContent className="h-80">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data} margin={{ left: -20, right: 10, top: 10 }}>
-            <defs>
-              <linearGradient id="paperGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="hsl(38 92% 50%)" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="hsl(38 92% 50%)" stopOpacity={0} />
-              </linearGradient>
-              <linearGradient id="plasticGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
-                <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-              </linearGradient>
-            </defs>
             <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
             <XAxis
               dataKey="month"
@@ -74,17 +65,19 @@ export const CollectionTrendsChart: React.FC<CollectionTrendsChartProps> = ({
             <Area
               type="monotone"
               dataKey="paperCardboard"
-              stroke="hsl(38 92% 50%)"
+              stroke={WASTE_COLORS.paper}
               strokeWidth={2}
-              fill="url(#paperGradient)"
+              fill={WASTE_COLORS.paper}
+              fillOpacity={0.12}
               name="Paper/Cardboard"
             />
             <Area
               type="monotone"
               dataKey="plastic"
-              stroke="hsl(var(--primary))"
+              stroke={WASTE_COLORS.plastic}
               strokeWidth={2}
-              fill="url(#plasticGradient)"
+              fill={WASTE_COLORS.plastic}
+              fillOpacity={0.12}
               name="Plastic"
             />
           </AreaChart>

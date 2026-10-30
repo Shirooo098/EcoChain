@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react"
-import { DashboardHeader } from "@/components/dashboard/dashboard-header"
 import { UserTable } from "@/components/user-management/user-table"
 import { api } from "@/lib/api"
 import type { Role } from "@/types/auth"
 import type { UserEntry } from "@/types/user"
+import { PageShell } from "@/components/layout/page-shell";
 
 export const UserManagementPage: React.FC = () => {
   const [users, setUsers] = useState<UserEntry[]>([])
@@ -90,34 +90,28 @@ export const UserManagementPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground transition-colors">
-      <DashboardHeader />
+    <PageShell
+      title="User Management"
+      description="Review portal users, change their roles, and ban or remove accounts."
+    >
 
-      <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
-        <div className="space-y-1">
-          <h2 className="ui-label text-2xl font-bold tracking-tight">
-            User Management
-          </h2>
+      {error && (
+        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          {error}
         </div>
+      )}
 
-        {error && (
-          <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
-            {error}
-          </div>
-        )}
-
-        {loading ? (
-          <p className="text-sm text-muted-foreground ui-label">Loading users...</p>
-        ) : (
-          <UserTable
-            users={users}
-            onRoleChange={handleRoleChange}
-            onBan={handleBan}
-            onUnban={handleUnban}
-            onRemove={handleRemove}
-          />
-        )}
-      </main>
-    </div>
+      {loading ? (
+        <p role="status" className="text-sm text-muted-foreground">Loading users…</p>
+      ) : (
+        <UserTable
+          users={users}
+          onRoleChange={handleRoleChange}
+          onBan={handleBan}
+          onUnban={handleUnban}
+          onRemove={handleRemove}
+        />
+      )}
+    </PageShell>
   )
 }

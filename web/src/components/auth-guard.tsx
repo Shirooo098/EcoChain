@@ -12,7 +12,7 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({ requireAuth = true, allowe
 
   if (isLoading) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-500">
+      <div role="status" className="flex h-screen w-screen items-center justify-center bg-background text-muted-foreground">
         Loading session...
       </div>
     )

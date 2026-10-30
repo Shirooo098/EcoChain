@@ -15,9 +15,9 @@ export interface RecentTransactionsTableProps {
 }
 
 const statusConfig: Record<TransactionStatus, { label: string; className: string }> = {
-  verified: { label: "Verified", className: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
-  pending: { label: "Pending", className: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
-  rejected: { label: "Rejected", className: "bg-red-500/10 text-red-600 dark:text-red-400" },
+  verified: { label: "Verified", className: "bg-success/10 text-success" },
+  pending: { label: "Pending", className: "bg-warning/10 text-warning" },
+  rejected: { label: "Rejected", className: "bg-destructive/10 text-destructive" },
 }
 
 function summarizeItems(entry: TransactionRecord): string {

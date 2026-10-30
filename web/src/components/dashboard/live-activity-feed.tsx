@@ -29,19 +29,22 @@ export const LiveActivityFeed: React.FC<LiveActivityFeedProps> = ({
     <Card>
       <CardHeader className="flex-row items-center justify-between space-y-0">
         <CardTitle className="text-base font-semibold ui-label">
-          Live Activity Feed
+          Activity Feed
         </CardTitle>
-        <button
-          onClick={onViewAll}
-          className="text-sm font-medium text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 hover:underline"
-        >
-          View All
-          <ArrowUpRight className="h-3.5 w-3.5" />
-        </button>
+        {onViewAll && (
+          <button
+            type="button"
+            onClick={onViewAll}
+            className="text-sm font-medium text-link inline-flex items-center gap-1 hover:underline"
+          >
+            View all transactions
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </button>
+        )}
       </CardHeader>
       <CardContent>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[560px] text-sm">
             <thead>
               <tr className="text-left text-xs text-muted-foreground border-b border-border ui-label">
                 <th className="pb-2 font-medium">Transaction ID</th>
@@ -64,7 +67,7 @@ export const LiveActivityFeed: React.FC<LiveActivityFeedProps> = ({
                   <td className="py-3">
                     <div className="flex flex-wrap gap-1.5">
                       {entry.materials.map((material) => (
-                        <Badge key={material}>{material}</Badge>
+                        <Badge key={material} variant="outline">{material}</Badge>
                       ))}
                     </div>
                   </td>

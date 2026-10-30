@@ -8,6 +8,7 @@ import { ThemeProvider } from "@/context/theme-context";
 
 import { AuthGuard } from "@/components/auth-guard";
 import { AppLayout } from "@/components/layout/app-layout";
+import { Toaster } from "@/components/ui/sonner";
 
 // Pages
 import { LoginPage } from "@/pages/login";
@@ -144,6 +145,7 @@ export function App() {
                 }
               />
             </Routes>
+            <Toaster />
           </BrowserRouter>
         </AuthProvider>
       </ThemeProvider>

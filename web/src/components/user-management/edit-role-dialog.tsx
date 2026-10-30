@@ -25,11 +25,21 @@ export interface EditRoleDialogProps {
   onSave: (userId: string, role: Role) => void
 }
 
-const roleOptions: { value: Role; label: string }[] = [
-  { value: "user", label: "User" },
-  { value: "moderator", label: "Moderator" },
-  { value: "admin", label: "Admin" },
+const roleOptions: { value: Role; label: string; consequence: string }[] = [
+  { value: "user", label: "User", consequence: "Mobile app only. No access to this portal." },
+  {
+    value: "moderator",
+    label: "Moderator",
+    consequence: "Can use this portal to verify redemptions, answer support tickets, and post announcements.",
+  },
+  {
+    value: "admin",
+    label: "Admin",
+    consequence: "Full portal access, including changing roles, banning or removing users, and system settings.",
+  },
 ]
+
+const roleRank: Record<Role, number> = { user: 0, moderator: 1, admin: 2 }
 
 const roleSchema = z.enum(["user", "moderator", "admin"])
 
@@ -47,6 +57,11 @@ export const EditRoleDialog: React.FC<EditRoleDialogProps> = ({
 
   if (!user) return null
 
+  const selected = roleOptions.find((option) => option.value === selectedRole)
+  const promotingToAdmin = selectedRole === "admin" && user.role !== "admin"
+  const demoting = roleRank[selectedRole] < roleRank[user.role]
+  const risky = promotingToAdmin || demoting
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -54,8 +69,11 @@ export const EditRoleDialog: React.FC<EditRoleDialogProps> = ({
           <DialogTitle>Change role for {user.name}</DialogTitle>
         </DialogHeader>
 
+        <label htmlFor="edit-role" className="text-xs font-medium text-muted-foreground ui-label">
+          Role
+        </label>
         <Select value={selectedRole} onValueChange={(v) => setSelectedRole(v as Role)}>
-          <SelectTrigger>
+          <SelectTrigger id="edit-role" aria-describedby="edit-role-consequence">
             <SelectValue placeholder="Select role" />
           </SelectTrigger>
           <SelectContent>
@@ -66,18 +84,25 @@ export const EditRoleDialog: React.FC<EditRoleDialogProps> = ({
             ))}
           </SelectContent>
         </Select>
+        <p
+          id="edit-role-consequence"
+          className={risky ? "text-sm font-medium text-destructive" : "text-sm text-muted-foreground"}
+        >
+          {selected?.consequence}
+        </p>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button
+            variant={risky ? "destructive" : "default"}
             onClick={() => {
               onSave(user.id, roleSchema.parse(selectedRole))
               onOpenChange(false)
             }}
           >
-            Save changes
+            {promotingToAdmin ? "Make admin" : demoting ? `Demote to ${selected?.label}` : "Save changes"}
           </Button>
         </DialogFooter>
       </DialogContent>

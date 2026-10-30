@@ -10,14 +10,8 @@ import {
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
+import { WASTE_COLORS as MATERIAL_COLORS } from "@/lib/waste-colors";
 import type { MonthlyRecovery } from "@/types/analytics";
-
-const MATERIAL_COLORS: Record<"plastic" | "paper" | "glass" | "metal", string> = {
-  plastic: "#60a5fa",
-  paper: "#f59e0b",
-  glass: "#34d399",
-  metal: "#9ca3af",
-};
 
 interface MaterialRecoveryChartProps {
   data: MonthlyRecovery[];
@@ -57,13 +51,15 @@ export function MaterialRecoveryChart({ data }: MaterialRecoveryChartProps) {
                   color: "hsl(var(--popover-foreground))",
                 }}
               />
-              <Bar dataKey="plastic" stackId="materials" fill={MATERIAL_COLORS.plastic} />
-              <Bar dataKey="paper" stackId="materials" fill={MATERIAL_COLORS.paper} />
-              <Bar dataKey="glass" stackId="materials" fill={MATERIAL_COLORS.glass} />
+              <Bar dataKey="plastic" stackId="materials" fill={MATERIAL_COLORS.plastic} stroke="hsl(var(--card))" strokeWidth={1} />
+              <Bar dataKey="paper" stackId="materials" fill={MATERIAL_COLORS.paper} stroke="hsl(var(--card))" strokeWidth={1} />
+              <Bar dataKey="glass" stackId="materials" fill={MATERIAL_COLORS.glass} stroke="hsl(var(--card))" strokeWidth={1} />
               <Bar
                 dataKey="metal"
                 stackId="materials"
                 fill={MATERIAL_COLORS.metal}
+                stroke="hsl(var(--card))"
+                strokeWidth={1}
                 radius={[4, 4, 0, 0]}
               />
             </BarChart>
@@ -71,11 +67,11 @@ export function MaterialRecoveryChart({ data }: MaterialRecoveryChartProps) {
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-          {(Object.keys(MATERIAL_COLORS) as Array<keyof typeof MATERIAL_COLORS>).map((key) => (
+          {Object.entries(MATERIAL_COLORS).map(([key, color]) => (
             <div key={key} className="flex items-center gap-1.5 capitalize">
               <span
                 className="size-2.5 rounded-sm"
-                style={{ backgroundColor: MATERIAL_COLORS[key] }}
+                style={{ backgroundColor: color }}
               />
               {key}
             </div>

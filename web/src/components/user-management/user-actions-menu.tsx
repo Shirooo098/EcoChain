@@ -65,7 +65,7 @@ export const UserActionsMenu: React.FC<UserActionsMenuProps> = ({
           <DropdownMenuSeparator />
           <DropdownMenuItem
             onClick={() => setRemoveDialogOpen(true)}
-            className="text-red-600 dark:text-red-400"
+            className="text-destructive"
           >
             <Trash2 className="w-4 h-4" />
             Remove User

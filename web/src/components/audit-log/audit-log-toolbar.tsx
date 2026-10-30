@@ -45,14 +45,14 @@ export const AuditLogToolbar: React.FC<AuditLogToolbarProps> = ({
 
       <label className="flex items-center gap-2 text-sm">
         <span className="sr-only">Action type</span>
-        <select aria-label="Action type" value={selectedActionType ?? ""} onChange={(e) => onActionTypeChange((e.target.value || undefined) as AuditActionType | undefined)} className="h-9 rounded-md border border-input bg-background px-3 text-sm">
+        <select aria-label="Action type" value={selectedActionType ?? ""} onChange={(e) => onActionTypeChange((e.target.value || undefined) as AuditActionType | undefined)} className="h-9 rounded-md border border-field bg-background px-3 text-sm">
           <option value="">All action types</option>
           {actionTypes.map((type) => <option key={type} value={type}>{ACTION_TYPE_LABELS[type]}</option>)}
         </select>
       </label>
       <label className="flex items-center gap-2 text-sm">
         <span className="sr-only">Actor role</span>
-        <select aria-label="Actor role" value={selectedRole ?? ""} onChange={(e) => onRoleChange((e.target.value || undefined) as AuditActorRole | undefined)} className="h-9 rounded-md border border-input bg-background px-3 text-sm">
+        <select aria-label="Actor role" value={selectedRole ?? ""} onChange={(e) => onRoleChange((e.target.value || undefined) as AuditActorRole | undefined)} className="h-9 rounded-md border border-field bg-background px-3 text-sm">
           <option value="">All roles</option>
           {roles.map((role) => <option key={role} value={role}>{role.charAt(0).toUpperCase() + role.slice(1)}</option>)}
         </select>
