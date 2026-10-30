@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "EcoChain Kiosk touchscreen UI served on the Raspberry Pi in Chromium kiosk mode",
+  "description": "EcoLekta Kiosk touchscreen UI served on the Raspberry Pi in Chromium kiosk mode",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

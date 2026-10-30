@@ -179,7 +179,7 @@ export default function Notification() {
   </Text>
 
   <Text style={styles.headerSubtitle}>
-    Stay updated with EcoChain
+    Stay updated with EcoLekta
   </Text>
 </View>
         {offline && <Text style={styles.offline}>Offline</Text>}
@@ -552,5 +552,5 @@ headerSubtitle: {
     fontWeight: "700",
     fontSize: moderateScale(12),
   },
-  
+
 });

@@ -123,7 +123,7 @@ export default function AccountSettingsScreen({
         <View>
           <Text style={styles.headerTitle}>Account settings</Text>
           <Text style={styles.headerSubtitle}>
-            Manage your EcoChain identity
+            Manage your EcoLekta identity
           </Text>
         </View>
       </View>

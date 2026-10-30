@@ -230,7 +230,7 @@ export default function Scan() {
             style={[styles.actionRail, { width: cameraWidth }]}
             accessibilityRole="button"
             accessibilityLabel="Generate Deposit Pass"
-            accessibilityHint="For recycling at an EcoChain kiosk."
+            accessibilityHint="For recycling at an EcoLekta kiosk."
             onPress={() => setShowDepositPass(true)}
           >
             <View style={styles.railIconContainer}>
@@ -239,7 +239,7 @@ export default function Scan() {
             <View style={styles.railTextContainer}>
               <Text style={styles.railTitle}>Generate Deposit Pass</Text>
               <Text style={styles.railCaption}>
-                For recycling at an EcoChain kiosk.
+                For recycling at an EcoLekta kiosk.
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color="#8E9892" />

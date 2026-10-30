@@ -263,7 +263,7 @@ export default function EditProfileScreen({
           <View>
             <Text style={styles.headerTitle}>Edit profile</Text>
             <Text style={styles.headerSubtitle}>
-              Visible to the EcoChain community
+              Visible to the EcoLekta community
             </Text>
           </View>
         </View>

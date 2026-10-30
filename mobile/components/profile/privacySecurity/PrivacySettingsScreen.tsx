@@ -24,7 +24,7 @@ const VISIBILITY_OPTIONS: VisibilityOption[] = [
   {
     key: "public",
     label: "Public",
-    subtitle: "Anyone in EcoChain can view your profile and see you on the leaderboard",
+    subtitle: "Anyone in EcoLekta can view your profile and see you on the leaderboard",
   },
   {
     key: "community",

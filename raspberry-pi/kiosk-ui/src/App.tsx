@@ -23,12 +23,17 @@ import { SYNC_INTERVAL_MS } from "./lib/config";
 
 type Screen =
   | { name: "idle" }
-  | { name: "auth-phone" }
+  | {
+      name: "auth-phone";
+      initialPhoneNumber?: string;
+      initialTermsAccepted?: boolean;
+    }
   | {
       name: "auth-otp";
       phoneNumber: string;
       termsAccepted: boolean;
       termsVersion: string;
+
     }
   | { name: "scan" }
   | { name: "rejected" }
@@ -38,6 +43,7 @@ type Screen =
 
 export default function App() {
   const online = useOnline();
+  const [otpRetryAt, setOtpRetryAt] = useState(0);
   const [screen, setScreen] = useState<Screen>({ name: "idle" });
   const [reservationId, setReservationId] = useState<string | null>(null);
   const [items, setItems] = useState<PendingItem[]>([]);
@@ -115,12 +121,17 @@ export default function App() {
     case "auth-phone":
       return (
         <ManualPhoneScreen
+          retryAt={otpRetryAt}
+          onRetryAt={setOtpRetryAt}
+          initialPhoneNumber={screen.initialPhoneNumber}
+          initialTermsAccepted={screen.initialTermsAccepted}
           onCodeSent={(phoneNumber, termsAccepted, termsVersion) =>
             setScreen({
               name: "auth-otp",
               phoneNumber,
               termsAccepted,
               termsVersion,
+
             })
           }
           onCancel={() => setScreen({ name: "idle" })}
@@ -132,11 +143,19 @@ export default function App() {
           phoneNumber={screen.phoneNumber}
           termsAccepted={screen.termsAccepted}
           termsVersion={screen.termsVersion}
+          retryAt={otpRetryAt}
+          onRetryAt={setOtpRetryAt}
           onVerified={(token) => {
             setReservationId(token);
             setScreen({ name: "scan" });
           }}
-          onCancel={() => setScreen({ name: "idle" })}
+          onCancel={() =>
+            setScreen({
+              name: "auth-phone",
+              initialPhoneNumber: screen.phoneNumber,
+              initialTermsAccepted: screen.termsAccepted,
+            })
+          }
         />
       );
     case "scan":

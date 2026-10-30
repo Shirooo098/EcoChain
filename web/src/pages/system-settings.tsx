@@ -16,7 +16,7 @@ import type {
 } from "@/types/system-settings";
 
 const INITIAL_GENERAL: GeneralSettings = {
-  organizationName: "EcoChain",
+  organizationName: "EcoLekta",
   contactEmail: "admin@ecochain.ph",
   pointsToPesoRate: 100,
   timezone: "Asia/Manila",

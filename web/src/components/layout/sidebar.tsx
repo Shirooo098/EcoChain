@@ -195,7 +195,7 @@ export function Sidebar() {
 
             {!collapsed && (
               <span className="whitespace-nowrap text-base font-semibold text-white">
-                EcoChain
+                EcoLekta
               </span>
             )}
           </div>

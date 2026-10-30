@@ -93,12 +93,12 @@ export default function Home() {
 
           {/* IMPACT */}
           <ImpactCard />
-          
+
           {/* RECENT TRANSACTIONS */}
           <RecentTransaction
             history={history}
             loading={loading}
-            onViewAll={() => router.push("/(tabs)/home/transaction-history")}
+            onViewAll={() => router.push("./transaction-history")}
           />
         </ScrollView>
       </LinearGradient>

@@ -37,7 +37,7 @@ export function IdleScreen({
       const parsed = parseQrSessionPayload(raw);
       if (!parsed) {
         setQrMessage(
-          "That QR code is not an EcoChain pass. Show the code from the mobile app.",
+          "That QR code is not an EcoLekta pass. Show the code from the mobile app.",
         );
         return;
       }
@@ -82,7 +82,7 @@ export function IdleScreen({
       <header className="text-center">
         <div className="mb-3 text-6xl font-black tracking-tight">
           <span className="text-emerald-600">Eco</span>
-          <span className="text-sky-500">Chain</span>
+          <span className="text-sky-500">Lekta</span>
         </div>
         <p className="text-2xl font-semibold text-slate-700">
           Welcome! Ready to recycle?

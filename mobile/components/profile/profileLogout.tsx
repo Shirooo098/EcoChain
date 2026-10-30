@@ -82,7 +82,7 @@ export default function ProfileLogout({
           },
         ]}
       >
-        EcoChain {version} · © {orgLabel}
+        EcoLekta {version} · © {orgLabel}
       </Text>
 
       {/* Logout confirmation bottom sheet */}
@@ -126,7 +126,7 @@ export default function ProfileLogout({
 
             {/* Title */}
             <Text style={styles.modalTitle}>
-              Sign out of EcoChain?
+              Sign out of EcoLekta?
             </Text>
 
             {/* Description */}

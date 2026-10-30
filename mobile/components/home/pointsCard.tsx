@@ -132,7 +132,7 @@ export default function PointsCard({
             </Text>
           </View>
 
-          
+
 {showButton && (
   <Pressable
     onPress={() => router.push("/(tabs)/reward")}
