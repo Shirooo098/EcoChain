@@ -24,7 +24,7 @@ export default function ContactSupportRoute() {
             "Ticket submitted",
             "Our team will reply to your email within one business day.",
           );
-          router.back();
+          router.replace("/profile/support-tickets");
         } catch (error) {
           Alert.alert(
             "Couldn't submit ticket",

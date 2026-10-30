@@ -132,3 +132,39 @@ export const updateTicketStatus = async (req: Request, res: Response) => {
     return res.status(500).json({ error: "Failed to update support ticket." });
   }
 };
+
+// GET /api/v1/user/support/mine
+export const listMyTickets = async (req: Request, res: Response) => {
+  try {
+    const rows = await db
+      .select()
+      .from(supportTicket)
+      .where(eq(supportTicket.userId, req.user.id))
+      .orderBy(desc(supportTicket.createdAt))
+      .limit(100);
+
+    return res.json({ data: rows.map(serializeTicket) });
+  } catch (error) {
+    console.error("Failed to load user support tickets:", error);
+    return res.status(500).json({ error: "Failed to load your support tickets." });
+  }
+};
+
+// GET /api/v1/user/support/mine/:id
+export const getMyTicket = async (req: Request, res: Response) => {
+  try {
+    const [row] = await db
+      .select()
+      .from(supportTicket)
+      .where(and(eq(supportTicket.id, String(req.params.id)), eq(supportTicket.userId, req.user.id)))
+      .limit(1);
+
+    if (!row) {
+      return res.status(404).json({ error: "Support ticket not found." });
+    }
+    return res.json({ data: serializeTicket(row) });
+  } catch (error) {
+    console.error("Failed to load support ticket:", error);
+    return res.status(500).json({ error: "Failed to load support ticket." });
+  }
+};

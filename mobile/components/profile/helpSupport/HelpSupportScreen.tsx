@@ -32,6 +32,7 @@ type HelpSupportScreenProps = {
   supportHours?: string;
   onHelpCenter?: () => void;
   onContactSupport?: () => void;
+  onMyTickets?: () => void;
   onSendFeedback?: () => void;
 };
 
@@ -41,6 +42,7 @@ export default function HelpSupportScreen({
   supportHours = "CEMO support is available Monday to Saturday, 8:00 AM – 6:00 PM.",
   onHelpCenter,
   onContactSupport,
+  onMyTickets,
   onSendFeedback,
 }: HelpSupportScreenProps) {
   const insets = useSafeAreaInsets();
@@ -74,6 +76,13 @@ export default function HelpSupportScreen({
           subtitle: "Chat, email, hotline, or report an issue",
           icon: "chatbubble-outline",
           onPress: onContactSupport,
+        },
+        {
+          key: "my-tickets",
+          label: "My support tickets",
+          subtitle: "Check the status of tickets you've sent",
+          icon: "document-text-outline",
+          onPress: onMyTickets,
         },
         {
           key: "send-feedback",

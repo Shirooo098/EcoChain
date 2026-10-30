@@ -5,11 +5,13 @@ import {
   requireModeratorOrAdmin,
   requireWebGovernance,
 } from "../../middleware/auth.middleware";
-import { listTickets, submitTicket, updateTicketStatus } from "./support.controller";
+import { getMyTicket, listMyTickets, listTickets, submitTicket, updateTicketStatus } from "./support.controller";
 
 export const userSupportRouter = Router();
 
 userSupportRouter.post("/", ...requireCompletedMobileUser, submitTicket);
+userSupportRouter.get("/mine", ...requireCompletedMobileUser, listMyTickets);
+userSupportRouter.get("/mine/:id", ...requireCompletedMobileUser, getMyTicket);
 
 export const adminSupportRouter = Router();
 

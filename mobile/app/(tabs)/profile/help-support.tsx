@@ -9,6 +9,7 @@ export default function HelpSupportRoute() {
       onBack={() => router.back()}
       onHelpCenter={() => router.push("/profile/help-center")}
       onContactSupport={() => router.push("/profile/contact-support")}
+      onMyTickets={() => router.push("/profile/support-tickets")}
       // onSendFeedback={() => router.push("/profile/send-feedback")}
     />
   );
