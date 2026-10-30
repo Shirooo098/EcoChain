@@ -3,7 +3,14 @@ import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { db } from "../../lib/db";
 import { supportTicket, user } from "../../lib/schema";
-import { ACTIVE_STATUSES, OPEN_TICKET_CAP, canSubmitTicket, submitTicketSchema } from "./support.rules";
+import { writeAuditEvent } from "../audit-log/audit.persistence";
+import {
+  ACTIVE_STATUSES,
+  OPEN_TICKET_CAP,
+  canSubmitTicket,
+  submitTicketSchema,
+  updateStatusSchema,
+} from "./support.rules";
 
 type TicketRow = typeof supportTicket.$inferSelect;
 
@@ -69,5 +76,59 @@ export const listTickets = async (_req: Request, res: Response) => {
   } catch (error) {
     console.error("Failed to load support tickets:", error);
     return res.status(500).json({ error: "Failed to load support tickets." });
+  }
+};
+
+// PATCH /api/v1/admin/support/tickets/:id
+// Staff may move a ticket to any status; reopening ignores the per-user cap.
+export const updateTicketStatus = async (req: Request, res: Response) => {
+  const parsed = updateStatusSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Invalid ticket status." });
+  }
+
+  const id = String(req.params.id);
+  const next = parsed.data.status;
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [current] = await tx.select().from(supportTicket).where(eq(supportTicket.id, id)).limit(1);
+      if (!current) return null;
+      if (current.status === next) return current;
+
+      const [updated] = await tx
+        .update(supportTicket)
+        .set({ status: next, resolvedAt: next === "resolved" ? new Date() : null })
+        .where(eq(supportTicket.id, id))
+        .returning();
+
+      await writeAuditEvent(tx, {
+        actorId: req.user.id,
+        actorName: req.user.name ?? "",
+        actorRole: req.user.role ?? "",
+        kind: "support_ticket_status_changed",
+        from: current.status,
+        to: next,
+        target: id,
+        ipAddress: req.ip,
+      });
+
+      return updated;
+    });
+
+    if (!result) {
+      return res.status(404).json({ error: "Support ticket not found." });
+    }
+
+    const [owner] = await db
+      .select({ userName: user.name, userEmail: user.email })
+      .from(user)
+      .where(eq(user.id, result.userId))
+      .limit(1);
+
+    return res.json({ data: { ...serializeTicket(result), ...owner } });
+  } catch (error) {
+    console.error("Failed to update support ticket:", error);
+    return res.status(500).json({ error: "Failed to update support ticket." });
   }
 };

@@ -18,3 +18,5 @@ export const submitTicketSchema = z.object({
 export function canSubmitTicket(activeCount: number) {
   return activeCount < OPEN_TICKET_CAP;
 }
+
+export const updateStatusSchema = z.object({ status: z.enum(TICKET_STATUSES) });
