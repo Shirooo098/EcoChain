@@ -43,6 +43,7 @@ export function fetchAvailableRewards(): Promise<
 > {
   return fetchWithOfflineFallback("reward-catalog", async () => {
     const rows = await apiRequest<BackendReward[]>("/api/v1/user/rewards");
+
     return rows.map(toRedeemReward);
   });
 }

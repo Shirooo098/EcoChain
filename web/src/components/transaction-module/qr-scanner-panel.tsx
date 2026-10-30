@@ -27,35 +27,44 @@ export const QrScannerPanel: React.FC<QrScannerPanelProps> = ({ onDetected }) =>
   const tick = useCallback(() => {
     const video = videoRef.current
     const canvas = canvasRef.current
+
     if (video && canvas && video.readyState === video.HAVE_ENOUGH_DATA) {
       canvas.width = video.videoWidth
       canvas.height = video.videoHeight
       const ctx = canvas.getContext("2d")
+
       if (ctx) {
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
         const result = jsQR(imageData.data, imageData.width, imageData.height)
+
         if (result?.data) {
           onDetected(result.data)
           stopCamera()
+
           return
         }
       }
     }
+
     rafRef.current = requestAnimationFrame(tick)
   }, [onDetected, stopCamera])
 
   const startCamera = useCallback(async () => {
     setCameraError(null)
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment" },
       })
+
       streamRef.current = stream
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream
         await videoRef.current.play()
       }
+
       setIsCameraOn(true)
       rafRef.current = requestAnimationFrame(tick)
     } catch {

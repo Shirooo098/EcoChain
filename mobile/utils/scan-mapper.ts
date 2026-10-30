@@ -66,6 +66,7 @@ export function parseDetectionResults(data: any): ParsedDetectionItem[] {
   if (!data) return [];
 
   let detections: any[] = [];
+
   if (Array.isArray(data.detections)) {
     detections = data.detections;
   } else if (Array.isArray(data)) {

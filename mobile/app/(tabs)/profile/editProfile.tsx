@@ -44,6 +44,7 @@ export default function EditProfileRoute() {
     }
 
     const parsed = JSON.parse(result.body);
+
     const url: string | undefined =
       parsed.url ?? parsed.secure_url ?? parsed.data?.url;
 

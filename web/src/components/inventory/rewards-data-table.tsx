@@ -153,6 +153,7 @@ function DescriptionCell({ reward, onSave }: DescriptionCellProps) {
   function commit() {
     setEditing(false)
     const trimmed = value.trim()
+
     if (trimmed !== reward.description) {
       onSave(reward.id, { description: trimmed })
     }
@@ -173,6 +174,7 @@ function DescriptionCell({ reward, onSave }: DescriptionCellProps) {
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === "Escape") cancel()
+
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) commit()
         }}
         className="text-sm resize-none w-72"
@@ -243,10 +245,12 @@ function EditRewardDialog({ reward, open, onOpenChange, onSave }: EditRewardDial
 
   function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
+
     if (!file) return
 
     if (!rewardImageSchema.safeParse(file).success) {
       setError("Image must be JPEG, PNG, or WebP and no larger than 5MB.")
+
       return
     }
 
@@ -259,26 +263,36 @@ function EditRewardDialog({ reward, open, onOpenChange, onSave }: EditRewardDial
   function handleRemoveImage() {
     setImagePreview("")
     setImageFile(null)
+
     if (fileInputRef.current) fileInputRef.current.value = ""
   }
 
   async function handleSave() {
     if (!title.trim()) {
       setError("Reward name is required.")
+
       return
     }
+
     if (!category.trim()) {
       setError("Category is required.")
+
       return
     }
+
     const numericPoints = Number(points)
+
     if (!Number.isFinite(numericPoints) || numericPoints <= 0) {
       setError("Points must be a positive number.")
+
       return
     }
+
     const numericQuantity = Number(quantity)
+
     if (!Number.isFinite(numericQuantity) || numericQuantity < 0 || !Number.isInteger(numericQuantity)) {
       setError("Quantity must be a whole number, 0 or more.")
+
       return
     }
 
@@ -286,6 +300,7 @@ function EditRewardDialog({ reward, open, onOpenChange, onSave }: EditRewardDial
 
     setError(null)
     setSaving(true)
+
     try {
       await onSave(
         reward.id,
@@ -583,6 +598,7 @@ function buildColumns(
       header: () => <div className="w-32 pl-2">Stock</div>,
       cell: ({ row }) => {
         const computed = getStockStatus(row.original.quantity)
+
         return (
           <div className="w-32 pl-2">
             <Badge variant="outline" className={`px-1.5 ${stockBadgeClass(computed)}`}>
@@ -714,12 +730,14 @@ export function RewardsDataTable({
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event
+
     if (active && over && active.id !== over.id) {
       setData((prev) => {
         const oldIndex = dataIds.indexOf(active.id)
         const newIndex = dataIds.indexOf(over.id)
         const next = arrayMove(prev, oldIndex, newIndex)
         onReorder?.(next)
+
         return next
       })
     }

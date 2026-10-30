@@ -22,16 +22,20 @@ export function useWebcam(videoRef: RefObject<HTMLVideoElement | null>) {
       .then((stream) => {
         if (cancelled) {
           stream.getTracks().forEach((track) => track.stop());
+
           return;
         }
+
         streamRef.current = stream;
         setStatus("live");
+
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           void videoRef.current.play();
         }
       })
       .catch(() => setStatus("unavailable"));
+
     return () => {
       cancelled = true;
       stop();

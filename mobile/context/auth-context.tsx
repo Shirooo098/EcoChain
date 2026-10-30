@@ -40,6 +40,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     retry: false,
     queryFn: async () => {
       const token = await getStoredToken();
+
       if (!token) {
         return null;
       }
@@ -57,6 +58,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
         if (!res || res.error || !res.data) {
           await removeStoredToken();
+
           return null;
         }
 
@@ -64,8 +66,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           user: User;
           session: Session;
         };
+
         if (!sessionData.user) {
           await removeStoredToken();
+
           return null;
         }
 
@@ -87,6 +91,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const signOut = async () => {
     try {
       const token = await getStoredToken();
+
       if (token) {
         await authClient.signOut();
       }
@@ -105,15 +110,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const session = data?.session ?? null;
   const isAuthenticated = !!user;
   const error = queryError instanceof Error ? queryError.message : null;
+
   const accessQuery = useQuery({
     queryKey: ["mobile-access", user?.id, session?.token],
     enabled: isAuthenticated,
     retry: false,
     queryFn: () => apiRequest<MobileAccess>("/api/auth/status/me"),
   });
+
   const refetchAccess = async () => {
     await accessQuery.refetch();
   };
+
   const refetchSessionAndAccess = async () => {
     await refetch();
     await accessQuery.refetch();
@@ -144,8 +152,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
 export const useAuthContext = () => {
   const context = useContext(AuthContext);
+
   if (!context) {
     throw new Error("useAuthContext must be used within an AuthProvider");
   }
+
   return context;
 };

@@ -31,6 +31,7 @@ function toCartItem(r: BackendCartItem): CartItem {
 
 export async function fetchCart(): Promise<CartItem[]> {
   const rows = await apiRequest<BackendCartItem[]>("/api/v1/cart");
+
   return rows.map(toCartItem);
 }
 
@@ -40,6 +41,7 @@ export async function addToCart(rewardId: string, quantity = 1): Promise<CartIte
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ rewardId, quantity }),
   });
+
   return rows.map(toCartItem);
 }
 
@@ -49,10 +51,12 @@ export async function updateCartItemQuantity(rewardId: string, quantity: number)
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ quantity }),
   });
+
   return rows.map(toCartItem);
 }
 
 export async function removeCartItem(rewardId: string): Promise<CartItem[]> {
   const rows = await apiRequest<BackendCartItem[]>(`/api/v1/cart/items/${rewardId}`, { method: "DELETE" });
+
   return rows.map(toCartItem);
 }

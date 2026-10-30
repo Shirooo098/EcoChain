@@ -9,5 +9,6 @@ export async function isPublicRegistrationAllowed(): Promise<boolean> {
     .from(systemSettings)
     .where(eq(systemSettings.id, 1))
     .limit(1);
+
   return rows[0]?.enabled ?? true;
 }

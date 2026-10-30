@@ -53,15 +53,19 @@ export interface RedeemModalProps {
 export function generateClaimCode(length = 6): string {
   const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   let code = "";
+
   for (let i = 0; i < length; i++) {
     code += chars[Math.floor(Math.random() * chars.length)];
   }
+
   return code;
 }
 
 function formatTimestamp(iso: string): string {
   const date = new Date(iso);
+
   if (Number.isNaN(date.getTime())) return iso;
+
   return date.toLocaleString(undefined, {
     month: "short",
     day: "numeric",
@@ -142,6 +146,7 @@ export default function RedeemModal({
     if (!reward) return;
     setError(null);
     setStage("processing");
+
     try {
       const response = await onConfirm(reward);
       setResult(response);

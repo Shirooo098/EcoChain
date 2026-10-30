@@ -6,12 +6,15 @@ const API_BASE = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api
 
 const roleSchema = z.enum(["user", "moderator", "admin"]);
 const banReasonSchema = z.string().trim().min(3).max(500);
+
 const banDurationSchema = z.union([
   z.literal(60 * 60 * 24),
   z.literal(60 * 60 * 24 * 7),
   z.literal(60 * 60 * 24 * 30),
 ]);
+
 const userIdSchema = z.string().trim().min(1).max(128);
+
 const leaderboardResponseSchema = z.object({
   users: z.array(z.object({
     id: z.string(), name: z.string(), username: z.string().nullable(),
@@ -64,12 +67,14 @@ export const api = {
     ),
   getLeaderboard: async (offset = 0, limit = 50): Promise<LeaderboardResponse> => {
     const response = await apiFetch<unknown>(`/admin/leaderboard?offset=${offset}&limit=${limit}`);
+
     return leaderboardResponseSchema.parse(response);
   },
 
   updateUserRole: (userId: string, newRole: string) => {
     const validatedUserId = userIdSchema.parse(userId);
     const role = roleSchema.parse(newRole);
+
     return apiFetch(`/admin/users/${encodeURIComponent(validatedUserId)}/governance-action`, {
       method: "POST",
       body: JSON.stringify({
@@ -86,10 +91,13 @@ export const api = {
     banExpiresIn?: number,
   ) => {
     const validatedUserId = userIdSchema.parse(userId);
+
     if (banned) {
       banReasonSchema.parse(banReason);
+
       if (banExpiresIn !== undefined) banDurationSchema.parse(banExpiresIn);
     }
+
     return apiFetch(`/admin/users/${encodeURIComponent(validatedUserId)}/ban`, {
       method: "PATCH",
       body: JSON.stringify({ banned, banReason, banExpiresIn }),
@@ -109,11 +117,14 @@ export const api = {
   } = {}) => {
     const { signal, ...query } = params;
     const searchParams = new URLSearchParams();
+
     for (const [key, value] of Object.entries(query)) {
       if (value === undefined || value === "" || (Array.isArray(value) && value.length === 0)) continue;
       searchParams.set(key, String(value));
     }
+
     const suffix = searchParams.toString();
+
     return apiFetch<{ success: boolean; entries: AuditLogEntry[]; hasMore?: boolean }>(
       `/admin/audit-log${suffix ? `?${suffix}` : ""}`,
       { signal },

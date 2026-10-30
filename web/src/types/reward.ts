@@ -1,4 +1,5 @@
 export type RewardStatus = "Active" | "Draft";
+
 export type StockStatus = "In Stock" | "Limited Stock" | "Out of Stock";
 
 export interface Reward {
@@ -26,7 +27,9 @@ export type RewardInput = Omit<Reward, "id" | "image" | "stockStatus">;
  */
 export function getStockStatus(quantity: number): StockStatus {
   if (quantity <= 0) return "Out of Stock";
+
   if (quantity < 5) return "Limited Stock";
+
   return "In Stock";
 }
 

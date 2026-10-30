@@ -18,6 +18,7 @@ export default function PrivacySettingsRoute() {
         if (!cancelled) setSettings(data);
       })
       .catch((err) => console.error("Failed to load privacy settings:", err));
+
     return () => {
       cancelled = true;
     };

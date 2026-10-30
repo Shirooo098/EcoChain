@@ -43,6 +43,7 @@ interface KeypadProps {
 /** Large touchscreen numeric pad for phone number and OTP entry. */
 export function Keypad({ onDigit, onBackspace }: KeypadProps) {
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+
   return (
     <div className="grid w-full max-w-md grid-cols-3 gap-3">
       {keys.map((key) => (
@@ -106,12 +107,15 @@ export function prettyMaterialName(className: string): string {
     plastic_cup: "Plastic Cup",
     tin_can: "Tin Can",
   };
+
   const suffix = className.endsWith("_good")
     ? "_good"
     : className.endsWith("_bad")
       ? "_bad"
       : "";
+
   const base = suffix ? className.slice(0, -suffix.length) : className;
   const label = labels[base] ?? base;
+
   return suffix ? `${label} (${suffix === "_good" ? "Good" : "Bad"})` : label;
 }

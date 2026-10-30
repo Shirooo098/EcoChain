@@ -16,6 +16,7 @@ interface WeighScreenProps {
 /** Mock weighing step — the live load cell integration lands in a later ticket. */
 export function WeighScreen({ item, onWeighed, onCancel }: WeighScreenProps) {
   const [grams, setGrams] = useState<number | null>(null);
+
   return (
     <ScreenShell
       title="Place Item on the Scale"
@@ -62,6 +63,7 @@ export function ReviewScreen({
     (sum, item) => sum + (item.measuredWeightGrams ?? 0),
     0,
   );
+
   return (
     <ScreenShell
       title="Review Your Items"

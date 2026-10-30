@@ -134,6 +134,7 @@ export default function AboutScreen({
       <View style={styles.card}>
         {items.map((item, i) => {
           const isLast = i === items.length - 1;
+
           return (
             <TouchableOpacity
               key={item.key}

@@ -15,7 +15,8 @@
     "seed:kiosk": "tsx src/scripts/seed-kiosk.ts",
     "cleanup:provisional-users": "tsx src/scripts/cleanup-provisional-users.ts",
     "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "lint": "oxlint"
   },
   "keywords": [
     "ecochain",
@@ -40,6 +41,7 @@
   },
   "devDependencies": {
     "@better-auth/cli": "^1.1.21",
+    "@oxlint/plugins": "1.90.0",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
     "@types/multer": "^2.2.0",
@@ -47,6 +49,7 @@
     "@types/pg": "^8.11.11",
     "@types/supertest": "^7.2.1",
     "drizzle-kit": "^0.31.10",
+    "oxlint": "1.90.0",
     "supertest": "^7.2.2",
     "tsx": "^4.19.3",
     "typescript": "^5.7.3",

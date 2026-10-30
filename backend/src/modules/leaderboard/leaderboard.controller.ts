@@ -26,6 +26,7 @@ const paginationInteger = z
   .regex(/^\d+$/)
   .transform(Number)
   .refine(Number.isSafeInteger);
+
 const leaderboardQuery = z.object({
   offset: paginationInteger.optional().default(0),
   limit: paginationInteger.refine((value) => value >= 1 && value <= 200).optional().default(50),
@@ -33,9 +34,11 @@ const leaderboardQuery = z.object({
 
 const projectLeaderboardUser = (row: any, currentUserId: string | undefined, revealPrivate: boolean) => {
   const isSelf = row.id === currentUserId;
+
   if (revealPrivate || row.profile_visibility !== "private") {
     return { id: row.id, name: row.username ?? "", username: row.username ?? "", barangay: row.barangay ?? "", avatar: row.avatar ?? "" };
   }
+
   return {
     id: `private-${randomUUID()}`,
     name: isSelf ? (row.username ?? "") : "Private User",
@@ -48,10 +51,13 @@ const projectLeaderboardUser = (row: any, currentUserId: string | undefined, rev
 const listLeaderboard = async (req: Request, res: Response, governance: boolean) => {
   try {
     const parsedQuery = leaderboardQuery.safeParse(req.query);
+
     if (!parsedQuery.success) {
       res.status(400).json({ error: "Invalid leaderboard query.", code: "INVALID_LEADERBOARD_QUERY" });
+
       return;
     }
+
     const { limit, offset } = parsedQuery.data;
 
     const result = await db.execute(sql`
@@ -68,12 +74,15 @@ const listLeaderboard = async (req: Request, res: Response, governance: boolean)
       ORDER BY points DESC, LOWER(BTRIM(username)) ASC, id ASC
       LIMIT ${limit + 1} OFFSET ${offset}
     `);
+
     const currentUserId = (req as any).user?.id;
     const role = (req as any).user?.role;
     const rows = (result.rows as any[]).slice(0, limit);
+
     const users = rows.map((r) => {
       const isSelf = r.id === currentUserId;
       const projection = projectLeaderboardUser(r, currentUserId, governance && role === "admin");
+
       return {
       ...projection,
       points: Number(r.points) || 0,
@@ -115,6 +124,7 @@ export const getMyRank = async (req: Request, res: Response) => {
     `);
 
     const row = (result.rows as any[])[0];
+
     if (!row) return res.status(404).json({ error: "User not found." });
 
     res.json({

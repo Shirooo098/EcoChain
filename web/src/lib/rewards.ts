@@ -33,10 +33,12 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     credentials: "include", // sends the better-auth session cookie (web)
     ...options,
   });
+
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.error || `Request failed (${res.status})`);
   }
+
   return res.json();
 }
 
@@ -52,7 +54,9 @@ export function createReward(data: RewardInput, imageFile?: File | null) {
   fd.append("quantity", String(validated.quantity));
   fd.append("status", validated.status);
   fd.append("description", validated.description);
+
   if (imageFile) fd.append("image", imageFile);
+
   return request<Reward>("", { method: "POST", body: fd });
 }
 
@@ -67,18 +71,23 @@ export function updateReward(
   validateImage(imageFile);
   const fd = new FormData();
   Object.entries(validated).forEach(([k, v]) => fd.append(k, String(v)));
+
   if (imageFile) fd.append("image", imageFile);
+
   if (removeImage) fd.append("removeImage", "true");
+
   return request<Reward>(`/${encodeURIComponent(validatedId)}`, { method: "PATCH", body: fd });
 }
 
 export const deleteReward = (id: string) => {
   const validatedId = rewardIdSchema.parse(id);
+
   return request<{ success: boolean }>(`/${encodeURIComponent(validatedId)}`, { method: "DELETE" });
 };
 
 export const reorderRewards = (orderedIds: string[]) => {
   const validatedIds = orderedRewardIdsSchema.parse(orderedIds);
+
   return request<{ success: boolean }>("/reorder/bulk", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },

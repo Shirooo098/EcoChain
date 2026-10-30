@@ -325,6 +325,7 @@ export default function HelpCenterScreen({
   const reduceMotion = useReducedMotion();
 
   const firstKey = categories[0]?.items[0]?.key;
+
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(
     new Set(firstKey ? [firstKey] : []),
   );
@@ -360,13 +361,16 @@ export default function HelpCenterScreen({
     if (!reduceMotion) {
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     }
+
     setExpandedKeys((prev) => {
       const next = new Set(prev);
+
       if (next.has(key)) {
         next.delete(key);
       } else {
         next.add(key);
       }
+
       return next;
     });
   };
@@ -375,6 +379,7 @@ export default function HelpCenterScreen({
     if (!reduceMotion) {
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     }
+
     setSearchQuery("");
   };
 
@@ -464,6 +469,7 @@ export default function HelpCenterScreen({
             {category.items.map((faq, i) => {
               const isExpanded = isSearching || expandedKeys.has(faq.key);
               const isLast = i === category.items.length - 1;
+
               return (
                 <TouchableOpacity
                   key={faq.key}

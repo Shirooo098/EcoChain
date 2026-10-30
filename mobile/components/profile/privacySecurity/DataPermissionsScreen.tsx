@@ -92,6 +92,7 @@ export default function DataPermissionsScreen({
       setLocationGranted(granted);
       onLocationChange?.(granted);
     });
+
     return () => {
       cancelled = true;
     };
@@ -109,6 +110,7 @@ export default function DataPermissionsScreen({
         // regains focus, updating cameraPermission automatically.
       }
     });
+
     return () => subscription.remove();
   }, [refreshLocationPermission]);
 
@@ -121,6 +123,7 @@ export default function DataPermissionsScreen({
   const handleLocationToggle = async (value: boolean) => {
     if (value) {
       const { status } = await Location.requestForegroundPermissionsAsync();
+
       if (status === "granted") {
         setLocationGranted(true);
         onLocationChange?.(true);
@@ -145,6 +148,7 @@ export default function DataPermissionsScreen({
   const handleCameraToggle = async (value: boolean) => {
     if (value) {
       const result = await requestCameraPermission();
+
       if (!result.granted) {
         promptOpenSettings(
           "Camera permission needed",
@@ -230,6 +234,7 @@ export default function DataPermissionsScreen({
       <View style={styles.card}>
         {permissionRows.map((row, i) => {
           const isLast = i === permissionRows.length - 1;
+
           return (
             <View
               key={row.key}
@@ -263,6 +268,7 @@ export default function DataPermissionsScreen({
       <View style={styles.card}>
         {dataRows.map((row, i) => {
           const isLast = i === dataRows.length - 1;
+
           return (
             <TouchableOpacity
               key={row.key}

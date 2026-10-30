@@ -20,12 +20,18 @@ const requiredFields: RequiredProfileField[] = [
 
 export function isValidProfileField(field: RequiredProfileField, value: unknown): boolean {
   if (field === "termsAcceptedAt") return value != null;
+
   if (field === "termsVersion") return value === CURRENT_TERMS_VERSION;
+
   if (typeof value !== "string") return false;
   const trimmed = value.trim();
+
   if (field === "username") return /^[a-z0-9_]{3,30}$/.test(trimmed);
+
   if (field === "email") return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) && !trimmed.endsWith("@phone.ecochain.internal");
+
   if (field === "zipCode") return /^\d{4}$/.test(trimmed);
+
   return trimmed.length > 0;
 }
 

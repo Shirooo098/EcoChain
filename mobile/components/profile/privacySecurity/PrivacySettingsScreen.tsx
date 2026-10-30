@@ -55,6 +55,7 @@ export default function PrivacySettingsScreen({
   const bottomClearance = insets.bottom + tabBarHeight;
 
   const [visibility, setVisibility] = useState<Visibility>(initialVisibility);
+
   const [syncedVisibility, setSyncedVisibility] =
     useState<Visibility>(initialVisibility);
 
@@ -108,6 +109,7 @@ export default function PrivacySettingsScreen({
         {VISIBILITY_OPTIONS.map((option, i) => {
           const isSelected = visibility === option.key;
           const isLast = i === VISIBILITY_OPTIONS.length - 1;
+
           return (
             <TouchableOpacity
               key={option.key}

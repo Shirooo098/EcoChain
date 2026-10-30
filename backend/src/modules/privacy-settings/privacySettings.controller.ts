@@ -16,6 +16,7 @@ export const getPrivacySettings = async (req: Request, res: Response) => {
     `);
 
     const row = (result.rows as any[])[0];
+
     if (!row) return res.status(404).json({ error: "User not found." });
 
     res.json({ visibility: row.profile_visibility });

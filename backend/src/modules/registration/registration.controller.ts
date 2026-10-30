@@ -7,6 +7,7 @@ import { account, session, user } from "../../lib/schema";
 import { auth } from "../../lib/auth";
 import { CURRENT_TERMS_VERSION } from "../../lib/profile-completion";
 import { evaluateMobileAccess } from "../../lib/mobile-access";
+
 const completionInput = z.object({
   name: z.string().trim().min(2),
   email: z.string().trim().toLowerCase().email(),
@@ -27,24 +28,32 @@ const completionInput = z.object({
   path: ["confirmPassword"],
   message: "Passwords must match.",
 });
+
 export async function completeRegistration(
   req: Request,
   res: Response,
 ): Promise<void> {
   const current = req.user;
+
   if (!current) {
     res
       .status(403)
       .json({ error: "Registration completion is not available." });
+
     return;
   }
+
   const parsed = completionInput.safeParse(req.body);
+
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid registration details." });
+
     return;
   }
+
   const input = parsed.data;
   let accessState: string | undefined;
+
   try {
     await db.transaction(async (tx) => {
       const [lockedUser] = await tx
@@ -53,33 +62,44 @@ export async function completeRegistration(
         .where(eq(user.id, current.id))
         .for("update")
         .limit(1);
+
       if (!lockedUser) throw new Error("USER_NOT_FOUND");
+
       const credential = await tx
         .select({ id: account.id })
         .from(account)
         .where(and(eq(account.userId, current.id), eq(account.providerId, "credential")))
         .limit(1);
+
       const access = evaluateMobileAccess(lockedUser, Boolean(credential.length));
+
       if (access.state !== "REGISTRATION_REQUIRED") {
         accessState = access.state;
+
         return;
       }
+
       const other = await tx
         .select({ id: user.id })
         .from(user)
         .where(sql`lower(trim(${user.email})) = ${input.email}`)
         .limit(1);
+
       if (other.length && other[0].id !== current.id) throw new Error("EMAIL_TAKEN");
+
       const usernameOwner = await tx
         .select({ id: user.id })
         .from(user)
         .where(sql`lower(trim(${user.username})) = ${input.username}`)
         .limit(1);
+
       if (usernameOwner.length && usernameOwner[0].id !== current.id) throw new Error("USERNAME_TAKEN");
       const authContext = !credential.length ? await auth.$context : null;
+
       if (!credential.length && (!input.password || input.password !== input.confirmPassword)) {
         throw new Error("PASSWORD_REQUIRED");
       }
+
       if (!credential.length) {
         await tx.insert(account).values({
           id: randomUUID(),
@@ -89,6 +109,7 @@ export async function completeRegistration(
           password: await authContext!.password.hash(input.password!),
         });
       }
+
       await tx
         .update(user)
         .set({ name: input.name, email: input.email, username: input.username,
@@ -97,6 +118,7 @@ export async function completeRegistration(
           street: input.street || null, termsAcceptedAt: new Date(), termsVersion: input.termsVersion,
           profileCompleted: true })
         .where(eq(user.id, current.id));
+
       if (req.session?.id) {
         await tx
           .update(session)
@@ -108,27 +130,35 @@ export async function completeRegistration(
           .where(eq(session.id, req.session.id));
       }
     });
+
     if (accessState) {
       res.status(403).json({
         error: "Registration completion is not available.",
         code: accessState,
       });
+
       return;
     }
+
     res.json({ profileCompleted: true });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
+
     if (code === "EMAIL_TAKEN" || code === "USERNAME_TAKEN") {
       res.status(409).json({
         error: code === "EMAIL_TAKEN" ? "Email is already in use." : "Username is already in use.",
         code,
       });
+
       return;
     }
+
     if (code === "PASSWORD_REQUIRED") {
       res.status(400).json({ error: "A matching password is required." });
+
       return;
     }
+
     res.status(500).json({ error: "Unable to complete registration." });
   }
 }

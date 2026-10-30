@@ -5,6 +5,7 @@ export interface UserNotification {
   id: string;
   userId: string;
   redemptionId: string | null;
+  supportTicketId: string | null;
   type: string;
   title: string;
   message: string;

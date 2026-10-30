@@ -5,4 +5,5 @@ import { createRedemption, listRedemptions } from "./redemptions.controller";
 export const redemptionsRouter = Router();
 
 redemptionsRouter.post("/", requireCompletedMobileUser, createRedemption);
+
 redemptionsRouter.get("/", requireCompletedMobileUser, listRedemptions);

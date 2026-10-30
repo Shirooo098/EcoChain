@@ -258,6 +258,7 @@ export const redemption = pgTable(
   },
   (table) => [index("redemption_userId_idx").on(table.userId)],
 );
+
 export const redemptionItem = pgTable(
   "redemption_item",
   {
@@ -306,6 +307,11 @@ export const userNotification = pgTable(
 
     redemptionId: text("redemption_id")
       .references(() => redemption.id, {
+        onDelete: "cascade",
+      }),
+
+    supportTicketId: text("support_ticket_id")
+      .references(() => supportTicket.id, {
         onDelete: "cascade",
       }),
 
@@ -522,5 +528,34 @@ export const securityAuditLog = pgTable(
   (table) => [
     index("security_audit_log_userId_idx").on(table.userId),
     index("security_audit_log_createdAt_idx").on(table.createdAt),
+  ],
+);
+
+export const supportTicket = pgTable(
+  "support_ticket",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    problemType: text("problem_type")
+      .$type<"wrong-points" | "app-bug" | "account-issue" | "other">()
+      .notNull(),
+    message: text("message").notNull(),
+    status: text("status")
+      .$type<"open" | "in_progress" | "resolved" | "closed">()
+      .notNull()
+      .default("open"),
+    attachmentUrl: text("attachment_url"),
+    resolvedAt: timestamp("resolved_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("support_ticket_user_status_idx").on(table.userId, table.status),
+    index("support_ticket_created_at_idx").on(table.createdAt),
   ],
 );

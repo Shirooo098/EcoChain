@@ -12,6 +12,7 @@ const upload = multer({
     if (!file.mimetype.startsWith("image/")) {
       return cb(new Error("Only image files are allowed"));
     }
+
     cb(null, true);
   },
 });
@@ -28,10 +29,13 @@ avatarRouter.use(
     if (err instanceof multer.MulterError) {
       return res.status(400).json({ error: err.message });
     }
+
     if (err) {
       console.error("Avatar route error:", err);
+
       return res.status(500).json({ error: err.message || "Upload failed" });
     }
+
     _next();
   },
 );

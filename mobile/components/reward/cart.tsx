@@ -38,7 +38,9 @@ import {
   INK,
 } from "./rewardStyles";
 import type { RedemptionResult, CartItem } from "../../types/rewards";
+
 export type { CartItem };
+
 // ---------------------------------------------------------------------------
 // Types & Interfaces
 // ---------------------------------------------------------------------------
@@ -46,12 +48,15 @@ export interface CartRef {
   open: () => void;
   close: () => void;
 }
+
 type Stage = "cart" | "loadingConfirm" | "confirm" | "processing" | "success";
+
 export interface CartItemActions {
   onIncrement: (id: string) => void;
   onDecrement: (id: string) => void;
   onRemove: (id: string) => void;
 }
+
 export interface CartProps extends CartItemActions {
   items: CartItem[];
   currentBalance: number;
@@ -65,6 +70,7 @@ export interface CartProps extends CartItemActions {
   /** Called right before the sheet closes on a successful redemption, e.g. to switch to the Wallet History tab. */
   onRedeemComplete?: () => void;
 }
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -91,8 +97,10 @@ const Cart = forwardRef<CartRef, CartProps>(
     const knownIdsRef = useRef<Set<string>>(new Set());
     useEffect(() => {
       let cancelled = false;
+
       const syncSelection = async () => {
         await Promise.resolve();
+
         if (cancelled) return;
         setSelectedIds((prev) => {
           const currentIds = new Set(items.map((item) => item.id));
@@ -104,10 +112,13 @@ const Cart = forwardRef<CartRef, CartProps>(
             if (!knownIdsRef.current.has(item.id)) next.add(item.id);
           });
           knownIdsRef.current = currentIds;
+
           return next;
         });
       };
+
       void syncSelection();
+
       return () => { cancelled = true; };
     }, [items]);
     useImperativeHandle(ref, () => ({
@@ -121,6 +132,7 @@ const Cart = forwardRef<CartRef, CartProps>(
         sheetRef.current?.dismiss();
       },
     }));
+
     const renderBackdrop = useCallback(
       (props: BottomSheetBackdropProps) => (
         <BottomSheetBackdrop
@@ -137,27 +149,35 @@ const Cart = forwardRef<CartRef, CartProps>(
       ),
       [stage],
     );
+
     const toggleItem = useCallback((id: string) => {
       setSelectedIds((prev) => {
         const next = new Set(prev);
+
         if (next.has(id)) next.delete(id);
         else next.add(id);
+
         return next;
       });
     }, []);
+
     const allSelected =
       items.length > 0 && items.every((i) => selectedIds.has(i.id));
+
     const toggleSelectAll = useCallback(() => {
       setSelectedIds(allSelected ? new Set() : new Set(items.map((i) => i.id)));
     }, [allSelected, items]);
+
     const selectedItems = useMemo(
       () => items.filter((i) => selectedIds.has(i.id)),
       [items, selectedIds],
     );
+
     const selectedCount = useMemo(
       () => selectedItems.reduce((sum, item) => sum + item.quantity, 0),
       [selectedItems],
     );
+
     const selectedPoints = useMemo(
       () =>
         selectedItems.reduce(
@@ -166,17 +186,21 @@ const Cart = forwardRef<CartRef, CartProps>(
         ),
       [selectedItems],
     );
+
     const balanceAfter = currentBalance - selectedPoints;
     const canAfford = selectedItems.length > 0 && balanceAfter >= 0;
+
     const handleCheckout = useCallback(() => {
       if (!canAfford) return;
       setError(null);
       setStage("confirm");
     }, [canAfford]);
+
     const handleConfirmRedeem = useCallback(async () => {
       if (!canAfford || stage === "processing") return;
       setError(null);
       setStage("processing");
+
       try {
         const response = await onRedeemAll(selectedItems);
         setResult(response);
@@ -190,19 +214,23 @@ const Cart = forwardRef<CartRef, CartProps>(
         setStage("confirm");
       }
     }, [canAfford, stage, selectedItems, onRedeemAll]);
+
     const handleDone = useCallback(() => {
       onRedeemComplete?.();
       sheetRef.current?.dismiss();
     }, [onRedeemComplete]);
+
     // ← renderFooter now lives here, inside the component, after handleCheckout
     const renderFooter = useCallback(
       (props: BottomSheetFooterProps) => {
         if (stage === "processing" || stage === "loadingConfirm") {
           return null;
         }
+
         if (stage === "cart") {
           if (items.length === 0) return null;
           const hasSelection = selectedCount > 0;
+
           return (
             <BottomSheetFooter {...props}>
               <SafeAreaView
@@ -282,6 +310,7 @@ const Cart = forwardRef<CartRef, CartProps>(
             </BottomSheetFooter>
           );
         }
+
         if (stage === "confirm") {
           return (
             <BottomSheetFooter {...props}>
@@ -320,6 +349,7 @@ const Cart = forwardRef<CartRef, CartProps>(
             </BottomSheetFooter>
           );
         }
+
         if (stage === "success") {
           return (
             <BottomSheetFooter {...props}>
@@ -345,6 +375,7 @@ const Cart = forwardRef<CartRef, CartProps>(
             </BottomSheetFooter>
           );
         }
+
         return null;
       },
       [
@@ -360,11 +391,13 @@ const Cart = forwardRef<CartRef, CartProps>(
         handleDone,
       ],
     );
+
     const successSnapPoints = useMemo(() => ["80%"], []);
     const cartSnapPoints = useMemo(() => ["85%"], []);
     const emptyCartSnapPoints = useMemo(() => ["45%"], []);
     const confirmSnapPoints = useMemo(() => ["85%"], []);
     const isEmptyCart = stage === "cart" && items.length === 0;
+
     const sheetSizingProps =
       stage === "success" || stage === "cart" || stage === "confirm"
         ? {
@@ -381,6 +414,7 @@ const Cart = forwardRef<CartRef, CartProps>(
             enableDynamicSizing: true as const,
             maxDynamicContentSize: SCREEN_HEIGHT * 0.85,
           };
+
     return (
       <BottomSheetModal
         ref={sheetRef}
@@ -438,8 +472,11 @@ const Cart = forwardRef<CartRef, CartProps>(
     );
   },
 );
+
 Cart.displayName = "Cart";
+
 export default Cart;
+
 // ---------------------------------------------------------------------------
 // Stage 1 — Cart list with Shopee-style checkboxes + select all
 // ---------------------------------------------------------------------------
@@ -527,6 +564,7 @@ function CartListStage({
     </View>
   );
 }
+
 // ---------------------------------------------------------------------------
 // Stage 2 — Confirm order (mirrors RedeemModal's confirm layout)
 // ---------------------------------------------------------------------------
@@ -648,6 +686,7 @@ function ConfirmOrderStage({
     </View>
   );
 }
+
 function LoadingConfirmStage() {
   return (
     <BottomSheetView>
@@ -668,6 +707,7 @@ function LoadingConfirmStage() {
     </BottomSheetView>
   );
 }
+
 // ---------------------------------------------------------------------------
 // Stage 3 — Processing (same visual language as RedeemModal's)
 // ---------------------------------------------------------------------------
@@ -691,6 +731,7 @@ function ProcessingStage() {
     </BottomSheetView>
   );
 }
+
 // ---------------------------------------------------------------------------
 // Stage 4 — Success: ONE combined QR/claim code for the whole order
 // ---------------------------------------------------------------------------
@@ -703,6 +744,7 @@ function SuccessStage({
 }) {
   const lineItems = result?.items ?? [];
   const itemCount = lineItems.length;
+
   return (
     <BottomSheetScrollView
       className="flex-1"
@@ -778,6 +820,7 @@ function SuccessStage({
     </BottomSheetScrollView>
   );
 }
+
 // ---------------------------------------------------------------------------
 // Empty state
 // ---------------------------------------------------------------------------
@@ -800,12 +843,14 @@ function EmptyCart() {
     </View>
   );
 }
+
 // ---------------------------------------------------------------------------
 // Order line row — compact icon/title/qty/amount row used in Confirm + Success
 // ---------------------------------------------------------------------------
 function OrderLineItemRow({ item }: { item: CartItem }) {
   const cleanTitle = item.title.replace(/\n/g, " ");
   const lineTotal = item.points * item.quantity;
+
   return (
     <View style={rewardStyles.rewardCard}>
       <View style={rewardStyles.rewardIconBox}>
@@ -834,6 +879,7 @@ function OrderLineItemRow({ item }: { item: CartItem }) {
     </View>
   );
 }
+
 // ---------------------------------------------------------------------------
 // Cart item card — checkbox + icon/title/points, qty stepper + delete below
 // ---------------------------------------------------------------------------
@@ -855,6 +901,7 @@ function CartItemCard({
   const cleanTitle = item.title.replace(/\n/g, " ");
   const stockMeta = getStockMeta(item.stock, item.stockStatus);
   const atMax = typeof item.stock === "number" && item.quantity >= item.stock;
+
   return (
     <View style={[rewardStyles.rewardCard, styles.cartCard]}>
       <TouchableOpacity
@@ -937,6 +984,7 @@ function CartItemCard({
     </View>
   );
 }
+
 // ---------------------------------------------------------------------------
 // Cart-only styles
 // ---------------------------------------------------------------------------

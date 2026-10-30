@@ -18,6 +18,7 @@ export type AuditEvent = AuditFacts & (
   | { kind: "user_removed" }
   | { kind: "quarantine_retried" }
   | { kind: "quarantine_rejected" }
+  | { kind: "support_ticket_status_changed"; from: string; to: string }
 );
 
 function persistedEvent(event: AuditEvent) {
@@ -28,6 +29,7 @@ function persistedEvent(event: AuditEvent) {
     case "user_removed": return { actionType: "delete", action: "Removed user" };
     case "quarantine_retried": return { actionType: "kiosk_quarantine", action: "retry" };
     case "quarantine_rejected": return { actionType: "kiosk_quarantine", action: "reject" };
+    case "support_ticket_status_changed": return { actionType: "update", action: `Changed support ticket status from ${event.from} to ${event.to}` };
   }
 }
 
@@ -39,6 +41,7 @@ export async function writeAuditEvent(source: AuditWriter, event: AuditEvent) {
     target: event.target,
     ipAddress: event.ipAddress,
   };
+
   return source.insert(auditLog).values({
     id: randomUUID(),
     ...facts,

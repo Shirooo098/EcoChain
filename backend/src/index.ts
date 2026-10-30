@@ -37,27 +37,32 @@ import { announcementsRouter } from "./modules/announcements/announcement.routes
 import { securityRouter } from "./modules/security/security.route";
 
 import { notificationsRouter } from "./modules/notifications/notifications.routes";
+import { userSupportRouter, adminSupportRouter } from "./modules/support/support.routes";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
 console.log("=== Environment Variables Check ===");
+
 console.log(
   "DATABASE_URL:",
   !!process.env.DATABASE_URL ? "✅ Loaded" : "❌ Missing",
 );
+
 console.log(
   "PORT:",
   process.env.PORT
     ? `✅ Loaded (${process.env.PORT})`
     : "⚠️ Using Default (5000)",
 );
+
 console.log(
   "FRONTEND_URL:",
   process.env.FRONTEND_URL
     ? `✅ Loaded (${process.env.FRONTEND_URL})`
     : "⚠️ Using Default",
 );
+
 console.log("===================================");
 
 /**
@@ -91,18 +96,25 @@ app.use(
  * or let Express parse typical payload bodies. Better-Auth v1 compatible with JSON body parsing.
  */
 app.use(express.json());
+
 app.use(express.urlencoded({ extended: true }));
 
 // Primary Authentication Routes (/api/auth/*)
 app.use("/api/auth", authRouter);
+
 app.use("/api/v1/user/registration", registrationRouter);
+
 app.use("/api/v1/admin/system-settings", systemSettingsRouter);
 
 // Protected Domain API Routes (/api/v1/*) gated by Auth & verified SMS OTP
 app.use("/api/v1/rewards", rewardsRouter);
+
 app.use("/api/v1/user/rewards", userRewardsRouter);
+
 app.use("/api/v1/cart", cartRouter);
+
 app.use("/api/v1/redemptions", redemptionsRouter);
+
 app.use("/api/v1/points", pointsRouter);
 
 app.use("/api/v1/admin/redemptions", adminRedemptionsRouter);
@@ -111,10 +123,13 @@ app.use("/api/v1/admin/redemptions", adminRedemptionsRouter);
 app.use("/api", avatarRouter);
 
 app.use("/api/v1/kiosks", kiosksRouter);
+
 app.use("/api/v1/kiosk", kioskRouter);
+
 app.use("/api/v1/user", userDepositPassRouter);
 
 app.use("/api/v1/leaderboard", leaderboardRouter);
+
 app.use("/api/v1/admin/leaderboard", adminLeaderboardRouter);
 
 app.use("/api/v1/about", aboutRouter);
@@ -125,9 +140,14 @@ app.use("/api/v1/announcements", announcementsRouter);
 
 app.use("/api/v1/notifications", notificationsRouter);
 
+app.use("/api/v1/user/support", userSupportRouter);
+
+app.use("/api/v1/admin/support", adminSupportRouter);
+
 app.use("/api/v1/security", securityRouter);
 
 app.use("/api/v1", protectedRouter);
+
 // Base Health Check Endpoint
 app.get("/health", (req: Request, res: Response) => {
   res.json({

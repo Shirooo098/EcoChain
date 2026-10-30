@@ -37,16 +37,20 @@ export const announcementSchema = z
 
 export async function fetchAnnouncementHistory(search?: string): Promise<Announcement[]> {
   const params = search ? `?search=${encodeURIComponent(search)}` : "";
+
   const res = await fetch(`${ANNOUNCEMENTS_URL}${params}`, {
     credentials: "include",
   });
+
   if (!res.ok) throw new Error("Failed to load history.");
   const data = await res.json();
+
   return data.announcements ?? [];
 }
 
 export async function sendAnnouncement(draft: AnnouncementDraft): Promise<Announcement> {
   const validated = announcementSchema.parse(draft);
+
   const res = await fetch(ANNOUNCEMENTS_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -60,5 +64,6 @@ export async function sendAnnouncement(draft: AnnouncementDraft): Promise<Announ
   }
 
   const data = await res.json();
+
   return data.announcement;
 }

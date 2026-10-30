@@ -17,6 +17,7 @@ export async function uploadScanImage(
   imageUri: string,
 ): Promise<ParsedDetectionItem[]> {
   const token = await getStoredToken();
+
   if (!token) {
     throw new Error(
       "Authentication required: No active user session token found.",
@@ -42,20 +43,24 @@ export async function uploadScanImage(
   if (!response.ok) {
     const errText = await response.text().catch(() => "");
     let displayMessage = `Server responded with status code ${response.status} (${response.statusText || "Error"})`;
+
     try {
       const errJson = JSON.parse(errText);
+
       if (errJson.message || errJson.error || errJson.details) {
         displayMessage = `${errJson.error ? errJson.error + ": " : ""}${errJson.details || errJson.message}`;
       }
     } catch {
       if (errText) displayMessage = errText;
     }
+
     throw new Error(
       `Scanning Gateway Error (${response.status}): ${displayMessage}`,
     );
   }
 
   const data = await response.json();
+
   return parseDetectionResults(data);
 }
 

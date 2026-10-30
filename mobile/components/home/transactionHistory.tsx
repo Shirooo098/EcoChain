@@ -15,7 +15,9 @@ import type { RedemptionResult, RedemptionStatus } from "../../types/rewards";
 
 // TYPES
 type TransactionTab = "deposit" | "reward";
+
 type StatusFilter = "all" | RedemptionStatus;
+
 type DateFilter = "30" | "90" | "all";
 
 interface TransactionHistoryProps {

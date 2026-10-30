@@ -60,12 +60,15 @@ export default function App() {
   useEffect(() => {
     const sync = async () => {
       const synced = await flushQueue();
+
       if (synced > 0) setPendingCount(queuedSubmissionCount());
     };
+
     void sync();
     const interval = setInterval(() => void sync(), SYNC_INTERVAL_MS);
     const handleOnline = () => void sync();
     window.addEventListener("online", handleOnline);
+
     return () => {
       clearInterval(interval);
       window.removeEventListener("online", handleOnline);
@@ -90,6 +93,7 @@ export default function App() {
   const handleSubmit = async () => {
     if (!reservationId) return;
     setSubmitting(true);
+
     try {
       const result = await submitSubmission(reservationId, {
         items: items.map(
@@ -102,6 +106,7 @@ export default function App() {
           }),
         ),
       });
+
       setPendingCount(queuedSubmissionCount());
       setItems([]);
       setScreen({
@@ -205,6 +210,7 @@ export default function App() {
           pendingCount={pendingCount}
           onAuthenticated={async (depositPass) => {
             const result = await createQrReservation(depositPass);
+
             if (result.ok && result.reservationId) {
               setReservationId(result.reservationId);
               setScreen({ name: "scan" });

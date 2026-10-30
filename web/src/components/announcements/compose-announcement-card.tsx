@@ -43,6 +43,7 @@ const PRIORITIES: {
 function toIso(local: string): string | null {
   if (!local) return null;
   const d = new Date(local);
+
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
@@ -81,6 +82,7 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
 
   function validate(draft: AnnouncementDraft): string | null {
     const result = announcementSchema.safeParse(draft);
+
     return result.success
       ? null
       : result.error.issues[0]?.message ?? "Invalid announcement.";
@@ -101,8 +103,10 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
   async function handleSend() {
     const draft = buildDraft();
     const validationError = validate(draft);
+
     if (validationError) {
       setError(validationError);
+
       return;
     }
 
@@ -117,6 +121,7 @@ export function ComposeAnnouncementCard({ onSent }: ComposeAnnouncementCardProps
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Failed to send announcement.";
+
       setError(message);
       toast.error(message);
     } finally {

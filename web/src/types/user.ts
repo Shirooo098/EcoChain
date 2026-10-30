@@ -1,4 +1,5 @@
 import type { Role } from "@/types/auth.ts"
+
 export type UserStatus = "active" | "banned"
 
 export interface UserEntry {

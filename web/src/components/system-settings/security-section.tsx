@@ -15,6 +15,7 @@ export function SecuritySection({ role }: SecuritySectionProps) {
 
   async function handleRevokeAllSessions() {
     setRevoking(true);
+
     try {
       // NOTE: confirm this against your installed better-auth version's client
       // API before relying on it — the admin plugin exposes session revocation,

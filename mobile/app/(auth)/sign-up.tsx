@@ -19,11 +19,13 @@ import { useRegistrationOtp } from "@/hooks/useRegistrationOtp";
 
 export default function SignUp() {
   const router = useRouter();
+
   const { continueRegistration, phoneNumber: expectedPhone } =
     useLocalSearchParams<{
       continueRegistration?: string;
       phoneNumber?: string;
     }>();
+
   const { refetchSession } = useAuth();
   const isContinuation = continueRegistration === "1";
 
@@ -59,14 +61,18 @@ export default function SignUp() {
 
   useEffect(() => {
     if (!sent) return;
+
     const backAction = () => {
       handleBack();
+
       return true;
     };
+
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
       backAction,
     );
+
     return () => subscription.remove();
   }, [sent, handleBack]);
 

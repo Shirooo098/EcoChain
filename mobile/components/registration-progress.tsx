@@ -13,6 +13,7 @@ export default function RegistrationProgress({ step }: { step: 1 | 2 | 3 }) {
     >
       {labels.map((label, index) => {
         const reached = index + 1 <= step;
+
         return (
           <React.Fragment key={label}>
             <View className="w-16 items-center">

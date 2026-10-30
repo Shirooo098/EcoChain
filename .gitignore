@@ -56,5 +56,6 @@ tests/
 *.test.*
 *.spec.*
 .codegraph
+.mcp.json
 # Playwright CLI output (may contain credentials)
 .playwright-cli/

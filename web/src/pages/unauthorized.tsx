@@ -7,6 +7,7 @@ import { ShieldAlert } from "lucide-react"
 export const UnauthorizedPage: React.FC = () => {
   const { signOut } = useAuthContext()
   const navigate = useNavigate()
+
   const handleBackToLogin = async () => {
     await signOut()
     navigate("/login", { replace: true })

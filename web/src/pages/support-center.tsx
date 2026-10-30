@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import { ConfirmActionDialog } from "@/components/user-management/confirm-action-dialog";
 
 type ProblemType =
   | "wrong-points"
@@ -164,6 +165,7 @@ export function SupportCenterPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [reply, setReply] = useState("");
   const [saving, setSaving] = useState(false);
+  const [pendingStatus, setPendingStatus] = useState<TicketStatus | null>(null);
 
   const loadTickets = useCallback(async (initial = false) => {
     if (initial) setLoading(true);
@@ -644,12 +646,11 @@ export function SupportCenterPage() {
                 <select
                   value={selectedTicket.status}
                   disabled={saving}
-                  onChange={(e) =>
-                    void handleStatusChange(
-                      selectedTicket,
-                      e.target.value as TicketStatus
-                    )
-                  }
+                  onChange={(e) => {
+                    const next = e.target.value as TicketStatus;
+
+                    if (next !== selectedTicket.status) setPendingStatus(next);
+                  }}
                   className="h-11 w-full rounded-lg border bg-background px-3 text-sm disabled:opacity-50"
                 >
                   {Object.entries(statuses).map(
@@ -703,6 +704,36 @@ export function SupportCenterPage() {
               </div>
             </div>
           </aside>
+
+          <ConfirmActionDialog
+            open={pendingStatus !== null}
+            onOpenChange={(open) => {
+              if (!open) setPendingStatus(null);
+            }}
+            title={
+              selectedTicket.status === "closed" && pendingStatus === "open"
+                ? "Reopen closed ticket?"
+                : "Change ticket status?"
+            }
+            description={
+              pendingStatus
+                ? `Change ticket ${selectedTicket.id.slice(0, 12)} from ${statuses[selectedTicket.status]} to ${statuses[pendingStatus]}?${
+                    pendingStatus === "in_progress"
+                      ? ""
+                      : " The user will be notified."
+                  }`
+                : ""
+            }
+            confirmLabel={`Set to ${pendingStatus ? statuses[pendingStatus] : ""}`}
+            destructive={pendingStatus === "closed"}
+            onConfirm={() => {
+              if (pendingStatus) {
+                void handleStatusChange(selectedTicket, pendingStatus);
+              }
+
+              setPendingStatus(null);
+            }}
+          />
         </div>
       )}
     </div>

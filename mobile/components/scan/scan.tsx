@@ -57,6 +57,7 @@ export default function Scan() {
     if (!hasClassifyingPhoto || !isFocused || reduceMotion) {
       sweepY.stopAnimation();
       sweepY.setValue(-20);
+
       return;
     }
 
@@ -67,7 +68,9 @@ export default function Scan() {
         useNativeDriver: true,
       }),
     );
+
     sweep.start();
+
     return () => sweep.stop();
   }, [hasClassifyingPhoto, isFocused, reduceMotion, sweepY]);
 

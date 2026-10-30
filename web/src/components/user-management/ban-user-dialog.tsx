@@ -47,14 +47,19 @@ export const BanUserDialog: React.FC<BanUserDialogProps> = ({
   const handleConfirm = () => {
     const selected = durationOptions.find((d) => d.label === duration)
     const trimmedReason = reason.trim()
+
     if (trimmedReason.length < 3 || trimmedReason.length > 500) {
       setError("Reason must be between 3 and 500 characters.")
+
       return
     }
+
     if (!selected) {
       setError("Choose a valid ban duration.")
+
       return
     }
+
     onConfirm(user.id, trimmedReason, selected.seconds)
     onOpenChange(false)
     setReason("")

@@ -23,6 +23,7 @@ export const TransactionModulePage: React.FC = () => {
   const lookupCode = async (code: string) => {
     if (!code.trim()) return
     setJustCompleted(false)
+
     try {
       const record = await scanRedemption(code)
       setScanned(record)
@@ -35,6 +36,7 @@ export const TransactionModulePage: React.FC = () => {
 
   const handleComplete = async () => {
     if (!scanned) return
+
     try {
       const updated = await confirmRedemption(scanned.id)
       setScanned(updated)
@@ -48,6 +50,7 @@ export const TransactionModulePage: React.FC = () => {
 
   const handleReject = async () => {
     if (!scanned) return
+
     try {
       const updated = await rejectRedemption(scanned.id)
       setRecent((prev) => [updated, ...prev])

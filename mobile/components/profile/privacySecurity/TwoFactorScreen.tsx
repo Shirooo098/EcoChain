@@ -54,8 +54,10 @@ export default function TwoFactorScreen({
     // phone number instead of silently flipping the switch on.
     if (value && !hasPhoneNumber) {
       onAddPhoneNumber?.();
+
       return;
     }
+
     setSmsEnabled(value);
     onSmsChange?.(value);
   };

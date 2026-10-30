@@ -35,12 +35,15 @@ export function IdleScreen({
   const handleDetected = useCallback(
     (raw: string) => {
       const parsed = parseQrSessionPayload(raw);
+
       if (!parsed) {
         setQrMessage(
           "That QR code is not an EcoLekta pass. Show the code from the mobile app.",
         );
+
         return;
       }
+
       stop();
       onAuthenticatedRef.current(parsed.depositPass);
     },
@@ -50,28 +53,35 @@ export function IdleScreen({
   const tick = useCallback(() => {
     const video = videoRef.current;
     const canvas = canvasRef.current;
+
     if (video && canvas && video.readyState === video.HAVE_ENOUGH_DATA) {
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext("2d");
+
       if (ctx) {
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
         const result = jsQR(
           ctx.getImageData(0, 0, canvas.width, canvas.height).data,
           canvas.width,
           canvas.height,
         );
+
         if (result?.data) {
           handleDetected(result.data);
+
           return;
         }
       }
     }
+
     rafRef.current = requestAnimationFrame(tick);
   }, [handleDetected]);
 
   useEffect(() => {
     rafRef.current = requestAnimationFrame(tick);
+
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };

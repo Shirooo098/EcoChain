@@ -183,6 +183,7 @@ export default function AccountSettingsScreen({
           <View style={styles.card}>
             {section.items.map((item, i) => {
               const isLast = i === section.items.length - 1;
+
               return (
                 <TouchableOpacity
                   key={item.key}

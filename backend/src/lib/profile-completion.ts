@@ -14,16 +14,25 @@ const validEmail = (value: unknown) =>
 
 export function getProfileMissing(candidate: any): string[] {
   const missing: string[] = [];
+
   if (!validEmail(candidate?.email)) missing.push("email");
+
   if (!USERNAME.test(String(candidate?.username ?? "").trim())) missing.push("username");
+
   if (!present(candidate?.name)) missing.push("name");
+
   if (!present(candidate?.barangay)) missing.push("barangay");
+
   if (!present(candidate?.city)) missing.push("city");
+
   if (!present(candidate?.stateOrProvince)) missing.push("stateOrProvince");
+
   if (!ZIP.test(String(candidate?.zipCode ?? "").trim())) missing.push("zipCode");
+
   if (!candidate?.termsAcceptedAt || candidate?.termsVersion !== CURRENT_TERMS_VERSION) {
     missing.push("terms");
   }
+
   return missing;
 }
 

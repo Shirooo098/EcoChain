@@ -9,10 +9,12 @@ const MARIKINA_BARANGAYS = [
   "Barangka", "Calumpang", "Concepcion Uno", "Jesus De La Peña", "Malanday", "Nangka", "Parang", "San Roque",
   "Santa Elena", "Santo Niño", "Tañong", "Concepcion Dos", "Marikina Heights", "Industrial Valley", "Fortune", "Tumana",
 ] as const;
+
 const barangayByKey = new Map(MARIKINA_BARANGAYS.map((name) => [name.toLowerCase(), name]));
 
 function normalizeBarangay(value: string): string | null {
   const key = value.trim().replace(/^barangay\s+/i, "").replace(/\s+/g, " ").toLowerCase();
+
   return barangayByKey.get(key) ?? null;
 }
 
@@ -31,15 +33,18 @@ const announcementInput = z.object({
   if (value.target === "barangay" && !value.barangay) {
     ctx.addIssue({ code: "custom", path: ["barangay"], message: "barangay is required for barangay announcements" });
   }
+
   if (value.target === "all" && value.barangay) {
     ctx.addIssue({ code: "custom", path: ["barangay"], message: "barangay must be empty for all announcements" });
   }
 
   const start = value.startAt ? new Date(value.startAt) : null;
   const end = value.endAt ? new Date(value.endAt) : null;
+
   if (end && start && end <= start) {
     ctx.addIssue({ code: "custom", path: ["endAt"], message: "End date must be after the start date." });
   }
+
   if (end && end <= new Date()) {
     ctx.addIssue({ code: "custom", path: ["endAt"], message: "End date must be in the future." });
   }
@@ -47,12 +52,16 @@ const announcementInput = z.object({
 
 export const createAnnouncement = async (req: Request, res: Response) => {
   const parsed = announcementInput.safeParse(req.body);
+
   if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid announcement." });
+
   try {
     const value = parsed.data;
+
     const barangay = value.target === "barangay" && value.barangay
       ? normalizeBarangay(value.barangay)
       : null;
+
     if (value.target === "barangay" && !barangay)
       return res.status(400).json({ error: "Invalid Marikina barangay." });
 
@@ -93,12 +102,14 @@ export const listAnnouncementHistory = async (req: Request, res: Response) => {
     const rows = await db.select().from(announcement).orderBy(desc(sql`coalesce(${announcement.sentAt}, ${announcement.createdAt})`));
 
     const needle = search.toLowerCase();
+
     const filtered = search
       ? rows.filter((row) => `${row.title} ${row.subtitle ?? ""} ${row.body}`.toLowerCase().includes(needle))
       : rows;
 
     // Display status: scheduled / expired are derived from the time window.
     const now = new Date();
+
     const announcements = filtered.map((row) => ({
       ...row,
       status:

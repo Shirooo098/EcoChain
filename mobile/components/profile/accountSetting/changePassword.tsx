@@ -38,10 +38,15 @@ type StrengthLevel = 0 | 1 | 2 | 3 | 4;
 function getPasswordStrength(password: string): StrengthLevel {
   if (!password) return 0;
   let score = 0;
+
   if (password.length >= 8) score++;
+
   if (/[A-Z]/.test(password)) score++;
+
   if (/[0-9]/.test(password)) score++;
+
   if (/[^A-Za-z0-9]/.test(password)) score++;
+
   return score as StrengthLevel;
 }
 
@@ -101,6 +106,7 @@ export default function ChangePasswordScreen({
 
   const meetsRequirements = requirements.every((r) => r.met);
   const passwordsMatch = newPassword.length > 0 && newPassword === confirmPassword;
+
   const samePassword =
     newPassword.length > 0 && currentPassword.length > 0 && newPassword === currentPassword;
 
@@ -136,10 +142,12 @@ export default function ChangePasswordScreen({
       // (e.g. pressing Enter on a hardware keyboard) — the field-level
       // messages above already cover the specifics.
       setError("Please fix the highlighted fields before continuing.");
+
       return;
     }
 
     setSubmitting(true);
+
     try {
       const { error: authError } = await authClient.changePassword({
         currentPassword,
@@ -149,6 +157,7 @@ export default function ChangePasswordScreen({
 
       if (authError) {
         setError(authError.message ?? "Failed to update password. Please try again.");
+
         return;
       }
 

@@ -9,18 +9,22 @@ export default function ForgotPassword() {
   const router = useRouter();
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
+
   const submit = async () => {
     const phoneNumber = normalizePhoneNumber(phone);
+
     if (!/^\+639\d{9}$/.test(phoneNumber))
       return Alert.alert(
         "Invalid phone",
         "Enter a valid Philippine mobile number.",
       );
     setBusy(true);
+
     try {
       const result = await (authClient as any).phoneNumber.requestPasswordReset(
         { phoneNumber },
       );
+
       if (result?.error) throw new Error(result.error.message);
       router.push({
         pathname: "/(auth)/reset-password" as any,
@@ -35,6 +39,7 @@ export default function ForgotPassword() {
       setBusy(false);
     }
   };
+
   return (
     <SafeAreaView className="flex-1 bg-gray-50">
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}>

@@ -11,4 +11,5 @@ announcementsRouter.get(
 );
 
 announcementsRouter.get("/", requireAuth, requireWebGovernance, requireModeratorOrAdmin, listAnnouncementHistory);
+
 announcementsRouter.post("/", requireAuth, requireWebGovernance, requireModeratorOrAdmin, createAnnouncement);

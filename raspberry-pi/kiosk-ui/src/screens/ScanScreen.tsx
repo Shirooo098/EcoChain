@@ -29,6 +29,7 @@ export function ScanScreen({ onDetected, onReject }: ScanScreenProps) {
   const finish = useCallback((result: ScanResult | null) => {
     if (settledRef.current) return;
     settledRef.current = true;
+
     if (result?.status === "detected" && result.className)
       handlersRef.current.onDetected(result.className);
     else handlersRef.current.onReject();
@@ -40,9 +41,11 @@ export function ScanScreen({ onDetected, onReject }: ScanScreenProps) {
 
     // Scan Window timer.
     const startedAt = Date.now();
+
     const countdown = setInterval(() => {
       const remaining = Math.max(0, SCAN_WINDOW_MS - (Date.now() - startedAt));
       setRemainingMs(remaining);
+
       if (remaining === 0) {
         clearInterval(countdown);
         finish(null);
@@ -53,24 +56,30 @@ export function ScanScreen({ onDetected, onReject }: ScanScreenProps) {
     const poll = async () => {
       try {
         const result = await pollScan();
+
         if (!cancelled && !settledRef.current) {
           setLastResult(result);
+
           if (result.status === "detected") {
             finish(result);
+
             return;
           }
         }
       } catch {
         // service unreachable — status stays "connecting"/"live"; retry
       }
+
       if (!cancelled && !settledRef.current)
         pollTimer = setTimeout(poll, SCAN_POLL_INTERVAL_MS);
     };
+
     void poll();
 
     return () => {
       cancelled = true;
       clearInterval(countdown);
+
       if (pollTimer) clearTimeout(pollTimer);
     };
   }, [finish]);

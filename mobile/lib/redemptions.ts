@@ -37,6 +37,7 @@ function toLineItem(item: BackendRedemptionItem): RedemptionLineItem {
 
 function toRedemptionResult(r: BackendRedemption): RedemptionResult {
   const items = r.items.map(toLineItem);
+
   return {
     id: r.id,
     claimCode: r.claimCode,
@@ -61,10 +62,12 @@ export async function redeemItems(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ items }),
   });
+
   return toRedemptionResult(raw);
 }
 
 export async function fetchRedemptionHistory(): Promise<RedemptionResult[]> {
   const raw = await apiRequest<BackendRedemption[]>("/api/v1/redemptions");
+
   return raw.map(toRedemptionResult);
 }

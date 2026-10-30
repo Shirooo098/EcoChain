@@ -11,10 +11,12 @@ async function adminRequest<T>(path: string, options: RequestInit = {}): Promise
     credentials: "include",
     headers: { "Content-Type": "application/json", ...(options.headers || {}) },
   });
+
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.error || `Request failed (${res.status})`);
   }
+
   return res.json();
 }
 
@@ -48,6 +50,7 @@ function toTransactionRecord(data: BackendScanResponse | { redemption: any }): i
   const r = data.redemption;
   const items = "items" in data ? data.items : [];
   const userInfo = "user" in data ? data.user : null;
+
   return {
     id: r.id,
     claimCode: r.claimCode,
@@ -63,9 +66,11 @@ function toTransactionRecord(data: BackendScanResponse | { redemption: any }): i
 
 export async function scanRedemption(claimCode: string) {
   const validatedClaimCode = claimCodeSchema.parse(claimCode);
+
   const data = await adminRequest<BackendScanResponse>(
     `/api/v1/admin/redemptions/scan/${encodeURIComponent(validatedClaimCode)}`,
   );
+
   return toTransactionRecord(data);
 }
 
@@ -73,6 +78,7 @@ export async function confirmRedemption(id: string) {
   const data = await adminRequest<{ redemption: any }>(`/api/v1/admin/redemptions/${encodeURIComponent(redemptionIdSchema.parse(id))}/confirm`, {
     method: "POST",
   });
+
   return toTransactionRecord(data);
 }
 
@@ -80,11 +86,13 @@ export async function rejectRedemption(id: string) {
   const data = await adminRequest<{ redemption: any }>(`/api/v1/admin/redemptions/${encodeURIComponent(redemptionIdSchema.parse(id))}/reject`, {
     method: "POST",
   });
+
   return toTransactionRecord(data);
 } 
 
 export async function fetchRecentRedemptions(): Promise<import("../types/transaction").TransactionRecord[]> {
-  const rows = await adminRequest<BackendRecentRedemption[]>("/api/v1/admin/redemptions")
+  const rows = await adminRequest<BackendRecentRedemption[]>("/api/v1/admin/redemptions/processed")
+
   return rows.map((r) => ({
     id: r.id,
     claimCode: r.claimCode,

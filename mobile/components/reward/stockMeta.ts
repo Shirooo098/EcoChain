@@ -22,8 +22,10 @@ export function getStockMeta(stock?: number, stockStatus?: string): StockMeta {
   if (isOutOfStock) {
     return { label: "Out of stock", color: DANGER, bg: "#FDEDEC", isOutOfStock: true };
   }
+
   if (isLow) {
     return { label: `Only ${qty} left`, color: "#B8860B", bg: "#FFF3D6", isOutOfStock: false };
   }
+
   return { label: `${qty} available`, color: SUCCESS, bg: "#EAF7EE", isOutOfStock: false };
 }

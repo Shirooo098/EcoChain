@@ -37,18 +37,21 @@ export const requireAuth = async (
         error: "Unauthorized",
         message: "Authentication required via Cookie or Bearer Token.",
       });
+
       return;
     }
 
     const banExpires = sessionData.user.banExpires
       ? new Date(sessionData.user.banExpires).getTime()
       : 0;
+
     if (sessionData.user.banned === true && (!banExpires || banExpires > Date.now())) {
       res.status(403).json({
         error: "Account Banned",
         code: "ACCOUNT_RESTRICTED",
         message: "This account is not permitted to access EcoLekta.",
       });
+
       return;
     }
 
@@ -78,6 +81,7 @@ export const requireVerifiedSMS = (
     res
       .status(401)
       .json({ error: "Unauthorized", message: "User session required." });
+
     return;
   }
 
@@ -88,6 +92,7 @@ export const requireVerifiedSMS = (
         "You must register a unique telephone number and complete SMS OTP verification before logging in or accessing this resource.",
       code: "PHONE_VERIFICATION_REQUIRED",
     });
+
     return;
   }
 
@@ -109,19 +114,24 @@ export const requireMobileUser = async (
       error: "Unauthorized",
       message: "Authentication required via stateless Bearer token.",
     });
+
     return;
   }
 
   const authHeader =
     req.headers["authorization"] || req.headers["Authorization"];
+
   const cookieHeader = req.headers.cookie;
+
   if (authHeader && cookieHeader) {
     res.status(403).json({
       error: "Forbidden",
       message: "Use exactly one authentication transport.",
     });
+
     return;
   }
+
   if (
     !authHeader ||
     typeof authHeader !== "string" ||
@@ -132,6 +142,7 @@ export const requireMobileUser = async (
       message:
         "Strict Platform-Role Gating: Consumer mobile operations require authentication via stateless Bearer tokens.",
     });
+
     return;
   }
 
@@ -141,11 +152,15 @@ export const requireMobileUser = async (
       .from(account)
       .where(and(eq(account.userId, req.user.id), eq(account.providerId, "credential")))
       .limit(1);
+
     const access = evaluateMobileAccess(req.user, Boolean(credential));
+
     if (access.state !== "FULL_ACCESS") {
       res.status(403).json({ error: "Forbidden", code: access.state, ...access });
+
       return;
     }
+
     next();
   } catch (error) {
     next(error);
@@ -158,21 +173,28 @@ export const requireWebGovernance = (
   next: NextFunction,
 ): void => {
   const authHeader = req.headers.authorization || req.headers.Authorization;
+
   if (authHeader) {
     res.status(403).json({
       error: "Forbidden",
       message: "Governance requires a session cookie.",
     });
+
     return;
   }
+
   if (!req.headers.cookie) {
     res.status(401).json({ error: "Unauthorized" });
+
     return;
   }
+
   if (!req.user || !["moderator", "admin"].includes(req.user.role)) {
     res.status(403).json({ error: "Forbidden" });
+
     return;
   }
+
   next();
 };
 
@@ -184,6 +206,7 @@ export const requireMobileRegistration = [
   requireAuth,
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     const authHeader = req.headers.authorization || req.headers.Authorization;
+
     if (
       !authHeader ||
       req.headers.cookie ||
@@ -192,32 +215,42 @@ export const requireMobileRegistration = [
       res
         .status(403)
         .json({ error: "Registration requires a Bearer session." });
+
       return;
     }
+
     if (!req.user) {
       res
         .status(403)
         .json({ error: "Registration completion is not available." });
+
       return;
     }
+
     const [credential] = await db
       .select({ id: account.id })
       .from(account)
       .where(and(eq(account.userId, req.user.id), eq(account.providerId, "credential")))
       .limit(1);
+
     const access = evaluateMobileAccess(req.user, Boolean(credential));
+
     if (access.state !== "REGISTRATION_REQUIRED") {
       res.status(403).json({
         error: "Registration completion is not available.",
         code: access.state,
       });
+
       return;
     }
+
     const proofAt = req.session?.registrationPhoneProofAt
       ? new Date(req.session.registrationPhoneProofAt).getTime()
       : 0;
+
     const proofPhone = normalizePhoneNumber(req.session?.registrationPhoneProofNumber ?? "");
     const currentPhone = normalizePhoneNumber(req.user.phoneNumber ?? "");
+
     if (
       !proofAt ||
       Date.now() - proofAt > 30 * 60 * 1000 ||
@@ -228,8 +261,10 @@ export const requireMobileRegistration = [
         error: "Registration session expired.",
         code: "REGISTRATION_SESSION_EXPIRED",
       });
+
       return;
     }
+
     next();
   },
 ];
@@ -244,6 +279,7 @@ export const requireRole = (allowedRoles: string[]) => {
       res
         .status(401)
         .json({ error: "Unauthorized", message: "Authentication required." });
+
       return;
     }
 
@@ -254,6 +290,7 @@ export const requireRole = (allowedRoles: string[]) => {
         error: "Forbidden",
         message: `Insufficient permissions. Requires role: ${allowedRoles.join(" or ")}, but currently assigned role is: ${userRole}.`,
       });
+
       return;
     }
 

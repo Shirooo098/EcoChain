@@ -80,6 +80,7 @@ export function scoreSubmissionItems(
     if (typeof rawItem !== "object" || rawItem === null)
       throw new KioskSubmissionError("invalid-item");
     const item = rawItem as KioskSubmissionItemInput;
+
     if (
       !isMaterialType(item.materialType) ||
       !isQualityState(item.qualityState)
@@ -88,6 +89,7 @@ export function scoreSubmissionItems(
 
     const weight = Number(item.measuredWeightGrams);
     const multiplier = materialRateMultipliers[item.materialType];
+
     if (
       !multiplier ||
       !Number.isFinite(weight) ||
@@ -106,6 +108,7 @@ export function scoreSubmissionItems(
           (item.qualityState === "bad" ? multiplier.badQualityFactor : 1),
       ),
     );
+
     if (!Number.isSafeInteger(points))
       throw new KioskSubmissionError("invalid-item");
 
@@ -140,6 +143,7 @@ async function findReplay(
       ),
     )
     .limit(1);
+
   if (!existing) return undefined;
 
   const [priorReservation] = existing.reservationId
@@ -149,6 +153,7 @@ async function findReplay(
         .where(eq(submissionReservation.id, existing.reservationId))
         .limit(1)
     : [];
+
   const [priorUser] =
     priorReservation?.authMethod === "qr"
       ? await source
@@ -163,6 +168,7 @@ async function findReplay(
     priorReservation?.authMethod === "sms"
       ? priorReservation.authMethod
       : undefined;
+
   return {
     id: existing.id,
     points: existing.total,
@@ -178,14 +184,17 @@ async function finalizeInTransaction(
   input: FinalizeKioskSubmissionInput,
 ): Promise<FinalizeKioskSubmissionResult> {
   const replay = await findReplay(tx, input.kioskId, input.clientSubmissionId);
+
   if (replay) {
     if (replay.reservationId !== input.reservationId)
       throw new KioskSubmissionError("reservation-conflict");
     const { reservationId: _reservationId, ...result } = replay;
+
     return result;
   }
 
   const now = new Date();
+
   const [reservation] = await tx
     .select()
     .from(submissionReservation)
@@ -204,6 +213,7 @@ async function finalizeInTransaction(
     )
     .for("update")
     .limit(1);
+
   if (!reservation || reservation.status !== "open")
     throw new KioskSubmissionError("reservation-not-open");
 
@@ -211,7 +221,9 @@ async function finalizeInTransaction(
     input.items,
     reservation.rateSnapshot as Record<string, MaterialRate>,
   );
+
   const points = scored.reduce((sum, item) => sum + item.awardedPoints, 0);
+
   if (!Number.isSafeInteger(points))
     throw new KioskSubmissionError("invalid-item");
 
@@ -232,12 +244,14 @@ async function finalizeInTransaction(
       ...item,
     })),
   );
+
   const balance = await credit(tx, {
     userId: reservation.userId,
     amount: points,
     reason: "kiosk_submission",
     referenceId: id,
   });
+
   await tx
     .update(submissionReservation)
     .set({
@@ -266,6 +280,7 @@ export async function finalizeKioskSubmission(
     return await db.transaction((tx) => finalizeInTransaction(tx, input));
   } catch (error) {
     if (error instanceof KioskSubmissionError) throw error;
+
     // A concurrent request may win the unique kiosk/idempotency constraint.
     // Re-read the winner so retries have the same response as ordinary replays.
     const winner = await findReplay(
@@ -273,12 +288,15 @@ export async function finalizeKioskSubmission(
       input.kioskId,
       input.clientSubmissionId,
     );
+
     if (winner) {
       if (winner.reservationId !== input.reservationId)
         throw new KioskSubmissionError("reservation-conflict");
       const { reservationId: _reservationId, ...result } = winner;
+
       return result;
     }
+
     throw error;
   }
 }

@@ -26,6 +26,7 @@ const upload = multer({
     if (!("image/jpeg" === file.mimetype || "image/png" === file.mimetype || "image/webp" === file.mimetype)) {
       return cb(new Error("Only image files are allowed"));
     }
+
     cb(null, true);
   },
 });

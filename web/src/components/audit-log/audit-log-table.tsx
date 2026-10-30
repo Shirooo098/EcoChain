@@ -35,6 +35,7 @@ export const AuditLogTable: React.FC<AuditLogTableProps> = ({ entries }) => {
                   label: entry.actionType,
                   className: "bg-muted text-muted-foreground",
                 }
+
                 return (
                   <tr key={entry.id} className="border-b border-border last:border-0">
                     <td className="py-3 text-muted-foreground whitespace-nowrap">

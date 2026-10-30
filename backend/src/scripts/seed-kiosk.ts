@@ -9,6 +9,7 @@ import { eq } from "drizzle-orm";
 async function seedKiosk() {
   const apiKey = requireEnv("KIOSK_API_KEY");
   const existing = await db.select().from(kiosk).limit(1);
+
   if (existing.length > 0) {
     if (!existing[0].apiKeyHash)
       await db
@@ -16,6 +17,7 @@ async function seedKiosk() {
         .set({ apiKeyHash: createHash("sha256").update(apiKey).digest("hex") })
         .where(eq(kiosk.id, existing[0].id));
     console.log("Kiosk already seeded, skipping.");
+
     return;
   }
 

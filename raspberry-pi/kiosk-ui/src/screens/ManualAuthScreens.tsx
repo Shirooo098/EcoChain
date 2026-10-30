@@ -37,22 +37,27 @@ export function ManualPhoneScreen({
 
   const lock = useRef(false);
   const { secondsRemaining, startCooldown } = useOtpCooldown(retryAt, onRetryAt);
+
   const requestOtp = async () => {
     if (lock.current || Date.now() < retryAt) return;
+
     if (
       digits.length !== MAX_DIGITS ||
       !digits.startsWith("09") ||
       !termsAccepted
     ) {
       setError("Enter an 11-digit mobile number starting with 09.");
+
       return;
     }
+
     lock.current = true;
     setBusy(true);
     setError(null);
     const result = await sendPhoneOtp(digits);
     lock.current = false;
     setBusy(false);
+
     if (result.ok && result.termsVersion) {
       startCooldown(30);
       onCodeSent(digits, termsAccepted, result.termsVersion);
@@ -136,11 +141,13 @@ export function ManualOtpScreen({
     const result = await sendPhoneOtp(phoneNumber);
     lock.current = false;
     setResending(false);
+
     if (result.ok) {
       setCode("");
       startCooldown(30);
     } else {
       setError(result.message ?? "Could not resend the verification code.");
+
       if (result.retryAfterSeconds) {
         startCooldown(result.retryAfterSeconds);
       } else if (result.retryAfterMinutes) {
@@ -154,14 +161,17 @@ export function ManualOtpScreen({
     lock.current = true;
     setBusy(true);
     setError(null);
+
     const result = await verifyPhoneOtp(
       phoneNumber,
       code,
       termsAccepted,
       termsVersion,
     );
+
     lock.current = false;
     setBusy(false);
+
     if (result.ok && result.token) onVerified(result.token);
     else setError(result.message ?? "Incorrect or expired code.");
   };

@@ -92,7 +92,9 @@ const TrendIndicator = ({ rank, previousRank }: TrendIndicatorProps) => {
   if (previousRank == null || previousRank === rank) {
     return <Text className="text-[#8E9892]" style={styles.trendNeutral}>–</Text>;
   }
+
   const improved = rank < previousRank; // lower rank number = better placement
+
   return (
     <Text className={improved ? "text-[#18834d]" : "text-[#C0392B]"} style={improved ? styles.trendUp : styles.trendDown}>
       {improved ? "▲" : "▼"}
@@ -152,6 +154,7 @@ export default function Leaderboard({
     (pinnedUser && pinnedUser.role !== "admin" && pinnedUser.role !== "moderator"
       ? pinnedUser
       : undefined);
+
   const isOnPodium = !!currentUser && currentUser.rank <= 3;
   const showPinnedYou = !!currentUser && !isOnPodium && !isYouRowVisible;
 
@@ -202,6 +205,7 @@ export default function Leaderboard({
 
   const RankRow = ({ item }: RankRowProps) => {
     const isYou = item.isSelf || item.id === currentUserId;
+
     return (
       <View style={[styles.listCard, isYou && styles.youCard]}>
         <Text style={[styles.rank, isYou && { color: "#FFF" }]}>{item.rank}</Text>

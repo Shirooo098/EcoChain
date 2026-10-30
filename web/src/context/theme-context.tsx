@@ -14,11 +14,14 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window !== "undefined") {
       const stored = localStorage.getItem("theme") as Theme
+
       if (stored === "dark" || stored === "light") return stored
+
       if (typeof window.matchMedia === "function") {
         return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
       }
     }
+
     return "dark"
   })
 
@@ -26,6 +29,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const root = document.documentElement
     root.classList.remove("light", "dark")
     root.classList.add(theme)
+
     if (typeof window !== "undefined") {
       localStorage.setItem("theme", theme)
     }
@@ -44,6 +48,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
 export const useThemeContext = (): ThemeContextType => {
   const context = useContext(ThemeContext)
+
   if (!context) {
     return {
       theme: "dark",
@@ -51,5 +56,6 @@ export const useThemeContext = (): ThemeContextType => {
       toggleTheme: () => {},
     }
   }
+
   return context
 }

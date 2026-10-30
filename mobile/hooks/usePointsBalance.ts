@@ -19,6 +19,7 @@ function emitChange() {
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
+
   return () => listeners.delete(listener);
 }
 
@@ -33,6 +34,7 @@ function getLoadingSnapshot() {
 async function fetchBalance() {
   loading = true;
   emitChange();
+
   try {
     const { balance: fresh } = await apiRequest<{ balance: number }>("/api/v1/points/balance");
     balance = fresh;

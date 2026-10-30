@@ -47,6 +47,7 @@ export const AuditLogPage: React.FC = () => {
     }).finally(() => {
       if (!controller.signal.aborted) setLoading(false)
     })
+
     return () => controller.abort()
   }, [offset, query, selectedActionType, selectedRole])
 

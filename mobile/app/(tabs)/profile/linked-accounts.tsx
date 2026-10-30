@@ -17,6 +17,7 @@ export default function LinkedAccountsRoute() {
   const loadAccounts = useCallback(async () => {
     setLoading(true);
     setError(null);
+
     try {
       const { data } = await authClient.listAccounts();
       const googleAccount = data?.find((a: any) => a.provider === "google");
@@ -39,6 +40,7 @@ export default function LinkedAccountsRoute() {
   const handleConnect = async () => {
     setConnecting(true);
     setError(null);
+
     try {
       await authClient.linkSocial({
         provider: "google",
@@ -55,6 +57,7 @@ export default function LinkedAccountsRoute() {
   const handleDisconnect = async () => {
     setConnecting(true);
     setError(null);
+
     try {
       await authClient.unlinkAccount({ providerId: "google" });
       await loadAccounts();
