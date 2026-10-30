@@ -524,3 +524,27 @@ export const securityAuditLog = pgTable(
     index("security_audit_log_createdAt_idx").on(table.createdAt),
   ],
 );
+
+export const supportTicket = pgTable(
+  "support_ticket",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    problemType: text("problem_type").notNull(), // "wrong-points" | "app-bug" | "account-issue" | "other"
+    message: text("message").notNull(),
+    status: text("status").notNull().default("open"), // "open" | "in_progress" | "resolved" | "closed"
+    attachmentUrl: text("attachment_url"),
+    resolvedAt: timestamp("resolved_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("support_ticket_user_status_idx").on(table.userId, table.status),
+    index("support_ticket_created_at_idx").on(table.createdAt),
+  ],
+);

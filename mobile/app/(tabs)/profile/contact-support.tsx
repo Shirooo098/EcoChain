@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import ContactSupportScreen, {
   type ContactSupportSubmission,
 } from "../../../components/profile/helpSupport/ContactSupportScreen";
+import { submitSupportTicket } from "../../../lib/support";
 
 export default function ContactSupportRoute() {
   const router = useRouter();
@@ -12,12 +13,24 @@ export default function ContactSupportRoute() {
     <ContactSupportScreen
       onBack={() => router.back()}
       onSubmit={async (data: ContactSupportSubmission) => {
-        console.log("Support request (development only):", data);
+        if (!data.problemType) return;
 
-        Alert.alert(
-          "Development Mode",
-          "Support ticket submission is not available yet.",
-        );
+        try {
+          await submitSupportTicket({
+            problemType: data.problemType,
+            message: data.message,
+          });
+          Alert.alert(
+            "Ticket submitted",
+            "Our team will reply to your email within one business day.",
+          );
+          router.back();
+        } catch (error) {
+          Alert.alert(
+            "Couldn't submit ticket",
+            error instanceof Error ? error.message : "Please try again.",
+          );
+        }
       }}
     />
   );
