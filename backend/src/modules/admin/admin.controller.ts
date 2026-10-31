@@ -1,10 +1,12 @@
 import { Request, Response } from "express";
-import { eq } from "drizzle-orm";
+import { and, asc, count, eq, ilike, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { db } from "../../lib/db";
 import { user as userTable } from "../../lib/schema";
 import { auth } from "../../lib/auth";
 import { z } from "zod";
 import { writeAuditEventBestEffort } from "../audit-log/audit.persistence";
+import { containsPattern, parseListQuery } from "../../lib/list-query";
+import { listUsersQuerySchema } from "./users.rules";
 
 const roleInput = z.object({ newRole: z.enum(["user", "moderator", "admin"]) });
 const identifier = z.string().trim().min(1).max(128);
@@ -74,11 +76,33 @@ export const executeGovernanceAction = async (req: Request, res: Response) => {
 };
 
 export const getUsers = async (req: Request, res: Response) => {
+  const parsed = parseListQuery(listUsersQuerySchema, req.query);
+
+  if (!parsed) return void res.status(400).json({ error: "Invalid user list query." });
+  const { limit, offset, search, role, status, barangay } = parsed;
+  const filters: (SQL | undefined)[] = [];
+
+  if (search) filters.push(or(ilike(userTable.name, containsPattern(search)), ilike(userTable.id, containsPattern(search))));
+
+  if (barangay) filters.push(ilike(userTable.barangay, containsPattern(barangay)));
+
+  // Rows created before role/banned defaults existed hold NULL, which means "user" / not banned.
+  if (role) filters.push(role.includes("user") ? or(inArray(userTable.role, role), isNull(userTable.role)) : inArray(userTable.role, role));
+
+  if (status?.length === 1)
+    filters.push(status[0] === "banned" ? eq(userTable.banned, true) : or(eq(userTable.banned, false), isNull(userTable.banned)));
+
+  const where = filters.length ? and(...filters) : undefined;
+
   try {
-    const users = await db.select().from(userTable);
+    const [users, [{ total }]] = await Promise.all([
+      db.select().from(userTable).where(where).orderBy(asc(userTable.name), asc(userTable.id)).limit(limit).offset(offset),
+      db.select({ total: count() }).from(userTable).where(where),
+    ]);
 
     res.json({
       success: true,
+      total,
       users: users.map((u) => ({
         id: u.id,
         name: u.name,
@@ -87,9 +111,9 @@ export const getUsers = async (req: Request, res: Response) => {
         status: u.banned ? "banned" : "active",
         role: u.role || "user",
         banReason: u.banReason ?? null,
-        banExpires: u.banExpires ?? null, 
-        barangay: "—",
-        pointsBalance: 0,
+        banExpires: u.banExpires ?? null,
+        barangay: u.barangay,
+        pointsBalance: u.pointsBalance,
       })),
     });
   } catch (error: any) {

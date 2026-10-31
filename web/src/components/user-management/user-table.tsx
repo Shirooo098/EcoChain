@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react"
+import React from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   Table,
@@ -26,8 +26,17 @@ import { UserActionsMenu } from "@/components/user-management/user-actions-menu"
 import type { Role } from "@/types/auth"
 import type { UserEntry, UserStatus } from "@/types/user"
 
+export interface UserFilters {
+  search: string
+  barangay: string
+  statuses: UserStatus[]
+  roles: Role[]
+}
+
 export interface UserTableProps {
   users: UserEntry[]
+  filters: UserFilters
+  onFiltersChange: (filters: UserFilters) => void
   onRoleChange: (userId: string, role: Role) => void
   onBan: (userId: string, banReason: string, banExpiresIn?: number) => void
   onUnban: (userId: string) => void
@@ -80,78 +89,48 @@ const formatBanDuration = (banExpires?: string | null) => {
 
 export const UserTable: React.FC<UserTableProps> = ({
   users,
+  filters,
+  onFiltersChange,
   onRoleChange,
   onBan,
   onUnban,
   onRemove,
 }) => {
-  const [query, setQuery] = useState("")
-  const [barangayFilter, setBarangayFilter] = useState("")
-  const [statusFilter, setStatusFilter] = useState<Set<UserStatus>>(new Set())
-  const [roleFilter, setRoleFilter] = useState<Set<Role>>(new Set())
+  const toggle = <T,>(list: T[], value: T) =>
+    list.includes(value) ? list.filter((v) => v !== value) : [...list, value]
 
-  const toggleStatus = (status: UserStatus) => {
-    setStatusFilter((prev) => {
-      const next = new Set(prev)
-      next.has(status) ? next.delete(status) : next.add(status)
+  const toggleStatus = (status: UserStatus) =>
+    onFiltersChange({ ...filters, statuses: toggle(filters.statuses, status) })
 
-      return next
-    })
-  }
+  const toggleRole = (role: Role) =>
+    onFiltersChange({ ...filters, roles: toggle(filters.roles, role) })
 
-  const toggleRole = (role: Role) => {
-    setRoleFilter((prev) => {
-      const next = new Set(prev)
-      next.has(role) ? next.delete(role) : next.add(role)
+  const clearFilters = () => onFiltersChange({ ...filters, statuses: [], roles: [] })
 
-      return next
-    })
-  }
-
-  const clearFilters = () => {
-    setStatusFilter(new Set())
-    setRoleFilter(new Set())
-  }
-
-  const activeFilterCount = statusFilter.size + roleFilter.size
-
-  // Memoized so filtering only recomputes when inputs actually change,
-  // rather than on every render of the table (e.g. dropdown open/close).
-  const filteredUsers = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase()
-    const normalizedBarangay = barangayFilter.trim().toLowerCase()
-
-    return users.filter((user) => {
-      const haystack = `${user.name} ${user.id}`.toLowerCase()
-      const matchesQuery = haystack.includes(normalizedQuery)
-      const matchesBarangay = user.barangay.toLowerCase().includes(normalizedBarangay)
-      const matchesStatus = statusFilter.size === 0 || statusFilter.has(user.status)
-      const matchesRole = roleFilter.size === 0 || roleFilter.has(user.role)
-
-      return matchesQuery && matchesBarangay && matchesStatus && matchesRole
-    })
-  }, [users, query, barangayFilter, statusFilter, roleFilter])
+  const activeFilterCount = filters.statuses.length + filters.roles.length
 
   return (
     <Card>
       <CardContent className="p-4 space-y-4">
-        <div className="flex items-center gap-3">
-          <div className="relative flex-1">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative min-w-52 flex-1">
             <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               type="search"
               aria-label="Search users"
-              placeholder="Search users by name, email, or ID..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search users by name or ID..."
+              maxLength={100}
+              value={filters.search}
+              onChange={(e) => onFiltersChange({ ...filters, search: e.target.value })}
               className="pl-9"
             />
           </div>
           <Input
             aria-label="Filter by barangay"
             placeholder="Filter by barangay"
-            value={barangayFilter}
-            onChange={(e) => setBarangayFilter(e.target.value)}
+            maxLength={100}
+            value={filters.barangay}
+            onChange={(e) => onFiltersChange({ ...filters, barangay: e.target.value })}
             className="w-48"
           />
 
@@ -173,7 +152,7 @@ export const UserTable: React.FC<UserTableProps> = ({
                 {allStatuses.map((status) => (
                   <DropdownMenuCheckboxItem
                     key={status}
-                    checked={statusFilter.has(status)}
+                    checked={filters.statuses.includes(status)}
                     onCheckedChange={() => toggleStatus(status)}
                   >
                     {statusConfig[status].label}
@@ -188,7 +167,7 @@ export const UserTable: React.FC<UserTableProps> = ({
                 {allRoles.map((role) => (
                   <DropdownMenuCheckboxItem
                     key={role}
-                    checked={roleFilter.has(role)}
+                    checked={filters.roles.includes(role)}
                     onCheckedChange={() => toggleRole(role)}
                   >
                     {roleConfig[role].label}
@@ -227,7 +206,7 @@ export const UserTable: React.FC<UserTableProps> = ({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredUsers.map((user) => {
+            {users.map((user) => {
               const status = statusConfig[user.status]
               const role = roleConfig[user.role]
 
@@ -245,7 +224,7 @@ export const UserTable: React.FC<UserTableProps> = ({
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell className="px-4 py-3 text-muted-foreground whitespace-nowrap">{user.barangay}</TableCell>
+                  <TableCell className="px-4 py-3 text-muted-foreground whitespace-nowrap">{user.barangay ?? "—"}</TableCell>
                   <TableCell className="px-4 py-3">
                     <span
                       className={cn(
@@ -285,7 +264,7 @@ export const UserTable: React.FC<UserTableProps> = ({
                 </TableRow>
               )
             })}
-            {filteredUsers.length === 0 && (
+            {users.length === 0 && (
               <TableRow>
                 <TableCell colSpan={7} className="py-6 text-center text-muted-foreground ui-label">
                   No users match your filters. Check the spelling, or clear the filters.

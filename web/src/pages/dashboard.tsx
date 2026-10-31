@@ -10,7 +10,6 @@ import { ModulePlaceholderCard } from "@/components/dashboard/module-placeholder
 import { Badge } from "@/components/ui/badge";
 import { api } from "@/lib/api";
 import { WASTE_COLORS } from "@/lib/waste-colors";
-import type { UserEntry } from "@/types/user";
 import type { AuditLogEntry } from "@/types/audit";
 import {
   MapPin,
@@ -137,17 +136,32 @@ function SummaryCardSkeleton({ title }: { title: string }) {
 }
 
 export const DashboardPage: React.FC = () => {
-  const [users, setUsers] = useState<UserEntry[]>([]);
+  const [userSummary, setUserSummary] = useState({ totalUsers: 0, activeUsers: 0, bannedUsers: 0, adminCount: 0, moderatorCount: 0 });
   const [auditEntries, setAuditEntries] = useState<AuditLogEntry[]>([]);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [usersError, setUsersError] = useState<string | null>(null);
   const [auditError, setAuditError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Each count is the paged list's total under one filter, so no rows are downloaded.
+    const countUsers = (filter: Pick<Parameters<typeof api.getUsers>[0], "role" | "status"> = {}) =>
+      api.getUsers({ limit: 1, offset: 0, ...filter }).then((res) => res.total);
+
+    const userCounts = Promise.all([
+      countUsers(),
+      countUsers({ status: ["active"] }),
+      countUsers({ status: ["banned"] }),
+      countUsers({ role: ["admin"] }),
+      countUsers({ role: ["moderator"] }),
+    ]);
+
     // settle separately so one failed request doesn't blank both summaries
-    Promise.allSettled([api.getUsers(), api.getAuditLog()])
+    Promise.allSettled([userCounts, api.getAuditLog()])
       .then(([usersRes, auditRes]) => {
-        if (usersRes.status === "fulfilled") setUsers(usersRes.value.users);
+        if (usersRes.status === "fulfilled") {
+          const [totalUsers, activeUsers, bannedUsers, adminCount, moderatorCount] = usersRes.value;
+          setUserSummary({ totalUsers, activeUsers, bannedUsers, adminCount, moderatorCount });
+        }
         else setUsersError(errorText(usersRes, "Couldn't load the user summary."));
 
         if (auditRes.status === "fulfilled") setAuditEntries(auditRes.value.entries);
@@ -156,13 +170,6 @@ export const DashboardPage: React.FC = () => {
       .finally(() => setSummaryLoading(false));
   }, []);
 
-  const userSummary = {
-    totalUsers: users.length,
-    activeUsers: users.filter((u) => u.status === "active").length,
-    bannedUsers: users.filter((u) => u.status === "banned").length,
-    adminCount: users.filter((u) => u.role === "admin").length,
-    moderatorCount: users.filter((u) => u.role === "moderator").length,
-  };
 
   return (
     <PageShell
