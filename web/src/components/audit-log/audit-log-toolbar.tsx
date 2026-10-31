@@ -37,6 +37,7 @@ export const AuditLogToolbar: React.FC<AuditLogToolbarProps> = ({
         <Input
           aria-label="Search audit log"
           placeholder="Search by user, action, or target..."
+          maxLength={100}
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
           className="pl-9"

@@ -141,17 +141,9 @@ export const api = {
     signal?: AbortSignal;
   } = {}) => {
     const { signal, ...query } = params;
-    const searchParams = new URLSearchParams();
 
-    for (const [key, value] of Object.entries(query)) {
-      if (value === undefined || value === "" || (Array.isArray(value) && value.length === 0)) continue;
-      searchParams.set(key, String(value));
-    }
-
-    const suffix = searchParams.toString();
-
-    return apiFetch<{ success: boolean; entries: AuditLogEntry[]; hasMore?: boolean }>(
-      `/admin/audit-log${suffix ? `?${suffix}` : ""}`,
+    return apiFetch<{ success: boolean; entries: AuditLogEntry[]; hasMore?: boolean; total: number }>(
+      `/admin/audit-log${toQueryString(query)}`,
       { signal },
     );
   },
