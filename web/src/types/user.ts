@@ -7,7 +7,7 @@ export interface UserEntry {
   name: string
   avatarUrl?: string
   verified: boolean
-  barangay: string
+  barangay: string | null
   pointsBalance: number
   status: UserStatus
   role: Role

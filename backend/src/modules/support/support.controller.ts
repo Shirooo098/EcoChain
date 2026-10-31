@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, ilike, inArray, or, type SQL } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { db } from "../../lib/db";
 import { uploadImage } from "../../lib/cloudinary";
@@ -9,11 +9,14 @@ import {
   ACTIVE_STATUSES,
   OPEN_TICKET_CAP,
   canSubmitTicket,
+  listTicketsQuerySchema,
   notificationFor,
   submitTicketSchema,
   type TicketStatus,
+  ticketStatusCounts,
   updateStatusSchema,
 } from "./support.rules";
+import { containsPattern, parseListQuery } from "../../lib/list-query";
 
 type TicketRow = typeof supportTicket.$inferSelect;
 
@@ -94,17 +97,41 @@ export const submitTicket = async (req: Request, res: Response) => {
 };
 
 // GET /api/v1/admin/support/tickets
-export const listTickets = async (_req: Request, res: Response) => {
+export const listTickets = async (req: Request, res: Response) => {
+  const parsed = parseListQuery(listTicketsQuerySchema, req.query);
+
+  if (!parsed) return res.status(400).json({ error: "Invalid support ticket query." });
+  const { limit, offset, search, status, problemType } = parsed;
+  const filters: (SQL | undefined)[] = [];
+
+  if (search) {
+    const pattern = containsPattern(search);
+    filters.push(or(ilike(supportTicket.id, pattern), ilike(user.name, pattern), ilike(user.email, pattern), ilike(supportTicket.message, pattern)));
+  }
+
+  if (status) filters.push(eq(supportTicket.status, status));
+
+  if (problemType) filters.push(eq(supportTicket.problemType, problemType));
+
+  const where = filters.length ? and(...filters) : undefined;
+
   try {
-    const rows = await db
-      .select({ ticket: supportTicket, userName: user.name, userEmail: user.email })
-      .from(supportTicket)
-      .innerJoin(user, eq(user.id, supportTicket.userId))
-      .orderBy(desc(supportTicket.createdAt))
-      // shortcut: inbox shows the newest 500 tickets only; add pagination when volume grows.
-      .limit(500);
+    const [rows, [{ total }], statusRows] = await Promise.all([
+      db
+        .select({ ticket: supportTicket, userName: user.name, userEmail: user.email })
+        .from(supportTicket)
+        .innerJoin(user, eq(user.id, supportTicket.userId))
+        .where(where)
+        .orderBy(desc(supportTicket.createdAt), desc(supportTicket.id))
+        .limit(limit)
+        .offset(offset),
+      db.select({ total: count() }).from(supportTicket).innerJoin(user, eq(user.id, supportTicket.userId)).where(where),
+      db.select({ status: supportTicket.status, count: count() }).from(supportTicket).groupBy(supportTicket.status),
+    ]);
 
     return res.json({
+      total,
+      counts: ticketStatusCounts(statusRows),
       data: rows.map(({ ticket, userName, userEmail }) => ({ ...serializeTicket(ticket), userName, userEmail })),
     });
   } catch (error) {

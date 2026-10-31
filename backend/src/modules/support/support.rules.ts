@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pagingParams, searchField } from "../../lib/list-query";
 
 export const PROBLEM_TYPES = ["wrong-points", "app-bug", "account-issue", "other"] as const;
 export const TICKET_STATUSES = ["open", "in_progress", "resolved", "closed"] as const;
@@ -70,4 +71,18 @@ export function notificationFor(
     default:
       return null;
   }
+}
+
+export const listTicketsQuerySchema = z.object({
+  ...pagingParams(10),
+  search: searchField,
+  status: z.enum(TICKET_STATUSES).optional(),
+  problemType: z.enum(PROBLEM_TYPES).optional(),
+}).strict();
+
+// Unfiltered per-status counts for the inbox stat cards; statuses with no tickets read 0.
+export function ticketStatusCounts(rows: { status: string; count: number }[]): Record<TicketStatus, number> {
+  const countOf = (status: TicketStatus) => rows.find((row) => row.status === status)?.count ?? 0;
+
+  return { open: countOf("open"), in_progress: countOf("in_progress"), resolved: countOf("resolved"), closed: countOf("closed") };
 }

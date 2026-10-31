@@ -1,93 +1,59 @@
-import React, { useEffect, useState } from "react"
-import { UserTable } from "@/components/user-management/user-table"
+import React, { useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
+import { UserTable, type UserFilters } from "@/components/user-management/user-table"
+import { TablePagination } from "@/components/ui/table-pagination"
 import { api } from "@/lib/api"
+import { useDebouncedValue } from "@/hooks/use-debounced-value"
+import { usePagedQuery } from "@/hooks/use-paged-query"
 import type { Role } from "@/types/auth"
-import type { UserEntry } from "@/types/user"
 import { PageShell } from "@/components/layout/page-shell";
 import { TableSkeleton } from "@/components/loading/skeletons"
 
+const PAGE_SIZE = 10
+
 export const UserManagementPage: React.FC = () => {
-  const [users, setUsers] = useState<UserEntry[]>([])
-  const [loaded, setLoaded] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const queryClient = useQueryClient()
+  const [filters, setFilters] = useState<UserFilters>({ search: "", barangay: "", statuses: [], roles: [] })
+  const [actionError, setActionError] = useState<string | null>(null)
+  const search = useDebouncedValue(filters.search)
+  const barangay = useDebouncedValue(filters.barangay)
 
-  const loadUsers = async () => {
-    setError(null)
+  const { data, page, setPage, isPending, error } = usePagedQuery({
+    key: "users",
+    filters: { search: search.trim(), barangay: barangay.trim(), role: filters.roles, status: filters.statuses },
+    pageSize: PAGE_SIZE,
+    fetchPage: async (params) => {
+      const { users, total } = await api.getUsers(params)
+
+      return { rows: users, total }
+    },
+  })
+
+  const runAction = async <T,>(action: () => Promise<T>, failure: string) => {
+    setActionError(null)
 
     try {
-      const { users } = await api.getUsers()
-      setUsers(users)
+      await action()
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load users")
+      setActionError(err instanceof Error ? err.message : failure)
     } finally {
-      setLoaded(true)
+      await queryClient.invalidateQueries({ queryKey: ["users"] })
     }
   }
 
-  useEffect(() => {
-    loadUsers()
-  }, [])
+  const handleRoleChange = (userId: string, role: Role) =>
+    runAction(() => api.updateUserRole(userId, role), "Failed to update role")
 
-  const handleRoleChange = async (userId: string, role: Role) => {
-    const prev = users
-    setUsers((p) => p.map((u) => (u.id === userId ? { ...u, role } : u)))
+  const handleBan = (userId: string, banReason: string, banExpiresIn?: number) =>
+    runAction(() => api.toggleUserBan(userId, true, banReason, banExpiresIn), "Failed to ban user")
 
-    try {
-      await api.updateUserRole(userId, role)
-    } catch (err) {
-      setUsers(prev) // revert on failure
-      setError(err instanceof Error ? err.message : "Failed to update role")
-    }
-  }
+  const handleUnban = (userId: string) =>
+    runAction(() => api.toggleUserBan(userId, false), "Failed to unban user")
 
-  const handleBan = async (userId: string, banReason: string, banExpiresIn?: number) => {
-  const target = users.find((u) => u.id === userId)
+  const handleRemove = (userId: string) =>
+    runAction(() => api.deleteUser(userId), "Failed to remove user")
 
-  if (!target) return
-  const prev = users
-
-  const banExpires = banExpiresIn
-    ? new Date(Date.now() + banExpiresIn * 1000).toISOString()
-    : null
-
-  setUsers((p) =>
-    p.map((u) => (u.id === userId ? { ...u, status: "banned", banExpires } : u))
-  )
-
-    try {
-      await api.toggleUserBan(userId, true, banReason, banExpiresIn)
-  } catch (err) {
-    setUsers(prev)
-    setError(err instanceof Error ? err.message : "Failed to ban user")
-  }
-}
-
-  const handleUnban = async (userId: string) => {
-    const target = users.find((u) => u.id === userId)
-
-    if (!target) return
-    const prev = users
-    setUsers((p) => p.map((u) => (u.id === userId ? { ...u, status: "active" } : u)))
-
-    try {
-      await api.toggleUserBan(userId, false)
-    } catch (err) {
-      setUsers(prev)
-      setError(err instanceof Error ? err.message : "Failed to unban user")
-    }
-  }
-
-  const handleRemove = async (userId: string) => {
-    const prev = users
-    setUsers((p) => p.filter((u) => u.id !== userId))
-
-    try {
-      await api.deleteUser(userId)
-    } catch (err) {
-      setUsers(prev)
-      setError(err instanceof Error ? err.message : "Failed to remove user")
-    }
-  }
+  const errorMessage = actionError ?? (error ? error.message || "Failed to load users" : null)
 
   return (
     <PageShell
@@ -95,25 +61,30 @@ export const UserManagementPage: React.FC = () => {
       description="Review portal users, change their roles, and ban or remove accounts."
     >
 
-      {error && (
+      {errorMessage && (
         <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          {error}
+          {errorMessage}
         </div>
       )}
 
-      {!loaded ? (
+      {isPending ? (
         <TableSkeleton
           label="Loading users"
           columns={["User", "Barangay", "Role", "Points Balance", "Status", "Ban Duration", "Actions"]}
         />
       ) : (
-        <UserTable
-          users={users}
-          onRoleChange={handleRoleChange}
-          onBan={handleBan}
-          onUnban={handleUnban}
-          onRemove={handleRemove}
-        />
+        <>
+          <UserTable
+            users={data?.rows ?? []}
+            filters={filters}
+            onFiltersChange={setFilters}
+            onRoleChange={handleRoleChange}
+            onBan={handleBan}
+            onUnban={handleUnban}
+            onRemove={handleRemove}
+          />
+          <TablePagination page={page} pageSize={PAGE_SIZE} total={data?.total ?? 0} onPageChange={setPage} />
+        </>
       )}
     </PageShell>
   )

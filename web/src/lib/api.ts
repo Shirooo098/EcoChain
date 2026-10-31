@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type { LeaderboardResponse } from "@/types/leaderboard";
 import type { AuditActionType, AuditActorRole, AuditLogEntry } from "@/types/audit";
+import type { Role } from "@/types/auth";
+import type { UserEntry, UserStatus } from "@/types/user";
 
 const API_BASE = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/v1`;
 
@@ -46,6 +48,20 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   return res.json();
 }
 
+// Drops empty values so optional filters are omitted rather than sent blank (the API rejects blanks for enum filters).
+function toQueryString(query: Record<string, string | number | readonly string[] | undefined>) {
+  const searchParams = new URLSearchParams();
+
+  for (const [key, value] of Object.entries(query)) {
+    if (value === undefined || value === "" || (Array.isArray(value) && value.length === 0)) continue;
+    searchParams.set(key, Array.isArray(value) ? value.join(",") : String(value));
+  }
+
+  const suffix = searchParams.toString();
+
+  return suffix ? `?${suffix}` : "";
+}
+
 export const api = {
   getKioskQuarantine: () =>
     apiFetch<{
@@ -63,9 +79,16 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ reason }),
     }),
-  getUsers: () =>
-    apiFetch<{ success: boolean; users: import("@/types/user").UserEntry[] }>(
-      "/admin/users",
+  getUsers: (params: {
+    limit: number;
+    offset: number;
+    search?: string;
+    barangay?: string;
+    role?: readonly Role[];
+    status?: readonly UserStatus[];
+  }) =>
+    apiFetch<{ success: boolean; total: number; users: UserEntry[] }>(
+      `/admin/users${toQueryString(params)}`,
     ),
   getLeaderboard: async (offset = 0, limit = 50): Promise<LeaderboardResponse> => {
     const response = await apiFetch<unknown>(`/admin/leaderboard?offset=${offset}&limit=${limit}`);
@@ -118,17 +141,9 @@ export const api = {
     signal?: AbortSignal;
   } = {}) => {
     const { signal, ...query } = params;
-    const searchParams = new URLSearchParams();
 
-    for (const [key, value] of Object.entries(query)) {
-      if (value === undefined || value === "" || (Array.isArray(value) && value.length === 0)) continue;
-      searchParams.set(key, String(value));
-    }
-
-    const suffix = searchParams.toString();
-
-    return apiFetch<{ success: boolean; entries: AuditLogEntry[]; hasMore?: boolean }>(
-      `/admin/audit-log${suffix ? `?${suffix}` : ""}`,
+    return apiFetch<{ success: boolean; entries: AuditLogEntry[]; hasMore?: boolean; total: number }>(
+      `/admin/audit-log${toQueryString(query)}`,
       { signal },
     );
   },

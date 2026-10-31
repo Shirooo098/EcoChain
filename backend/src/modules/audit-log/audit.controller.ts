@@ -1,33 +1,20 @@
-import { and, desc, eq, ilike, or } from "drizzle-orm";
+import { and, count, desc, eq, ilike, or } from "drizzle-orm";
 import { Request, Response } from "express";
 import { db } from "../../lib/db";
 import { auditLog } from "../../lib/schema";
-import { z } from "zod";
-
-const actionTypes = z.enum(["update", "delete", "kiosk_quarantine"]);
-const integerQuery = z.string().regex(/^(0|[1-9][0-9]*)$/);
-const MAX_OFFSET = 1_000_000;
-
-const querySchema = z.object({
-  limit: integerQuery.transform(Number).pipe(z.number().min(1).max(100)).default(50),
-  offset: integerQuery.transform(Number).refine((value) => Number.isSafeInteger(value) && value <= MAX_OFFSET).default(0),
-  search: z.string().trim().max(100).optional(),
-  actionType: actionTypes.optional(),
-  role: z.enum(["admin", "moderator"]).optional(),
-}).strict();
+import { containsPattern, parseListQuery } from "../../lib/list-query";
+import { auditLogQuerySchema } from "./audit.rules";
 
 export async function getAuditLog(req: Request, res: Response) {
-  if (Object.values(req.query).some((value) => Array.isArray(value)))
-    return void res.status(400).json({ error: "Invalid audit log query." });
-  const parsed = querySchema.safeParse(req.query);
+  const parsed = parseListQuery(auditLogQuerySchema, req.query);
 
-  if (!parsed.success)
+  if (!parsed)
     return void res.status(400).json({ error: "Invalid audit log query." });
-  const { limit, offset, search, actionType, role } = parsed.data;
+  const { limit, offset, search, actionType, role } = parsed;
   const filters = [];
 
   if (search) {
-    const pattern = `%${search}%`;
+    const pattern = containsPattern(search);
     filters.push(
       or(
         ilike(auditLog.actorName, pattern),
@@ -42,19 +29,25 @@ export async function getAuditLog(req: Request, res: Response) {
   if (role) filters.push(eq(auditLog.actorRole, role));
 
   try {
-    const rows = await db
-      .select()
-      .from(auditLog)
-      .where(filters.length ? and(...filters) : undefined)
-      .orderBy(desc(auditLog.createdAt), desc(auditLog.id))
-      .limit(limit + 1)
-      .offset(offset);
+    const where = filters.length ? and(...filters) : undefined;
+
+    const [rows, [{ total }]] = await Promise.all([
+      db
+        .select()
+        .from(auditLog)
+        .where(where)
+        .orderBy(desc(auditLog.createdAt), desc(auditLog.id))
+        .limit(limit + 1)
+        .offset(offset),
+      db.select({ total: count() }).from(auditLog).where(where),
+    ]);
 
     const hasMore = rows.length > limit;
     const visible = rows.slice(0, limit);
     res.json({
       success: true,
       hasMore,
+      total,
       entries: visible.map((entry) => ({
         id: entry.id,
         timestamp: entry.createdAt.toLocaleString("en-US", {

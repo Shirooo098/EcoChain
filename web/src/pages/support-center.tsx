@@ -1,5 +1,6 @@
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Search,
   Headset,
@@ -19,37 +20,18 @@ import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { ConfirmActionDialog } from "@/components/user-management/confirm-action-dialog";
 import { PageShell } from "@/components/layout/page-shell";
 import { TableSkeleton } from "@/components/loading/skeletons";
+import { TablePagination } from "@/components/ui/table-pagination";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { usePagedQuery } from "@/hooks/use-paged-query";
+import {
+  fetchSupportTickets,
+  updateTicketStatus,
+  type ProblemType,
+  type SupportTicket,
+  type TicketStatus,
+} from "@/lib/support-api";
 
-type ProblemType =
-  | "wrong-points"
-  | "app-bug"
-  | "account-issue"
-  | "other";
-
-type TicketStatus =
-  | "open"
-  | "in_progress"
-  | "resolved"
-  | "closed";
-
-type SupportTicket = {
-  id: string;
-  userName: string;
-  userEmail: string;
-  problemType: ProblemType;
-  message: string;
-  status: TicketStatus;
-  createdAt: string;
-  updatedAt: string;
-  attachmentUrl?: string | null;
-  assignedTo?: string | null;
-  resolvedAt?: string | null;
-};
-
-const API_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:5000"
-).replace(/\/$/, "");
-
+const PAGE_SIZE = 10;
 const SUPPORT_EMAIL = "support@ecochain.gov.ph";
 
 const categories: Record<ProblemType, string> = {
@@ -86,165 +68,46 @@ function formatDate(date: string) {
   });
 }
 
-async function parseApiResponse(response: Response) {
-  const contentType =
-    response.headers.get("content-type") || "";
-
-  if (!contentType.includes("application/json")) {
-    throw new Error(
-      `Server returned a non-JSON response (${response.status}). Check the support API route.`
-    );
-  }
-
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw new Error(
-      result.error ||
-        result.message ||
-        `Request failed (${response.status})`
-    );
-  }
-
-  return result;
-}
-
-async function fetchSupportTickets(): Promise<SupportTicket[]> {
-  const response = await fetch(
-    `${API_URL}/api/v1/admin/support/tickets`,
-    {
-      credentials: "include",
-      headers: { Accept: "application/json" },
-    }
-  );
-
-  const result = await parseApiResponse(response);
-
-  if (!Array.isArray(result.data)) {
-    throw new Error("Invalid support tickets API response.");
-  }
-
-  return result.data;
-}
-
-async function updateTicketStatus(
-  id: string,
-  status: TicketStatus
-): Promise<SupportTicket> {
-  const response = await fetch(
-    `${API_URL}/api/v1/admin/support/tickets/${encodeURIComponent(id)}`,
-    {
-      method: "PATCH",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({ status }),
-    }
-  );
-
-  const result = await parseApiResponse(response);
-
-  if (!result.data) {
-    throw new Error("Invalid ticket update response.");
-  }
-
-  return result.data;
+// Filter selects only offer these keys; any other value falls back to "all".
+function optionOrAll<K extends string>(value: string, options: Record<K, string>): K | "all" {
+  return Object.keys(options).find((key): key is K => key === value) ?? "all";
 }
 
 export function SupportCenterPage() {
-  const [tickets, setTickets] = useState<SupportTicket[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState<TicketStatus | "all">("all");
+  const [categoryFilter, setCategoryFilter] = useState<ProblemType | "all">("all");
+  const debouncedSearch = useDebouncedValue(search);
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Kept as a snapshot so the drawer stays open when the ticket leaves the current page or filter.
+  const [selectedTicket, setSelectedTicket] = useState<SupportTicket | null>(null);
   const [reply, setReply] = useState("");
   const [saving, setSaving] = useState(false);
   const [pendingStatus, setPendingStatus] = useState<TicketStatus | null>(null);
 
-  const loadTickets = useCallback(async (initial = false) => {
-    if (initial) setLoading(true);
-    else setRefreshing(true);
+  const { data, page, setPage, isPending, isFetching, error, refetch } = usePagedQuery({
+    key: "support-tickets",
+    filters: { search: debouncedSearch.trim(), status: statusFilter, problemType: categoryFilter },
+    pageSize: PAGE_SIZE,
+    fetchPage: fetchSupportTickets,
+  });
 
-    setError(null);
+  const tickets = data?.rows ?? [];
+  const counts = data?.counts;
 
-    try {
-      const data = await fetchSupportTickets();
-      setTickets(data);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load support tickets."
-      );
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+  const stats = {
+    total: counts ? Object.values(counts).reduce((sum, n) => sum + n, 0) : 0,
+    open: counts?.open ?? 0,
+    inProgress: counts?.in_progress ?? 0,
+    resolved: counts?.resolved ?? 0,
+  };
 
-  useEffect(() => {
-    void loadTickets(true);
-  }, [loadTickets]);
+  const errorMessage = actionError ?? (error ? error.message || "Unable to load support tickets." : null);
 
-  const selectedTicket = useMemo(
-    () => tickets.find((t) => t.id === selectedId) ?? null,
-    [tickets, selectedId]
-  );
-
-  const stats = useMemo(
-    () => ({
-      total: tickets.length,
-      open: tickets.filter((t) => t.status === "open").length,
-      inProgress: tickets.filter(
-        (t) => t.status === "in_progress"
-      ).length,
-      resolved: tickets.filter(
-        (t) => t.status === "resolved"
-      ).length,
-    }),
-    [tickets]
-  );
-
-  const filteredTickets = useMemo(() => {
-    const q = search.trim().toLowerCase();
-
-    return tickets
-      .filter((ticket) => {
-        const matchesSearch =
-          !q ||
-          [
-            ticket.id,
-            ticket.userName,
-            ticket.userEmail,
-            ticket.message,
-            categories[ticket.problemType] || "",
-          ].some((value) => value.toLowerCase().includes(q));
-
-        const matchesStatus =
-          statusFilter === "all" ||
-          ticket.status === statusFilter;
-
-        const matchesCategory =
-          categoryFilter === "all" ||
-          ticket.problemType === categoryFilter;
-
-        return (
-          matchesSearch && matchesStatus && matchesCategory
-        );
-      })
-      .sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() -
-          new Date(a.createdAt).getTime()
-      );
-  }, [tickets, search, statusFilter, categoryFilter]);
+  const reloadTickets = () => queryClient.invalidateQueries({ queryKey: ["support-tickets"] });
 
   async function handleStatusChange(
     ticket: SupportTicket,
@@ -253,7 +116,7 @@ export function SupportCenterPage() {
     if (ticket.status === status) return;
 
     setSaving(true);
-    setError(null);
+    setActionError(null);
 
     try {
       const updated = await updateTicketStatus(
@@ -261,11 +124,10 @@ export function SupportCenterPage() {
         status
       );
 
-      setTickets((prev) =>
-        prev.map((t) => (t.id === ticket.id ? updated : t))
-      );
+      setSelectedTicket(updated);
+      await reloadTickets();
     } catch (err) {
-      setError(
+      setActionError(
         err instanceof Error
           ? err.message
           : "Failed to update ticket."
@@ -301,6 +163,7 @@ export function SupportCenterPage() {
     // Opens the administrator's configured email app.
     // It does not automatically send or log the email.
     window.location.href = mailto;
+    void reloadTickets();
   }
 
   return (
@@ -309,13 +172,13 @@ export function SupportCenterPage() {
       description="Manage EcoLekta user inquiries and concerns."
       actions={
         <button
-          onClick={() => void loadTickets()}
-          disabled={loading || refreshing}
+          onClick={() => void refetch()}
+          disabled={isPending || isFetching}
           className="flex items-center gap-2 rounded-lg border px-4 py-2 text-sm hover:bg-accent disabled:opacity-50"
         >
           <RefreshCw
             size={16}
-            className={refreshing ? "animate-spin" : ""}
+            className={isFetching && !isPending ? "animate-spin" : ""}
           />
           Refresh
         </button>
@@ -390,6 +253,7 @@ export function SupportCenterPage() {
               <input
                 type="search"
                 aria-label="Search tickets"
+                maxLength={100}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search user, email, ticket..."
@@ -401,7 +265,7 @@ export function SupportCenterPage() {
               aria-label="Filter by status"
               value={statusFilter}
               onChange={(e) =>
-                setStatusFilter(e.target.value)
+                setStatusFilter(optionOrAll(e.target.value, statuses))
               }
               className="h-10 rounded-lg border border-field bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -419,7 +283,7 @@ export function SupportCenterPage() {
               aria-label="Filter by category"
               value={categoryFilter}
               onChange={(e) =>
-                setCategoryFilter(e.target.value)
+                setCategoryFilter(optionOrAll(e.target.value, categories))
               }
               className="h-10 rounded-lg border border-field bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -435,23 +299,23 @@ export function SupportCenterPage() {
           </div>
         </div>
 
-        {error && (
+        {errorMessage && (
           <div
             role="alert"
             className="m-4 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
           >
-            {error}
+            {errorMessage}
           </div>
         )}
 
-        {loading ? (
+        {isPending ? (
           <div className="p-4">
             <TableSkeleton
               label="Loading support requests"
               columns={["Ticket ID", "User", "Category", "Concern", "Status", "Submitted", "Action"]}
             />
           </div>
-        ) : filteredTickets.length === 0 ? (
+        ) : tickets.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-20 text-muted-foreground">
             <Mail size={36} />
             <p className="text-sm">
@@ -474,7 +338,7 @@ export function SupportCenterPage() {
               </thead>
 
               <tbody>
-                {filteredTickets.map((ticket) => (
+                {tickets.map((ticket) => (
                   <tr
                     key={ticket.id}
                     className="border-b last:border-0 hover:bg-muted/20"
@@ -520,7 +384,7 @@ export function SupportCenterPage() {
                     <td className="p-4">
                       <button
                         onClick={() => {
-                          setSelectedId(ticket.id);
+                          setSelectedTicket(ticket);
                           setReply("");
                         }}
                         className="rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-accent"
@@ -535,8 +399,8 @@ export function SupportCenterPage() {
           </div>
         )}
 
-        <div className="border-t px-5 py-3 text-xs text-muted-foreground">
-          Showing {filteredTickets.length} of {tickets.length} tickets
+        <div className="border-t px-5 py-3">
+          <TablePagination page={page} pageSize={PAGE_SIZE} total={data?.total ?? 0} onPageChange={setPage} />
         </div>
       </section>
 
@@ -546,7 +410,7 @@ export function SupportCenterPage() {
           open
           swipeDirection="right"
           onOpenChange={(open) => {
-            if (!open) setSelectedId(null);
+            if (!open) setSelectedTicket(null);
           }}
         >
           <DrawerContent className="bg-background data-[swipe-axis=x]:[--drawer-content-width:100%] data-[swipe-axis=x]:sm:[--drawer-content-width:36rem]">
@@ -562,7 +426,7 @@ export function SupportCenterPage() {
 
               <button
                 type="button"
-                onClick={() => setSelectedId(null)}
+                onClick={() => setSelectedTicket(null)}
                 aria-label="Close ticket details"
                 className="flex size-11 items-center justify-center rounded-lg hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >

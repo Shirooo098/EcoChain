@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { eq, and, inArray, desc, ne, or, isNull, gt } from "drizzle-orm";
+import { eq, and, inArray, desc, ne, or, isNull, gt, gte, lt, ilike, exists, count, sql, type SQL } from "drizzle-orm";
 import { db } from "../../lib/db";
 import {
   redemption,
@@ -12,6 +12,8 @@ import { credit } from "../../lib/points-ledger";
 import { computeStockStatus } from "../rewards/rewards.controller";
 import { z } from "zod";
 import { randomUUID } from "crypto";
+import { containsPattern, parseListQuery } from "../../lib/list-query";
+import { listRedemptionsQuerySchema, manilaDayRange } from "./redemptions.rules";
 
 const redemptionId = z.string().uuid();
 
@@ -337,8 +339,37 @@ export const listAllRedemptions = async (
   req: Request,
   res: Response
 ) => {
+  const parsed = parseListQuery(listRedemptionsQuerySchema, req.query);
+
+  if (!parsed) return res.status(400).json({ error: "Invalid redemption records query." });
+  const { limit, offset, search, status, startDate, endDate } = parsed;
+  const filters: (SQL | undefined)[] = [];
+
+  if (search) {
+    const pattern = containsPattern(search);
+    filters.push(or(
+      ilike(redemption.claimCode, pattern),
+      ilike(redemption.id, pattern),
+      ilike(redemption.userId, pattern),
+      ilike(user.name, pattern),
+      ilike(user.email, pattern),
+      ilike(user.phoneNumber, pattern),
+      exists(db.select({ id: redemptionItem.id }).from(redemptionItem).where(and(eq(redemptionItem.redemptionId, redemption.id), ilike(redemptionItem.title, pattern)))),
+    ));
+  }
+
+  if (status) filters.push(eq(redemption.status, status));
+  const { from, before } = manilaDayRange(startDate, endDate);
+
+  if (from) filters.push(gte(redemption.redeemedAt, from));
+
+  if (before) filters.push(lt(redemption.redeemedAt, before));
+
+  const where = filters.length ? and(...filters) : undefined;
+
   try {
-    const rows = await db
+    const [rows, [summary]] = await Promise.all([
+      db
       .select({
         id: redemption.id,
         claimCode: redemption.claimCode,
@@ -357,7 +388,20 @@ export const listAllRedemptions = async (
       })
       .from(redemption)
       .innerJoin(user, eq(redemption.userId, user.id))
-      .orderBy(desc(redemption.redeemedAt));
+      .where(where)
+      .orderBy(desc(redemption.redeemedAt), desc(redemption.id))
+      .limit(limit)
+      .offset(offset),
+      db
+        .select({
+          total: count(),
+          pendingClaims: sql<number>`count(*) filter (where ${redemption.status} = 'pending_pickup')`.mapWith(Number),
+          totalPoints: sql<number>`coalesce(sum(${redemption.totalPoints}), 0)`.mapWith(Number),
+        })
+        .from(redemption)
+        .innerJoin(user, eq(redemption.userId, user.id))
+        .where(where),
+    ]);
 
     const ids = rows.map((r) => r.id);
 
@@ -401,6 +445,7 @@ export const listAllRedemptions = async (
 
     return res.status(200).json({
       data,
+      ...summary,
     });
   } catch (error) {
     console.error("Failed to fetch all redemptions:", error);
