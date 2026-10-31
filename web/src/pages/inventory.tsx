@@ -334,6 +334,7 @@ export function InventoryPage() {
                 handleDeleteReward
               }
               onReorder={handleReorder}
+              searchQuery={query}
             />
           )}
         </div>
