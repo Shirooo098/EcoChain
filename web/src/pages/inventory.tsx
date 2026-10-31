@@ -7,10 +7,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { AddRewardDialog } from "@/components/inventory/add-reward-dialog";
 import { RewardsDataTable } from "@/components/inventory/rewards-data-table";
-import {
-  RedemptionsDataTable,
-  type RedemptionRecord,
-} from "@/components/inventory/redemptions-data-table";
+import { RedemptionsTab } from "@/components/inventory/redemptions-tab";
 
 
 import {
@@ -20,8 +17,6 @@ import {
   deleteReward,
   reorderRewards,
 } from "@/lib/rewards";
-
-import { fetchAdminRedemptions } from "@/lib/redemptions";
 
 import type { Reward, RewardInput } from "@/types/reward";
 import { PageShell } from "@/components/layout/page-shell";
@@ -45,22 +40,6 @@ export function InventoryPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [query, setQuery] = useState("");
-
-  // ==========================================
-  // REDEMPTIONS STATE
-  // ==========================================
-
-  const [redemptions, setRedemptions] = useState<
-    RedemptionRecord[]
-  >([]);
-
-  // revisiting the tab refetches in the background without re-showing the skeleton
-  const [redemptionsLoaded, setRedemptionsLoaded] =
-    useState(false);
-
-  const [redemptionsError, setRedemptionsError] = useState<
-    string | null
-  >(null);
 
   // ==========================================
   // FETCH REWARDS
@@ -97,43 +76,6 @@ export function InventoryPage() {
       cancelled = true;
     };
   }, []);
-
-  // ==========================================
-  // FETCH REDEMPTIONS
-  // ==========================================
-
-  useEffect(() => {
-    if (tab !== "redemptions") return;
-
-    let cancelled = false;
-
-    setRedemptionsError(null);
-
-    fetchAdminRedemptions()
-      .then((data) => {
-        if (!cancelled) {
-          setRedemptions(data);
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setRedemptionsError(
-            err instanceof Error
-              ? err.message
-              : "Failed to load redemption records."
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setRedemptionsLoaded(true);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [tab]);
 
   // ==========================================
   // ADD REWARD
@@ -344,28 +286,7 @@ export function InventoryPage() {
           REDEMPTIONS TAB
       ===================================== */}
 
-      {tab === "redemptions" && (
-        <div className="space-y-4">
-          {/* Redemption Error */}
-          {redemptionsError && (
-            <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-              {redemptionsError}
-            </div>
-          )}
-
-          {/* Redemption Loading */}
-          {!redemptionsLoaded ? (
-            <TableSkeleton
-              label="Loading redemption records"
-              columns={["Claim Code", "User", "Rewards", "Qty", "Points", "Status", "Pickup Location", "Redeemed At", "Processed By", "Actions"]}
-            />
-          ) : !redemptionsError ? (
-            <RedemptionsDataTable
-              data={redemptions}
-            />
-          ) : null}
-        </div>
-      )}
+      {tab === "redemptions" && <RedemptionsTab />}
     </PageShell>
   );
 }

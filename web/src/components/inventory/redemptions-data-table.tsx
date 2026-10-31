@@ -1,14 +1,10 @@
 
-import { useMemo, useState } from "react";
-import {
-  Download,
-  Search,
-  Eye,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { useState } from "react";
+import { Download, Search, Eye } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
+import { TablePagination } from "@/components/ui/table-pagination";
+import type { RedemptionFilters, RedemptionPage, RedemptionStatus } from "@/lib/redemptions";
 
 export type RedemptionRecord = {
   id: string;
@@ -37,10 +33,17 @@ export type RedemptionRecord = {
 };
 
 type Props = {
-  data: RedemptionRecord[];
+  data: RedemptionPage;
+  filters: RedemptionFilters;
+  onFiltersChange: (filters: RedemptionFilters) => void;
+  page: number;
+  pageSize: number;
+  onPageChange: (page: number) => void;
+  onExport: () => void;
+  exporting: boolean;
 };
 
-const PAGE_SIZE = 10;
+const STATUS_OPTIONS: RedemptionStatus[] = ["pending_pickup", "collected", "cancelled"];
 
 function formatDate(value: string | null) {
   if (!value) return "—";
@@ -56,6 +59,9 @@ function formatDate(value: string | null) {
 }
 
 function statusLabel(status: string) {
+  // Glossary name for the stored pending_pickup state.
+  if (status === "pending_pickup") return "Pending Claim";
+
   return status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
@@ -77,136 +83,27 @@ function statusColor(status: string) {
   }
 }
 
-function exportCSV(rows: RedemptionRecord[]) {
-  const headers = [
-    "Redemption ID",
-    "Claim Code",
-    "User ID",
-    "Name",
-    "Email",
-    "Phone",
-    "Rewards",
-    "Total Quantity",
-    "Total Points",
-    "Status",
-    "Pickup Location",
-    "Redeemed At",
-    "Expires At",
-    "Processed By",
-    "Processed At",
-  ];
-
-  const values = rows.map((r) => [
-    r.id,
-    r.claimCode,
-    r.userId,
-    r.userName,
-    r.userEmail,
-    r.userPhone ?? "",
-    r.items.map((i) => `${i.title} x${i.quantity}`).join("; "),
-    r.items.reduce((sum, i) => sum + i.quantity, 0),
-    r.totalPoints,
-    r.status,
-    r.pickupLocation ?? "",
-    r.redeemedAt,
-    r.expiresAt ?? "",
-    r.processedByName ?? r.processedBy ?? "",
-    r.processedAt ?? "",
-  ]);
-
-  // Escape formulas so spreadsheet applications do not execute
-  // potentially malicious values from user-controlled fields.
-  const escapeCSV = (value: unknown) => {
-    let text = String(value ?? "");
-
-    if (/^[\s]*[=+\-@]/.test(text)) text = "'" + text;
-
-    return `"${text.replace(/"/g, '""')}"`;
-  };
-
-  const csv = [headers, ...values]
-    .map((row) => row.map(escapeCSV).join(","))
-    .join("\r\n");
-
-  const blob = new Blob(["\uFEFF", csv], {
-    type: "text/csv;charset=utf-8;",
-  });
-
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = `ecochain-redemptions-${new Date().toISOString().slice(0, 10)}.csv`;
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
-
-export function RedemptionsDataTable({ data }: Props) {
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("all");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [page, setPage] = useState(1);
+export function RedemptionsDataTable({
+  data,
+  filters,
+  onFiltersChange,
+  page,
+  pageSize,
+  onPageChange,
+  onExport,
+  exporting,
+}: Props) {
   const [selected, setSelected] = useState<RedemptionRecord | null>(null);
-
-  const statuses = useMemo(
-    () => [...new Set(data.map((r) => r.status))].sort(),
-    [data]
-  );
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-
-    return data
-      .filter((r) => {
-        const searchable = [
-          r.id,
-          r.claimCode,
-          r.userId,
-          r.userName,
-          r.userEmail,
-          r.userPhone,
-          ...r.items.map((i) => i.title),
-        ].join(" ").toLowerCase();
-
-        const localDate = new Intl.DateTimeFormat("en-CA", {
-          timeZone: "Asia/Manila",
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-        }).format(new Date(r.redeemedAt));
-
-        return (
-          (!q || searchable.includes(q)) &&
-          (status === "all" || r.status === status) &&
-          (!startDate || localDate >= startDate) &&
-          (!endDate || localDate <= endDate)
-        );
-      })
-      .sort(
-        (a, b) =>
-          new Date(b.redeemedAt).getTime() -
-          new Date(a.redeemedAt).getTime()
-      );
-  }, [data, query, status, startDate, endDate]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-
-  const visible = filtered.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE
-  );
-
-  const totalPoints = filtered.reduce((sum, r) => sum + r.totalPoints, 0);
-  const pending = filtered.filter((r) => r.status === "pending_pickup").length;
+  const visible = data.rows;
+  const update = (patch: Partial<RedemptionFilters>) => onFiltersChange({ ...filters, ...patch });
 
   return (
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-3">
         {[
-          ["Total Redemptions", filtered.length],
-          ["Pending Pickup", pending],
-          ["Total Points Redeemed", totalPoints.toLocaleString()],
+          ["Total Redemptions", data.total.toLocaleString()],
+          ["Pending Claim", data.pendingClaims.toLocaleString()],
+          ["Total Points Redeemed", data.totalPoints.toLocaleString()],
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border bg-card p-5">
             <p className="text-sm text-muted-foreground">{label}</p>
@@ -219,20 +116,24 @@ export function RedemptionsDataTable({ data }: Props) {
         <div className="relative min-w-52 flex-1">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
+            type="search"
+            aria-label="Search redemptions"
             placeholder="Search name, claim code, reward..."
-            value={query}
-            onChange={(e) => { setQuery(e.target.value); setPage(1); }}
+            maxLength={100}
+            value={filters.search}
+            onChange={(e) => update({ search: e.target.value })}
             className="pl-9"
           />
         </div>
 
         <select
+          aria-label="Filter by status"
           className="h-10 rounded-md border bg-background px-3 text-sm"
-          value={status}
-          onChange={(e) => { setStatus(e.target.value); setPage(1); }}
+          value={filters.status}
+          onChange={(e) => update({ status: STATUS_OPTIONS.find((s) => s === e.target.value) ?? "all" })}
         >
           <option value="all">All Statuses</option>
-          {statuses.map((s) => (
+          {STATUS_OPTIONS.map((s) => (
             <option key={s} value={s}>{statusLabel(s)}</option>
           ))}
         </select>
@@ -240,24 +141,29 @@ export function RedemptionsDataTable({ data }: Props) {
         <Input
           type="date"
           aria-label="Start date"
-          value={startDate}
-          onChange={(e) => { setStartDate(e.target.value); setPage(1); }}
+          value={filters.startDate}
+          min="2000-01-01"
+          max={filters.endDate || "9999-12-31"}
+          onChange={(e) => update({ startDate: e.target.value })}
           className="w-auto"
         />
         <Input
           type="date"
           aria-label="End date"
-          value={endDate}
-          onChange={(e) => { setEndDate(e.target.value); setPage(1); }}
+          value={filters.endDate}
+          min={filters.startDate || "2000-01-01"}
+          max="9999-12-31"
+          onChange={(e) => update({ endDate: e.target.value })}
           className="w-auto"
         />
 
         <button
-          onClick={() => exportCSV(filtered)}
-          className="flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+          onClick={onExport}
+          disabled={exporting || data.total === 0}
+          className="flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
         >
           <Download className="size-4" />
-          Export CSV
+          {exporting ? "Exporting…" : "Export CSV"}
         </button>
       </div>
 
@@ -326,30 +232,7 @@ export function RedemptionsDataTable({ data }: Props) {
         </table>
       </div>
 
-      <div className="flex items-center justify-between text-sm">
-        <span className="text-muted-foreground">
-          Showing {visible.length} of {filtered.length} records
-        </span>
-        <div className="flex items-center gap-3">
-          <button
-            disabled={currentPage === 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rounded-md border p-2 disabled:opacity-40"
-            aria-label="Previous page"
-          >
-            <ChevronLeft className="size-4" />
-          </button>
-          Page {currentPage} of {totalPages}
-          <button
-            disabled={currentPage >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-            className="rounded-md border p-2 disabled:opacity-40"
-            aria-label="Next page"
-          >
-            <ChevronRight className="size-4" />
-          </button>
-        </div>
-      </div>
+      <TablePagination page={page} pageSize={pageSize} total={data.total} onPageChange={onPageChange} />
 
       {selected && (
         <div
