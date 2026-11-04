@@ -8,15 +8,19 @@ from fastapi import FastAPI, HTTPException, Response, Request
 from otp_response import format_kiosk_send_response
 
 from camera import CameraCapture, to_rgb_array
-from config import Settings
+from config import Settings, SortingSettings
 from detection import ModelEngine
 from loadcell import HX711LoadCell, IS_ON_PI
 from draft_store import DraftStore
+from l298n import DcMotor
+from pca9685 import PCA9685
+from sort_api import register_sort_routes
+from sorting import Sorter
 
 logger = logging.getLogger(__name__)
 
 
-def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadCell, draft_store: DraftStore | None = None, settings: Settings | None = None) -> FastAPI:
+def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadCell, sorter: Sorter, draft_store: DraftStore | None = None, settings: Settings | None = None) -> FastAPI:
     store = draft_store or DraftStore(":memory:")
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -210,12 +214,15 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
         row = rows[0]
         return {"reservationId": reservation_id, "state": row.get("state", "pending"), "attempts": row.get("attempts", 0), "lastError": row.get("last_error")}
 
+    register_sort_routes(app, store, sorter, local_auth)
     return app
 
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
     settings = Settings.from_env()
+    sorting = SortingSettings.from_env()
+    board = sorting.board
     import uvicorn
 
     app = create_app(
@@ -226,6 +233,12 @@ def main() -> None:
             sck_pin=settings.hx711_sck_pin,
             reference_unit=settings.hx711_reference_unit,
             tare_offset=settings.hx711_tare_offset,
+        ),
+        sorter=Sorter(
+            sorting,
+            servos=PCA9685(board.i2c_bus, board.pca9685_address),
+            actuator=DcMotor("actuator", *board.actuator_pins),
+            belt=DcMotor("belt", *board.belt_pins),
         ),
         draft_store=DraftStore(settings.draft_db_path),
         settings=settings,

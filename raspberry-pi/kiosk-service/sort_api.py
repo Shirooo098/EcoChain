@@ -1,0 +1,33 @@
+"""Loopback POST /sort: validate first, then move hardware, then commit the item."""
+from typing import Callable
+
+from fastapi import FastAPI, HTTPException, Request
+
+from config import MATERIAL_TYPES
+from draft_store import MAX_ITEMS, DraftStore, _safe_item
+from sorting import Sorter, SorterBusy
+
+
+def register_sort_routes(app: FastAPI, store: DraftStore, sorter: Sorter, local_auth: Callable[[Request], None]) -> None:
+    @app.post("/sort")
+    def sort_item(payload: dict, request: Request) -> dict:  # sync: runs in the threadpool, off the event loop
+        local_auth(request)
+        reservation_id = str(payload.get("reservationId", ""))
+        row = store.get(reservation_id) if reservation_id else None
+        if row is None:
+            raise HTTPException(status_code=404, detail={"reason": "draft_not_found"})
+        if row["state"] != "active":
+            raise HTTPException(status_code=409, detail={"reason": "draft_closed"})
+        item = _safe_item({k: payload.get(k) for k in ("materialType", "qualityState", "measuredWeightGrams")})
+        if item is None or item.get("materialType") not in MATERIAL_TYPES:
+            raise HTTPException(status_code=400, detail={"reason": "invalid_item"})
+        if len(row["payload"].get("items", [])) >= MAX_ITEMS:
+            raise HTTPException(status_code=409, detail={"reason": "draft_full"})
+        try:
+            outcome = sorter.sort(item["materialType"])
+        except SorterBusy:
+            raise HTTPException(status_code=409, detail={"reason": "busy"}) from None
+        current = store.get(reservation_id) or row
+        items = [*current["payload"].get("items", []), item]
+        store.replace_payload(reservation_id, current["payload"] | {"items": items})
+        return {"outcome": outcome, "items": items}

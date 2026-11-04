@@ -10,5 +10,5 @@ export const SYNC_INTERVAL_MS = 15_000;
 export const SEND_OTP_ENDPOINT = `${KIOSK_SERVICE_URL}/auth/phone/send`;
 export const VERIFY_OTP_ENDPOINT = `${KIOSK_SERVICE_URL}/auth/phone/verify`;
 export const QR_RESERVATION_ENDPOINT = `${KIOSK_SERVICE_URL}/reservations/qr`;
-export const DRAFT_ITEMS_ENDPOINT = `${KIOSK_SERVICE_URL}/draft/items`;
+export const SORT_ENDPOINT = `${KIOSK_SERVICE_URL}/sort`;
 export const DRAFT_COMPLETE_ENDPOINT = `${KIOSK_SERVICE_URL}/draft/complete`;

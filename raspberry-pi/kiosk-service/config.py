@@ -63,3 +63,96 @@ class Settings:
             kiosk_id=kiosk_id,
             kiosk_api_key=kiosk_api_key,
         )
+
+
+MATERIAL_TYPES = ("aluminum_can", "hdpe", "paper_cup", "pet_bottle", "plastic_cup", "tin_can")
+
+
+def _pins(env, name: str, default: str) -> tuple[int, int]:
+    raw = env.get(name, default)
+    try:
+        a, b = (int(p) for p in raw.split(","))
+    except ValueError:
+        raise RuntimeError(f"{name} must be two BCM pin numbers like '{default}', got {raw!r}") from None
+    if a == b:
+        raise RuntimeError(f"{name} pins must differ, got {raw!r}")
+    return a, b
+
+
+def _seconds(env, name: str, default: str | None) -> float:
+    raw = env.get(name, default)
+    if raw is None or not raw.strip():
+        raise RuntimeError(f"{name} is required (seconds, measured with calibrate.py)")
+    try:
+        value = float(raw)
+    except ValueError:
+        raise RuntimeError(f"{name} must be a number of seconds, got {raw!r}") from None
+    if not 0 < value <= 60:
+        raise RuntimeError(f"{name} must be between 0 and 60 seconds, got {raw!r}")
+    return value
+
+
+@dataclass(frozen=True)
+class SortingBoard:
+    """Pins and bus settings only: enough to drive hardware before calibration."""
+
+    actuator_pins: tuple[int, int]
+    belt_pins: tuple[int, int]
+    i2c_bus: int
+    pca9685_address: int
+
+    @classmethod
+    def from_env(cls, env=None) -> "SortingBoard":
+        env = os.environ if env is None else env
+        actuator, belt = _pins(env, "ACTUATOR_PINS", "17,27"), _pins(env, "BELT_PINS", "22,23")
+        if set(actuator) & set(belt):
+            raise RuntimeError("ACTUATOR_PINS and BELT_PINS must not share a pin")
+        try:
+            return cls(actuator, belt, int(env.get("I2C_BUS", "1")), int(env.get("PCA9685_ADDRESS", "0x40"), 0))
+        except ValueError:
+            raise RuntimeError("I2C_BUS must be an integer and PCA9685_ADDRESS an integer like 0x40") from None
+
+
+@dataclass(frozen=True)
+class Sweeper:
+    channel: int
+    rest_us: int
+    gate_us: int
+
+
+def _sweeper(env, material: str) -> Sweeper:
+    name = f"SWEEPER_{material.upper()}"
+    raw = env.get(name, "")
+    try:
+        channel, rest_us, gate_us = (int(p) for p in raw.split(","))
+    except ValueError:
+        raise RuntimeError(f"{name} must be 'channel,rest_us,gate_us' (calibrate with calibrate.py), got {raw!r}") from None
+    if not 0 <= channel <= 15 or not all(500 <= us <= 2500 for us in (rest_us, gate_us)):
+        raise RuntimeError(f"{name} needs channel 0-15 and pulses 500-2500 us, got {raw!r}")
+    return Sweeper(channel, rest_us, gate_us)
+
+
+@dataclass(frozen=True)
+class SortingSettings:
+    """Board settings plus calibration; uncalibrated values must never reach hardware."""
+
+    board: SortingBoard
+    sweepers: dict[str, Sweeper]
+    actuator_push_s: float
+    actuator_retract_s: float
+    belt_run_s: float  # from belt start until an undiverted item reaches the Fallback Tray
+
+    @classmethod
+    def from_env(cls, env=None) -> "SortingSettings":
+        env = os.environ if env is None else env
+        sweepers = {material: _sweeper(env, material) for material in MATERIAL_TYPES}
+        channels = [s.channel for s in sweepers.values()]
+        if len(set(channels)) != len(channels):
+            raise RuntimeError(f"SWEEPER_* channels must be unique, got {sorted(channels)}")
+        return cls(
+            board=SortingBoard.from_env(env),
+            sweepers=sweepers,
+            actuator_push_s=_seconds(env, "ACTUATOR_PUSH_S", "2.0"),
+            actuator_retract_s=_seconds(env, "ACTUATOR_RETRACT_S", "2.0"),
+            belt_run_s=_seconds(env, "BELT_RUN_S", None),
+        )

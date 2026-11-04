@@ -99,6 +99,20 @@ export function ReviewScreen({
   );
 }
 
+/** The item is moving from the Chamber to its Sorting Bin; input is blocked until it lands. */
+export function SortingScreen() {
+  return (
+    <ScreenShell
+      title="Sorting…"
+      subtitle="Please wait while your item moves to its bin."
+    >
+      <div className="text-8xl" aria-hidden="true">
+        ♻️
+      </div>
+    </ScreenShell>
+  );
+}
+
 interface ThankYouScreenProps {
   queued: boolean;
   points?: number;

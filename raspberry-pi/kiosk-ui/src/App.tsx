@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { IdleScreen } from "./screens/IdleScreen";
 import {
   ManualOtpScreen,
@@ -8,6 +8,7 @@ import { ScanScreen } from "./screens/ScanScreen";
 import {
   RejectedScreen,
   ReviewScreen,
+  SortingScreen,
   ThankYouScreen,
   WeighScreen,
   type PendingItem,
@@ -17,6 +18,8 @@ import {
   submitSubmission,
   flushQueue,
   queuedSubmissionCount,
+  sortItem,
+  SortRefusedError,
 } from "./lib/submission";
 import { createQrReservation } from "./lib/auth";
 import { SYNC_INTERVAL_MS } from "./lib/config";
@@ -38,6 +41,7 @@ type Screen =
   | { name: "scan" }
   | { name: "rejected" }
   | { name: "weigh"; item: PendingItem }
+  | { name: "sorting" }
   | { name: "review" }
   | { name: "thankyou"; queued: boolean; points?: number };
 
@@ -49,6 +53,8 @@ export default function App() {
   const [items, setItems] = useState<PendingItem[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [pendingCount, setPendingCount] = useState(queuedSubmissionCount());
+  // A ref, not state: a double tap fires twice before the re-render hides Continue.
+  const sortingRef = useRef(false);
 
   const resetSession = useCallback(() => {
     setReservationId(null);
@@ -76,18 +82,45 @@ export default function App() {
   }, []);
 
   const handleDetected = (className: string) => {
+    // The service sorts and the backend scores by base Material Type + Quality State.
     const qualityState = className.endsWith("_bad") ? "bad" : "good";
     setScreen({
       name: "weigh",
-      item: { materialType: className, qualityState },
+      item: {
+        materialType: className.replace(/_(good|bad)$/, ""),
+        qualityState,
+      },
     });
   };
 
-  const handleWeighed = (grams: number) => {
-    if (screen.name !== "weigh") return;
-    const weighedItem = { ...screen.item, measuredWeightGrams: grams };
-    setItems((prev) => [...prev, weighedItem]);
-    setScreen({ name: "review" });
+  const handleWeighed = async (grams: number) => {
+    if (screen.name !== "weigh" || !reservationId || sortingRef.current)
+      return;
+    const { item } = screen;
+    sortingRef.current = true;
+    setScreen({ name: "sorting" });
+
+    try {
+      const result = await sortItem(reservationId, {
+        ...item,
+        measuredWeightGrams: grams,
+      });
+
+      setItems(result.items);
+      setScreen({ name: "review" });
+    } catch (error) {
+      // Busy: nothing moved and the item is still in the Chamber, so let the User retry.
+      if (error instanceof SortRefusedError && error.reason === "busy") {
+        setScreen({ name: "weigh", item });
+
+        return;
+      }
+
+      alert(error instanceof Error ? error.message : "Sorting failed.");
+      setScreen({ name: "review" });
+    } finally {
+      sortingRef.current = false;
+    }
   };
 
   const handleSubmit = async () => {
@@ -95,17 +128,7 @@ export default function App() {
     setSubmitting(true);
 
     try {
-      const result = await submitSubmission(reservationId, {
-        items: items.map(
-          ({ materialType, qualityState, measuredWeightGrams }) => ({
-            // Split the raw YOLO class name here, next to where it was detected;
-            // the backend accepts only base types + qualityState.
-            materialType: materialType.replace(/_(good|bad)$/, ""),
-            qualityState,
-            measuredWeightGrams: measuredWeightGrams ?? 0,
-          }),
-        ),
-      });
+      const result = await submitSubmission(reservationId);
 
       setPendingCount(queuedSubmissionCount());
       setItems([]);
@@ -185,6 +208,8 @@ export default function App() {
           onCancel={() => setScreen({ name: "review" })}
         />
       );
+    case "sorting":
+      return <SortingScreen />;
     case "review":
       return (
         <ReviewScreen
