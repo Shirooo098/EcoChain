@@ -92,12 +92,24 @@ def _seconds(env, name: str, default: str | None) -> float:
     return value
 
 
+def _drop_cm(env) -> float:
+    raw = env.get("TRAY_DROP_CM", "2.0")
+    try:
+        value = float(raw)
+    except ValueError:
+        raise RuntimeError(f"TRAY_DROP_CM must be a number of centimetres, got {raw!r}") from None
+    if not 0 < value < 100:
+        raise RuntimeError(f"TRAY_DROP_CM must be between 0 and 100 cm, got {raw!r}")
+    return value
+
+
 @dataclass(frozen=True)
 class SortingBoard:
     """Pins and bus settings only: enough to drive hardware before calibration."""
 
     actuator_pins: tuple[int, int]
     belt_pins: tuple[int, int]
+    tray_pins: tuple[int, int]  # HC-SR04 trig, echo
     i2c_bus: int
     pca9685_address: int
 
@@ -105,10 +117,11 @@ class SortingBoard:
     def from_env(cls, env=None) -> "SortingBoard":
         env = os.environ if env is None else env
         actuator, belt = _pins(env, "ACTUATOR_PINS", "17,27"), _pins(env, "BELT_PINS", "22,23")
-        if set(actuator) & set(belt):
-            raise RuntimeError("ACTUATOR_PINS and BELT_PINS must not share a pin")
+        tray = _pins(env, "TRAY_PINS", "24,25")
+        if len({*actuator, *belt, *tray}) != 6:
+            raise RuntimeError("ACTUATOR_PINS, BELT_PINS and TRAY_PINS must not share a pin")
         try:
-            return cls(actuator, belt, int(env.get("I2C_BUS", "1")), int(env.get("PCA9685_ADDRESS", "0x40"), 0))
+            return cls(actuator, belt, tray, int(env.get("I2C_BUS", "1")), int(env.get("PCA9685_ADDRESS", "0x40"), 0))
         except ValueError:
             raise RuntimeError("I2C_BUS must be an integer and PCA9685_ADDRESS an integer like 0x40") from None
 
@@ -141,6 +154,7 @@ class SortingSettings:
     actuator_push_s: float
     actuator_retract_s: float
     belt_run_s: float  # from belt start until an undiverted item reaches the Fallback Tray
+    tray_drop_cm: float  # tray distance shrinking by more than this means an item landed there
 
     @classmethod
     def from_env(cls, env=None) -> "SortingSettings":
@@ -155,4 +169,5 @@ class SortingSettings:
             actuator_push_s=_seconds(env, "ACTUATOR_PUSH_S", "2.0"),
             actuator_retract_s=_seconds(env, "ACTUATOR_RETRACT_S", "2.0"),
             belt_run_s=_seconds(env, "BELT_RUN_S", None),
+            tray_drop_cm=_drop_cm(env),
         )

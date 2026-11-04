@@ -8,6 +8,7 @@ works before any Sweeper is calibrated and without backend credentials.
   python calibrate.py actuator extend 1.7   # extend the actuator for 1.7 s (find ACTUATOR_PUSH_S)
   python calibrate.py actuator retract 1.7  # retract it again (find ACTUATOR_RETRACT_S)
   python calibrate.py belt 6                # run the belt 6 s (time Chamber to end of belt, add a margin)
+  python calibrate.py tray                  # print the Fallback Tray distance (empty vs. with an item: TRAY_DROP_CM)
 """
 import argparse
 import os
@@ -16,6 +17,7 @@ import sys
 import httpx
 
 from config import SortingBoard
+from hcsr04 import HCSR04
 from l298n import FORWARD, REVERSE, DcMotor
 from pca9685 import PCA9685
 
@@ -39,6 +41,7 @@ def build_parser() -> argparse.ArgumentParser:
     actuator.add_argument("seconds", type=float)
     belt = parts.add_parser("belt", help="run the belt forward")
     belt.add_argument("seconds", type=float)
+    parts.add_parser("tray", help="print the Fallback Tray distance in cm")
     return parser
 
 
@@ -58,8 +61,10 @@ def main(argv: list[str] | None = None) -> None:
             PCA9685(board.i2c_bus, board.pca9685_address).set_pulse_us(args.channel, args.pulse_us)
         elif args.part == "actuator":
             actuator.run(FORWARD if args.direction == "extend" else REVERSE, args.seconds)
-        else:
+        elif args.part == "belt":
             belt.run(FORWARD, args.seconds)
+        else:
+            print(f"tray distance: {HCSR04(*board.tray_pins).distance_cm():.1f} cm")
     except KeyboardInterrupt:
         sys.exit("interrupted; motors stopped")
     finally:

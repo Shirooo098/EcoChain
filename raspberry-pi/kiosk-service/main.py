@@ -12,6 +12,7 @@ from config import Settings, SortingSettings
 from detection import ModelEngine
 from loadcell import HX711LoadCell, IS_ON_PI
 from draft_store import DraftStore
+from hcsr04 import HCSR04
 from l298n import DcMotor
 from pca9685 import PCA9685
 from sort_api import register_sort_routes
@@ -248,6 +249,7 @@ def main() -> None:
             servos=PCA9685(board.i2c_bus, board.pca9685_address),
             actuator=DcMotor("actuator", *board.actuator_pins),
             belt=DcMotor("belt", *board.belt_pins),
+            tray=HCSR04(*board.tray_pins),
         ),
         draft_store=DraftStore(settings.draft_db_path),
         settings=settings,
