@@ -26,8 +26,14 @@ def register_sort_routes(app: FastAPI, store: DraftStore, sorter: Sorter, local_
             raise HTTPException(status_code=400, detail={"reason": "invalid_item"})
         if len(row["payload"].get("items", [])) >= MAX_ITEMS:
             raise HTTPException(status_code=409, detail={"reason": "draft_full"})
+
+        def still_active() -> None:  # re-checked under the machine lock /draft/complete also takes
+            current = store.get(reservation_id)
+            if current is None or current["state"] != "active":
+                raise HTTPException(status_code=409, detail={"reason": "draft_closed"})
+
         try:
-            outcome = sorter.sort(item["materialType"])
+            outcome = sorter.sort(item["materialType"], ready=still_active)
         except SorterBusy:
             raise HTTPException(status_code=409, detail={"reason": "busy"}) from None
         except OutOfService:

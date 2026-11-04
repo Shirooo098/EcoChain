@@ -121,7 +121,10 @@ class SortingBoard:
         if len({*actuator, *belt, *tray}) != 6:
             raise RuntimeError("ACTUATOR_PINS, BELT_PINS and TRAY_PINS must not share a pin")
         # I2C (servo board) and the HX711 load cell already own these pins.
-        reserved = {2, 3, int(env.get("HX711_DOUT_PIN", "5")), int(env.get("HX711_SCK_PIN", "6"))}
+        try:
+            reserved = {2, 3, int(env.get("HX711_DOUT_PIN", "5")), int(env.get("HX711_SCK_PIN", "6"))}
+        except ValueError:
+            raise RuntimeError("HX711_DOUT_PIN and HX711_SCK_PIN must be BCM pin numbers") from None
         if clash := reserved & {*actuator, *belt, *tray}:
             raise RuntimeError(f"Sorting pins {sorted(clash)} are reserved for I2C (2, 3) or the HX711 load cell")
         try:

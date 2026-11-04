@@ -16,7 +16,7 @@ from hcsr04 import HCSR04
 from l298n import DcMotor
 from pca9685 import PCA9685
 from sort_api import register_sort_routes
-from sorting import Sorter
+from sorting import Sorter, SorterBusy
 
 logger = logging.getLogger(__name__)
 
@@ -202,15 +202,17 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
         reservation_id = str(payload.get("reservationId", ""))
         if not reservation_id:
             raise HTTPException(status_code=400, detail="Invalid draft")
-        if sorter.busy:  # an item is mid-sort and about to be committed to this draft
-            raise HTTPException(status_code=409, detail="An item is still sorting")
-        row = store.get(reservation_id)
-        if not row:
-            # Already finalized and removed (e.g. by the startup backstop and retry worker).
-            raise HTTPException(status_code=404, detail="Draft not found")
-        if not row["payload"].get("items"):
-            raise HTTPException(status_code=400, detail="Draft items are required")
-        store.mark_completed(reservation_id)
+        try:
+            with sorter.exclusive():  # no sort can start or be mid-commit while this draft closes
+                row = store.get(reservation_id)
+                if not row:
+                    # Already finalized and removed (e.g. by the startup backstop and retry worker).
+                    raise HTTPException(status_code=404, detail="Draft not found")
+                if not row["payload"].get("items"):
+                    raise HTTPException(status_code=400, detail="Draft items are required")
+                store.mark_completed(reservation_id)
+        except SorterBusy:
+            raise HTTPException(status_code=409, detail="An item is still sorting") from None
         if settings is None:
             return {"status": "pending", "reservationId": reservation_id}
         payload = {"reservationId": reservation_id, "items": row["payload"]["items"], "clientSubmissionId": row["client_submission_id"]}
@@ -243,17 +245,17 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
 def build_sorter(sorting: SortingSettings) -> Sorter:
     """Real drivers; if one fails to open (e.g. servo board unplugged) start Out of Service, not crash-loop."""
     board = sorting.board
+    # Motors first: if a later driver fails, homing can still stop them (GPIO keeps its last state).
+    opened: dict = {}
     try:
-        return Sorter(
-            sorting,
-            servos=PCA9685(board.i2c_bus, board.pca9685_address),
-            actuator=DcMotor("actuator", *board.actuator_pins),
-            belt=DcMotor("belt", *board.belt_pins),
-            tray=HCSR04(*board.tray_pins),
-        )
+        opened["actuator"] = DcMotor("actuator", *board.actuator_pins)
+        opened["belt"] = DcMotor("belt", *board.belt_pins)
+        opened["tray"] = HCSR04(*board.tray_pins)
+        opened["servos"] = PCA9685(board.i2c_bus, board.pca9685_address)
     except Exception as exc:
         logger.exception("Sorting hardware failed to open")
-        return Sorter.unavailable(sorting, f"sorting hardware failed to open: {exc}")
+        return Sorter.unavailable(sorting, f"sorting hardware failed to open: {exc}", **opened)
+    return Sorter(sorting, **opened)
 
 
 def main() -> None:

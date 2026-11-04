@@ -1,6 +1,8 @@
 """Item Sorting: moves one item from the Chamber to its Sorting Bin over injected drivers."""
 import logging
 import threading
+from contextlib import contextmanager
+from typing import Callable
 
 from config import SortingSettings
 from l298n import FORWARD, REVERSE
@@ -30,20 +32,27 @@ class Sorter:
         self._lock = threading.Lock()
 
     @classmethod
-    def unavailable(cls, settings: SortingSettings, reason: str) -> "Sorter":
-        """Drivers failed to open at boot: start Out of Service with nothing to drive."""
-        sorter = cls(settings, None, None, None, None)
+    def unavailable(cls, settings: SortingSettings, reason: str, servos=None, actuator=None, belt=None, tray=None) -> "Sorter":
+        """A driver failed to open at boot: start Out of Service, keeping the drivers that did open
+        so homing can still stop the motors."""
+        sorter = cls(settings, servos, actuator, belt, tray)
         sorter._fault(reason)
         return sorter
 
-    @property
-    def busy(self) -> bool:
-        return self._lock.locked()
+    @contextmanager
+    def exclusive(self):
+        """Hold the machine (no sort can start) or raise SorterBusy."""
+        if not self._lock.acquire(blocking=False):
+            raise SorterBusy()
+        try:
+            yield
+        finally:
+            self._lock.release()
 
     def home(self) -> None:
         """Boot-time reset. GPIO keeps its last state after a crash, so stop motors first."""
         rests = [(f"sweeper ch{sw.channel} rest", lambda sw=sw: self.servos.set_pulse_us(sw.channel, sw.rest_us))
-                 for sw in self.settings.sweepers.values()]
+                 for sw in self.settings.sweepers.values()] if self.servos is not None else []
         self._safe_steps("homing", [*self._park_steps(), *rests])
 
     def park(self) -> None:
@@ -51,21 +60,22 @@ class Sorter:
         self._safe_steps("parking", self._park_steps())
 
     def _park_steps(self):
-        return [
-            ("belt stop", lambda: self.belt.stop()),
-            ("actuator stop", lambda: self.actuator.stop()),
-            ("actuator retract", lambda: self.actuator.run(REVERSE, self.settings.actuator_retract_s)),
-        ]
+        # Only drivers that opened; unavailable() may lack some.
+        steps = [("belt stop", lambda: self.belt.stop())] if self.belt is not None else []
+        if self.actuator is not None:
+            steps += [
+                ("actuator stop", lambda: self.actuator.stop()),
+                ("actuator retract", lambda: self.actuator.run(REVERSE, self.settings.actuator_retract_s)),
+            ]
+        return steps
 
-    def sort(self, material_type: str) -> str:
-        if not self._lock.acquire(blocking=False):
-            raise SorterBusy()
-        try:
+    def sort(self, material_type: str, ready: Callable[[], None] = lambda: None) -> str:
+        """`ready` runs under the machine lock before any movement; raising there moves nothing."""
+        with self.exclusive():
             if self.out_of_service:
                 raise OutOfService(self.out_of_service)
+            ready()
             return self._sort(material_type)
-        finally:
-            self._lock.release()
 
     def _sort(self, material_type: str) -> str:
         s = self.settings
@@ -120,8 +130,6 @@ class Sorter:
 
     def _safe_steps(self, phase: str, steps) -> None:
         """Each step runs even if an earlier one fails, so as much as possible ends safe."""
-        if self.belt is None:  # unavailable(): no drivers to move
-            return
         for name, step in steps:
             try:
                 step()
