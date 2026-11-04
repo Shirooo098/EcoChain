@@ -25,6 +25,8 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         await asyncio.to_thread(sorter.home)
+        for draft_id in store.complete_abandoned():
+            logger.warning("Completed abandoned draft %s left active by a previous run", draft_id)
         engine.load_model()
         try:
             camera.start()
@@ -146,6 +148,7 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
         if response.status_code >= 400:
             raise HTTPException(status_code=response.status_code, detail="Reservation unavailable")
         data = response.json()
+        store.complete_abandoned(except_id=str(data["reservationId"]))
         store.add(str(data["reservationId"]), {"reservationId": data["reservationId"], "authMethod": data.get("authMethod", "qr"), "rateVersion": data.get("rateVersion"), "rateSnapshot": data.get("rateSnapshot")})
         return {k: data[k] for k in ("reservationId", "authMethod", "rateVersion") if k in data}
 
@@ -169,6 +172,7 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
             raise HTTPException(status_code=401, detail="Invalid verification request")
         data = response.json()
         if data.get("reservationId"):
+            store.complete_abandoned(except_id=str(data["reservationId"]))
             store.add(str(data["reservationId"]), {"reservationId": data["reservationId"], "authMethod": data.get("authMethod", "sms"), "rateVersion": data.get("rateVersion"), "rateSnapshot": data.get("rateSnapshot")})
         return {k: data[k] for k in ("reservationId", "authMethod", "rateVersion") if k in data}
 

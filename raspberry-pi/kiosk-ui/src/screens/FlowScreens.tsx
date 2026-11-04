@@ -48,7 +48,8 @@ interface ReviewScreenProps {
   submitting: boolean;
   onAddMore: () => void;
   onSubmit: () => void;
-  onCancel: () => void;
+  /** Omitted once an item is sorted: sorted items can't be returned. */
+  onCancel?: () => void;
 }
 
 /** Running list of scanned items with the Finish & Submit action. */
@@ -92,9 +93,11 @@ export function ReviewScreen({
           {submitting ? "Submitting..." : "Finish & Submit"}
         </KioskButton>
       </div>
-      <KioskButton variant="ghost" onClick={onCancel}>
-        Cancel session
-      </KioskButton>
+      {onCancel ? (
+        <KioskButton variant="ghost" onClick={onCancel}>
+          Cancel session
+        </KioskButton>
+      ) : null}
     </ScreenShell>
   );
 }
@@ -126,6 +129,45 @@ export function OutOfServiceScreen({ takeBack }: { takeBack: boolean }) {
         </div>
       ) : null}
     </ScreenShell>
+  );
+}
+
+/** The session closed before this item moved, so it's still in the Chamber. */
+export function SessionEndedScreen({ onDone }: { onDone: () => void }) {
+  return (
+    <ScreenShell
+      title="Session Ended"
+      subtitle="This session has already closed. Please take your item back from the chamber."
+    >
+      <KioskButton onClick={onDone}>Done</KioskButton>
+    </ScreenShell>
+  );
+}
+
+/** Shown over any session screen after ~60 s idle; reaching zero submits. */
+export function IdleCountdown({
+  seconds,
+  onStillHere,
+}: {
+  seconds: number;
+  onStillHere: () => void;
+}) {
+  return (
+    <div
+      role="alertdialog"
+      aria-labelledby="idle-title"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-slate-900/70 p-6"
+    >
+      <div className="flex flex-col items-center gap-4 rounded-3xl bg-white px-10 py-8 text-center shadow-lg">
+        <h2 id="idle-title" className="text-3xl font-extrabold text-slate-900">
+          Still there?
+        </h2>
+        <p className="text-lg text-slate-600">
+          Your items will be submitted in {seconds}s.
+        </p>
+        <KioskButton onClick={onStillHere}>I'm still here</KioskButton>
+      </div>
+    </div>
   );
 }
 
@@ -165,7 +207,7 @@ export function RejectedScreen({ onRetry, onCancel }: RejectedScreenProps) {
   return (
     <ScreenShell
       title="Item Not Recognized"
-      subtitle="We couldn't identify that as a recyclable material. Please try again with a supported item."
+      subtitle="This material is not recognized. You can try again or take it back."
     >
       <div className="rounded-3xl bg-white px-10 py-6 text-center text-lg text-slate-600 shadow-sm">
         Accepted items: PET bottles · HDPE containers · aluminum & tin cans ·

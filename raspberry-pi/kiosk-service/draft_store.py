@@ -73,6 +73,16 @@ class DraftStore:
     def mark_completed(self, draft_id: str) -> None:
         self.db.execute("UPDATE drafts SET completed_at=CURRENT_TIMESTAMP,state='pending' WHERE id=?", (draft_id,)); self.db.commit()
 
+    def complete_abandoned(self, except_id: str | None = None) -> tuple[str, ...]:
+        """Crash backstop: mark other active drafts that hold sorted items completed.
+
+        Relies on one session per Kiosk; the retry worker then finalizes them.
+        """
+        abandoned = tuple(r["id"] for r in self.list() if r["state"] == "active" and r["id"] != except_id and r["payload"].get("items"))
+        for draft_id in abandoned:
+            self.mark_completed(draft_id)
+        return abandoned
+
     def replace_payload(self, draft_id: str, payload: dict[str, Any]) -> None:
         safe = _safe_payload(payload)
         self.db.execute("UPDATE drafts SET payload=? WHERE id=?", (json.dumps(safe, separators=(",", ":")), draft_id)); self.db.commit()
