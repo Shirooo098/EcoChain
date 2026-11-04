@@ -2,7 +2,7 @@
 import logging
 import threading
 from contextlib import contextmanager
-from typing import Callable
+from typing import Any, Callable
 
 from config import SortingSettings
 from l298n import FORWARD, REVERSE
@@ -69,13 +69,20 @@ class Sorter:
             ]
         return steps
 
-    def sort(self, material_type: str, ready: Callable[[], None] = lambda: None) -> str:
-        """`ready` runs under the machine lock before any movement; raising there moves nothing."""
+    def sort(
+        self,
+        material_type: str,
+        ready: Callable[[], None] = lambda: None,
+        commit: Callable[[str], Any] = lambda outcome: None,
+    ) -> tuple[str, Any]:
+        """Both callbacks run under the machine lock: `ready` before any movement (raising there
+        moves nothing), `commit(outcome)` after it. Returns (outcome, commit's result)."""
         with self.exclusive():
             if self.out_of_service:
                 raise OutOfService(self.out_of_service)
             ready()
-            return self._sort(material_type)
+            outcome = self._sort(material_type)
+            return outcome, commit(outcome)
 
     def _sort(self, material_type: str) -> str:
         s = self.settings

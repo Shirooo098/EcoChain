@@ -32,19 +32,22 @@ def register_sort_routes(app: FastAPI, store: DraftStore, sorter: Sorter, local_
             if current is None or current["state"] != "active":
                 raise HTTPException(status_code=409, detail={"reason": "draft_closed"})
 
+        def commit(outcome: str) -> list:  # under the same lock, so /draft/complete can't interleave
+            current = store.get(reservation_id)
+            if current is None or current["state"] != "active":
+                # Only the crash backstop closes drafts without the lock; it runs at startup and from idle.
+                logger.error("Draft %s closed during a %s sort (%s); item not committed", reservation_id, item["materialType"], outcome)
+                raise HTTPException(status_code=409, detail={"reason": "draft_closed"})
+            items = current["payload"].get("items", [])
+            if outcome in COMMITTED_OUTCOMES:
+                items = [*items, item]
+                store.replace_payload(reservation_id, current["payload"] | {"items": items})
+            return items
+
         try:
-            outcome = sorter.sort(item["materialType"], ready=still_active)
+            outcome, items = sorter.sort(item["materialType"], ready=still_active, commit=commit)
         except SorterBusy:
             raise HTTPException(status_code=409, detail={"reason": "busy"}) from None
         except OutOfService:
             raise HTTPException(status_code=503, detail={"reason": "out_of_service"}) from None
-        current = store.get(reservation_id)
-        if current is None or current["state"] != "active":
-            # Should be unreachable: /draft/complete refuses while sorting and sessions start only from idle.
-            logger.error("Draft %s closed during a %s sort (%s); item not committed", reservation_id, item["materialType"], outcome)
-            raise HTTPException(status_code=409, detail={"reason": "draft_closed"})
-        items = current["payload"].get("items", [])
-        if outcome in COMMITTED_OUTCOMES:
-            items = [*items, item]
-            store.replace_payload(reservation_id, current["payload"] | {"items": items})
         return {"outcome": outcome, "items": items}
