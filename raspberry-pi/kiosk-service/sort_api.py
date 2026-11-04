@@ -1,4 +1,5 @@
 """Loopback POST /sort: validate first, then move hardware, then commit the item."""
+import logging
 from typing import Callable
 
 from fastapi import FastAPI, HTTPException, Request
@@ -6,6 +7,8 @@ from fastapi import FastAPI, HTTPException, Request
 from config import MATERIAL_TYPES
 from draft_store import MAX_ITEMS, DraftStore, _safe_item
 from sorting import COMMITTED_OUTCOMES, OutOfService, Sorter, SorterBusy
+
+logger = logging.getLogger(__name__)
 
 
 def register_sort_routes(app: FastAPI, store: DraftStore, sorter: Sorter, local_auth: Callable[[Request], None]) -> None:
@@ -29,7 +32,11 @@ def register_sort_routes(app: FastAPI, store: DraftStore, sorter: Sorter, local_
             raise HTTPException(status_code=409, detail={"reason": "busy"}) from None
         except OutOfService:
             raise HTTPException(status_code=503, detail={"reason": "out_of_service"}) from None
-        current = store.get(reservation_id) or row
+        current = store.get(reservation_id)
+        if current is None or current["state"] != "active":
+            # Should be unreachable: /draft/complete refuses while sorting and sessions start only from idle.
+            logger.error("Draft %s closed during a %s sort (%s); item not committed", reservation_id, item["materialType"], outcome)
+            raise HTTPException(status_code=409, detail={"reason": "draft_closed"})
         items = current["payload"].get("items", [])
         if outcome in COMMITTED_OUTCOMES:
             items = [*items, item]

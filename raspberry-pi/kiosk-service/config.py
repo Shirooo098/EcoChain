@@ -74,8 +74,8 @@ def _pins(env, name: str, default: str) -> tuple[int, int]:
         a, b = (int(p) for p in raw.split(","))
     except ValueError:
         raise RuntimeError(f"{name} must be two BCM pin numbers like '{default}', got {raw!r}") from None
-    if a == b:
-        raise RuntimeError(f"{name} pins must differ, got {raw!r}")
+    if a == b or not all(0 <= p <= 27 for p in (a, b)):
+        raise RuntimeError(f"{name} needs two different BCM pins 0-27, got {raw!r}")
     return a, b
 
 
@@ -120,6 +120,10 @@ class SortingBoard:
         tray = _pins(env, "TRAY_PINS", "24,25")
         if len({*actuator, *belt, *tray}) != 6:
             raise RuntimeError("ACTUATOR_PINS, BELT_PINS and TRAY_PINS must not share a pin")
+        # I2C (servo board) and the HX711 load cell already own these pins.
+        reserved = {2, 3, int(env.get("HX711_DOUT_PIN", "5")), int(env.get("HX711_SCK_PIN", "6"))}
+        if clash := reserved & {*actuator, *belt, *tray}:
+            raise RuntimeError(f"Sorting pins {sorted(clash)} are reserved for I2C (2, 3) or the HX711 load cell")
         try:
             return cls(actuator, belt, tray, int(env.get("I2C_BUS", "1")), int(env.get("PCA9685_ADDRESS", "0x40"), 0))
         except ValueError:
@@ -163,11 +167,14 @@ class SortingSettings:
         channels = [s.channel for s in sweepers.values()]
         if len(set(channels)) != len(channels):
             raise RuntimeError(f"SWEEPER_* channels must be unique, got {sorted(channels)}")
+        push_s, belt_run_s = _seconds(env, "ACTUATOR_PUSH_S", "2.0"), _seconds(env, "BELT_RUN_S", None)
+        if belt_run_s <= push_s:
+            raise RuntimeError("BELT_RUN_S counts from belt start and must exceed ACTUATOR_PUSH_S, or items stop mid-belt")
         return cls(
             board=SortingBoard.from_env(env),
             sweepers=sweepers,
-            actuator_push_s=_seconds(env, "ACTUATOR_PUSH_S", "2.0"),
+            actuator_push_s=push_s,
             actuator_retract_s=_seconds(env, "ACTUATOR_RETRACT_S", "2.0"),
-            belt_run_s=_seconds(env, "BELT_RUN_S", None),
+            belt_run_s=belt_run_s,
             tray_drop_cm=_drop_cm(env),
         )

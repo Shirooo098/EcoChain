@@ -24,7 +24,12 @@ import { createQrReservation } from "./lib/auth";
 import { SYNC_INTERVAL_MS } from "./lib/config";
 
 // Screens where an idle countdown makes no sense: the machine is busy or the session is over.
-const NO_IDLE_SUBMIT = new Set(["sorting", "thankyou", "out-of-service"]);
+const NO_IDLE_SUBMIT = new Set([
+  "sorting",
+  "thankyou",
+  "out-of-service",
+  "session-ended",
+]);
 
 export default function App() {
   const online = useOnline();
@@ -51,7 +56,7 @@ export default function App() {
   // The next User must never see or inherit a walked-away session.
   const idle = useIdleSubmit(
     items.length > 0 && !NO_IDLE_SUBMIT.has(screen.name),
-    () => void session.handleSubmit(),
+    () => void session.autoSubmit(),
   );
 
   // Background sync worker: silently pushes queued submissions when online.

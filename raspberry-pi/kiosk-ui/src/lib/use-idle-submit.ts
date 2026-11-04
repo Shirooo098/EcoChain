@@ -5,7 +5,8 @@ export const COUNTDOWN_S = 15;
 
 /**
  * While `active`, ~60 s without pointer or key input starts a 15 s countdown;
- * any input (or `stillHere`) cancels it, and reaching zero calls `onTimeout` once.
+ * any input (or `stillHere`) cancels it, and reaching zero calls `onTimeout`, then
+ * re-arms, so a failed submit is retried instead of leaving the session on screen.
  */
 export function useIdleSubmit(active: boolean, onTimeout: () => void) {
   const [countdown, setCountdown] = useState<number | null>(null);
@@ -35,7 +36,7 @@ export function useIdleSubmit(active: boolean, onTimeout: () => void) {
 
       if (left > 0) return setCountdown(left);
 
-      clearInterval(tick);
+      lastInput.current = Date.now();
       setCountdown(null);
       onTimeoutRef.current();
     }, 1_000);

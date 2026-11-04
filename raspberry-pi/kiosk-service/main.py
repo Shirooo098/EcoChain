@@ -41,7 +41,7 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
                 await retry_task
             except asyncio.CancelledError:
                 pass
-        sorter.stop_motors()
+        await asyncio.to_thread(sorter.park)
         camera.release()
 
     async def retry_pending() -> None:
@@ -81,6 +81,11 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
             await asyncio.sleep(30)
 
     app = FastAPI(title="EcoLekta Kiosk Service", version="1.0.0", lifespan=lifespan)
+
+    def refuse_if_out_of_service() -> None:
+        # A session started now could never sort; send the User to staff instead.
+        if sorter.out_of_service:
+            raise HTTPException(status_code=503, detail="Kiosk is out of service.")
 
     def local_auth(request: Request) -> None:
         # Browser code never receives the backend Kiosk credential. Keep this
@@ -142,6 +147,7 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
     @app.post("/reservations/qr")
     async def qr_reservation(payload: dict, request: Request) -> dict:
         local_auth(request)
+        refuse_if_out_of_service()
         if settings is None:
             raise HTTPException(status_code=503, detail="Kiosk backend is not configured")
         async with httpx.AsyncClient(timeout=10) as client:
@@ -165,6 +171,7 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
     @app.post("/auth/phone/verify")
     async def phone_verify(payload: dict, request: Request) -> dict:
         local_auth(request)
+        refuse_if_out_of_service()
         if settings is None:
             raise HTTPException(status_code=503, detail="Kiosk backend is not configured")
         async with httpx.AsyncClient(timeout=10) as client:
@@ -195,8 +202,13 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
         reservation_id = str(payload.get("reservationId", ""))
         if not reservation_id:
             raise HTTPException(status_code=400, detail="Invalid draft")
+        if sorter.busy:  # an item is mid-sort and about to be committed to this draft
+            raise HTTPException(status_code=409, detail="An item is still sorting")
         row = store.get(reservation_id)
-        if not row or not row["payload"].get("items"):
+        if not row:
+            # Already finalized and removed (e.g. by the startup backstop and retry worker).
+            raise HTTPException(status_code=404, detail="Draft not found")
+        if not row["payload"].get("items"):
             raise HTTPException(status_code=400, detail="Draft items are required")
         store.mark_completed(reservation_id)
         if settings is None:
@@ -228,11 +240,26 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
     return app
 
 
+def build_sorter(sorting: SortingSettings) -> Sorter:
+    """Real drivers; if one fails to open (e.g. servo board unplugged) start Out of Service, not crash-loop."""
+    board = sorting.board
+    try:
+        return Sorter(
+            sorting,
+            servos=PCA9685(board.i2c_bus, board.pca9685_address),
+            actuator=DcMotor("actuator", *board.actuator_pins),
+            belt=DcMotor("belt", *board.belt_pins),
+            tray=HCSR04(*board.tray_pins),
+        )
+    except Exception as exc:
+        logger.exception("Sorting hardware failed to open")
+        return Sorter.unavailable(sorting, f"sorting hardware failed to open: {exc}")
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
     settings = Settings.from_env()
     sorting = SortingSettings.from_env()
-    board = sorting.board
     import uvicorn
 
     app = create_app(
@@ -244,13 +271,7 @@ def main() -> None:
             reference_unit=settings.hx711_reference_unit,
             tare_offset=settings.hx711_tare_offset,
         ),
-        sorter=Sorter(
-            sorting,
-            servos=PCA9685(board.i2c_bus, board.pca9685_address),
-            actuator=DcMotor("actuator", *board.actuator_pins),
-            belt=DcMotor("belt", *board.belt_pins),
-            tray=HCSR04(*board.tray_pins),
-        ),
+        sorter=build_sorter(sorting),
         draft_store=DraftStore(settings.draft_db_path),
         settings=settings,
     )

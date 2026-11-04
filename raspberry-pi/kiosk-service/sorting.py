@@ -29,23 +29,33 @@ class Sorter:
         self.out_of_service: str | None = None
         self._lock = threading.Lock()
 
+    @classmethod
+    def unavailable(cls, settings: SortingSettings, reason: str) -> "Sorter":
+        """Drivers failed to open at boot: start Out of Service with nothing to drive."""
+        sorter = cls(settings, None, None, None, None)
+        sorter._fault(reason)
+        return sorter
+
+    @property
+    def busy(self) -> bool:
+        return self._lock.locked()
+
     def home(self) -> None:
         """Boot-time reset. GPIO keeps its last state after a crash, so stop motors first."""
-        try:
-            self.belt.stop()
-            self.actuator.stop()
-            self.actuator.run(REVERSE, self.settings.actuator_retract_s)
-            for sweeper in self.settings.sweepers.values():
-                self.servos.set_pulse_us(sweeper.channel, sweeper.rest_us)
-        except Exception as exc:
-            self._fault(f"homing failed: {exc}")
+        rests = [(f"sweeper ch{sw.channel} rest", lambda sw=sw: self.servos.set_pulse_us(sw.channel, sw.rest_us))
+                 for sw in self.settings.sweepers.values()]
+        self._safe_steps("homing", [*self._park_steps(), *rests])
 
-    def stop_motors(self) -> None:
-        for motor in (self.belt, self.actuator):
-            try:
-                motor.stop()
-            except Exception as exc:
-                self._fault(f"stopping {motor.name} failed: {exc}")
+    def park(self) -> None:
+        """Shutdown: motors stopped and the actuator out of the Chamber."""
+        self._safe_steps("parking", self._park_steps())
+
+    def _park_steps(self):
+        return [
+            ("belt stop", lambda: self.belt.stop()),
+            ("actuator stop", lambda: self.actuator.stop()),
+            ("actuator retract", lambda: self.actuator.run(REVERSE, self.settings.actuator_retract_s)),
+        ]
 
     def sort(self, material_type: str) -> str:
         if not self._lock.acquire(blocking=False):
@@ -62,12 +72,14 @@ class Sorter:
         sweeper = s.sweepers[material_type]
         pushed = retracted = False
         belt_errors: list[BaseException] = []
+        belt_cancel = threading.Event()
+        belt: threading.Thread | None = None
         try:
             tray_before = self.tray.distance_cm()
             self.servos.set_pulse_us(sweeper.channel, sweeper.gate_us)
             # The belt runs the full Chamber-to-end time while the actuator pushes, so an
             # undiverted item always reaches the Fallback Tray instead of stopping mid-belt.
-            belt = threading.Thread(target=self._run_belt, args=(belt_errors,), name="belt", daemon=True)
+            belt = threading.Thread(target=self._run_belt, args=(belt_errors, belt_cancel), name="belt", daemon=True)
             belt.start()
             pushed = True  # set before the command: from here the item may already be moving
             self.actuator.run(FORWARD, s.actuator_push_s)
@@ -86,29 +98,44 @@ class Sorter:
             when = "after" if pushed else "before"
             logger.exception("%s sort failed %s push", material_type, when)
             self._fault(f"{material_type} sort failed {when} push: {exc}")
+            self._stop_belt_thread(belt, belt_cancel)
             self._cleanup(sweeper, retract=pushed and not retracted)
             return FAILED_AFTER_PUSH if pushed else FAILED_BEFORE_PUSH
 
+    def _stop_belt_thread(self, belt: threading.Thread | None, cancel: threading.Event) -> None:
+        # Join before cleanup so a late-starting belt thread can't restart the belt after its stop.
+        cancel.set()
+        if belt is None:
+            return
+        belt.join(timeout=5)
+        if belt.is_alive():
+            self._fault("belt thread did not stop")
+
     def _cleanup(self, sweeper, *, retract: bool) -> None:
-        # Each step runs even if an earlier one fails, so as much as possible ends safe.
         steps = [("belt stop", self.belt.stop)]
         if retract:
             steps.append(("actuator retract", lambda: self.actuator.run(REVERSE, self.settings.actuator_retract_s)))
         steps.append(("sweeper rest", lambda: self.servos.set_pulse_us(sweeper.channel, sweeper.rest_us)))
+        self._safe_steps("cleanup", steps)
+
+    def _safe_steps(self, phase: str, steps) -> None:
+        """Each step runs even if an earlier one fails, so as much as possible ends safe."""
+        if self.belt is None:  # unavailable(): no drivers to move
+            return
         for name, step in steps:
             try:
                 step()
             except Exception as exc:
-                logger.exception("cleanup %s failed", name)
-                self._fault(f"cleanup {name} failed: {exc}")
+                logger.exception("%s %s failed", phase, name)
+                self._fault(f"{phase} {name} failed: {exc}")
 
     def _fault(self, reason: str) -> None:
         if self.out_of_service is None:
             self.out_of_service = reason
         logger.error("Out of Service: %s", reason)
 
-    def _run_belt(self, errors: list[BaseException]) -> None:
+    def _run_belt(self, errors: list[BaseException], cancel: threading.Event) -> None:
         try:
-            self.belt.run(FORWARD, self.settings.belt_run_s)
+            self.belt.run(FORWARD, self.settings.belt_run_s, cancel=cancel)
         except BaseException as exc:  # re-raised on the sorting thread after join
             errors.append(exc)

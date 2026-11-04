@@ -62,7 +62,8 @@ export function useKioskSession() {
     setScreen({ name: "scan" });
   };
 
-  const handleSubmit = async () => {
+  /** `interactive`: the User tapped Submit. Auto-submit must never block the kiosk with a dialog. */
+  const submit = async (interactive: boolean) => {
     if (!reservationId || submittingRef.current) return;
 
     submittingRef.current = true;
@@ -79,12 +80,18 @@ export function useKioskSession() {
       });
       thankYouTimer.current = setTimeout(resetSession, THANK_YOU_MS);
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Submission failed.");
+      if (interactive)
+        alert(error instanceof Error ? error.message : "Submission failed.");
+      // Auto-submit retries on the next idle countdown; the draft stays durable in the service.
+      else console.error("Idle auto-submit failed", error);
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
     }
   };
+
+  const handleSubmit = () => submit(true);
+  const autoSubmit = () => submit(false);
 
   /** Leaving the session: finalize when anything was sorted, otherwise just reset. */
   const endSession = () =>
@@ -127,8 +134,13 @@ export function useKioskSession() {
     if (error.status === 503) return finalizeAndLock(items.length, true);
 
     // The draft is gone or already closed (e.g. finalized by the service's restart backstop).
-    if (error.reason === "draft_closed" || error.reason === "draft_not_found")
+    // Its items are finalized by the service, so drop them here: nothing left to submit.
+    if (error.reason === "draft_closed" || error.reason === "draft_not_found") {
+      setReservationId(null);
+      setItems([]);
+
       return setScreen({ name: "session-ended" });
+    }
 
     alert("This item can't be added. Please take it back.");
     setScreen({ name: "review" });
@@ -179,5 +191,6 @@ export function useKioskSession() {
     handleDetected,
     handleWeighed,
     handleSubmit,
+    autoSubmit,
   };
 }

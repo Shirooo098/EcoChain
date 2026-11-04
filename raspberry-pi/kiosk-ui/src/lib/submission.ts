@@ -69,6 +69,9 @@ export async function submitSubmission(
     body: JSON.stringify({ reservationId }),
   });
 
+  // 404: the service already finalized and removed this draft (e.g. its restart backstop).
+  if (complete.status === 404) return { outcome: "submitted" };
+
   const body = (await complete.json().catch(() => ({}))) as {
     status?: string;
     submissionPoints?: number;

@@ -2,7 +2,8 @@
 
 Run on the Kiosk with kiosk-service stopped (both would drive the same pins and I2C bus).
 Needs only the pin/board settings (ACTUATOR_PINS, BELT_PINS, I2C_BUS, PCA9685_ADDRESS), so it
-works before any Sweeper is calibrated and without backend credentials.
+works before any Sweeper is calibrated and without backend credentials. It reads the process
+environment only, so export the kiosk-service environment first or the default pins are used.
 
   python calibrate.py sweeper 3 1500        # move Sweeper channel 3 to 1500 us (find rest and gate pulses)
   python calibrate.py actuator extend 1.7   # extend the actuator for 1.7 s (find ACTUATOR_PUSH_S)

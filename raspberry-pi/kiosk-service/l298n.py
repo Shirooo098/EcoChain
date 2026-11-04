@@ -1,5 +1,6 @@
 """One L298N channel driving a DC motor. Its only move is a bounded run that always ends stopped."""
 import logging
+import threading
 import time
 from typing import Callable
 
@@ -19,12 +20,18 @@ class DcMotor:
             GPIO.setup(in1, GPIO.OUT, initial=GPIO.LOW)
             GPIO.setup(in2, GPIO.OUT, initial=GPIO.LOW)
 
-    def run(self, direction: str, seconds: float) -> None:
+    def run(self, direction: str, seconds: float, cancel: threading.Event | None = None) -> None:
+        """Run for `seconds`, or until `cancel` is set; always ends stopped."""
         if direction not in (FORWARD, REVERSE) or not seconds >= 0:
             raise ValueError(f"invalid {self.name} move {direction!r} for {seconds!r}s")
         try:
+            if cancel is not None and cancel.is_set():
+                return
             self._drive(direction)
-            self._sleep(seconds)
+            if cancel is None:
+                self._sleep(seconds)
+            else:
+                cancel.wait(seconds)
         finally:
             self.stop()
 
