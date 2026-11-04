@@ -28,3 +28,15 @@ export async function pollScan(): Promise<ScanResult> {
 
   return { status: "no_detection" };
 }
+
+/** True while the service reports a sorting hardware fault (cleared only by a service restart). */
+export async function isOutOfService(): Promise<boolean> {
+  const response = await fetch(`${KIOSK_SERVICE_URL}/health`);
+
+  if (!response.ok) throw new Error(`Health check error ${response.status}`);
+
+  // SAFETY: only `out_of_service` is read, and any non-empty reason counts as a fault.
+  const body = (await response.json()) as { out_of_service?: string | null };
+
+  return Boolean(body.out_of_service);
+}

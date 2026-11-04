@@ -5,7 +5,7 @@ from fastapi import FastAPI, HTTPException, Request
 
 from config import MATERIAL_TYPES
 from draft_store import MAX_ITEMS, DraftStore, _safe_item
-from sorting import Sorter, SorterBusy
+from sorting import COMMITTED_OUTCOMES, OutOfService, Sorter, SorterBusy
 
 
 def register_sort_routes(app: FastAPI, store: DraftStore, sorter: Sorter, local_auth: Callable[[Request], None]) -> None:
@@ -27,7 +27,11 @@ def register_sort_routes(app: FastAPI, store: DraftStore, sorter: Sorter, local_
             outcome = sorter.sort(item["materialType"])
         except SorterBusy:
             raise HTTPException(status_code=409, detail={"reason": "busy"}) from None
+        except OutOfService:
+            raise HTTPException(status_code=503, detail={"reason": "out_of_service"}) from None
         current = store.get(reservation_id) or row
-        items = [*current["payload"].get("items", []), item]
-        store.replace_payload(reservation_id, current["payload"] | {"items": items})
+        items = current["payload"].get("items", [])
+        if outcome in COMMITTED_OUTCOMES:
+            items = [*items, item]
+            store.replace_payload(reservation_id, current["payload"] | {"items": items})
         return {"outcome": outcome, "items": items}

@@ -6,6 +6,7 @@ import {
 } from "./screens/ManualAuthScreens";
 import { ScanScreen } from "./screens/ScanScreen";
 import {
+  OutOfServiceScreen,
   RejectedScreen,
   ReviewScreen,
   SortingScreen,
@@ -14,6 +15,7 @@ import {
   type PendingItem,
 } from "./screens/FlowScreens";
 import { useOnline } from "./lib/use-online";
+import { useHealthLock } from "./lib/use-health-lock";
 import {
   submitSubmission,
   flushQueue,
@@ -42,6 +44,7 @@ type Screen =
   | { name: "rejected" }
   | { name: "weigh"; item: PendingItem }
   | { name: "sorting" }
+  | { name: "out-of-service"; takeBack: boolean }
   | { name: "review" }
   | { name: "thankyou"; queued: boolean; points?: number };
 
@@ -61,6 +64,40 @@ export default function App() {
     setItems([]);
     setScreen({ name: "idle" });
   }, []);
+
+  // Idle shows Out of Service while the service reports it; a restart unlocks it.
+  useHealthLock(
+    screen.name === "idle" || screen.name === "out-of-service",
+    (outOfService) =>
+      setScreen((current) => {
+        if (outOfService && current.name === "idle")
+          return { name: "out-of-service", takeBack: false };
+
+        if (!outOfService && current.name === "out-of-service")
+          return { name: "idle" };
+
+        return current;
+      }),
+  );
+
+  /** Sorted items can't be returned, so finalize them before locking the Kiosk. */
+  const finalizeAndLock = async (
+    sortedCount: number,
+    takeBack: boolean,
+  ) => {
+    if (reservationId && sortedCount > 0) {
+      try {
+        await submitSubmission(reservationId);
+      } catch (error) {
+        // The draft stays in the service's SQLite outbox; the startup backstop finalizes it.
+        console.error("Finalizing before Out of Service failed", error);
+      }
+    }
+
+    setReservationId(null);
+    setItems([]);
+    setScreen({ name: "out-of-service", takeBack });
+  };
 
   // Background sync worker: silently pushes queued submissions when online.
   useEffect(() => {
@@ -106,12 +143,28 @@ export default function App() {
         measuredWeightGrams: grams,
       });
 
+      if (result.outcome !== "sorted") {
+        await finalizeAndLock(
+          result.items.length,
+          result.outcome === "failed_before_push",
+        );
+
+        return;
+      }
+
       setItems(result.items);
       setScreen({ name: "review" });
     } catch (error) {
       // Busy: nothing moved and the item is still in the Chamber, so let the User retry.
       if (error instanceof SortRefusedError && error.reason === "busy") {
         setScreen({ name: "weigh", item });
+
+        return;
+      }
+
+      // Already Out of Service: nothing moved, so the item is still in the Chamber.
+      if (error instanceof SortRefusedError && error.status === 503) {
+        await finalizeAndLock(items.length, true);
 
         return;
       }
@@ -210,6 +263,8 @@ export default function App() {
       );
     case "sorting":
       return <SortingScreen />;
+    case "out-of-service":
+      return <OutOfServiceScreen takeBack={screen.takeBack} />;
     case "review":
       return (
         <ReviewScreen

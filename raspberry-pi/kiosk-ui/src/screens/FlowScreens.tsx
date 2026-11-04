@@ -113,6 +113,22 @@ export function SortingScreen() {
   );
 }
 
+/** Sorting hardware faulted; the Kiosk stays locked until staff restart the service. */
+export function OutOfServiceScreen({ takeBack }: { takeBack: boolean }) {
+  return (
+    <ScreenShell
+      title="Out of Service"
+      subtitle="This kiosk is out of service. Please contact staff."
+    >
+      {takeBack ? (
+        <div className="rounded-3xl bg-white px-10 py-6 text-center text-lg text-slate-600 shadow-sm">
+          Please take your item back from the chamber.
+        </div>
+      ) : null}
+    </ScreenShell>
+  );
+}
+
 interface ThankYouScreenProps {
   queued: boolean;
   points?: number;

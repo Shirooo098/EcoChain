@@ -24,6 +24,7 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
     store = draft_store or DraftStore(":memory:")
     @asynccontextmanager
     async def lifespan(_: FastAPI):
+        await asyncio.to_thread(sorter.home)
         engine.load_model()
         try:
             camera.start()
@@ -37,6 +38,7 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
                 await retry_task
             except asyncio.CancelledError:
                 pass
+        sorter.stop_motors()
         camera.release()
 
     async def retry_pending() -> None:
@@ -90,11 +92,14 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
             "camera_open": camera.is_open(),
             "model_loaded": engine.session is not None,
             "on_pi": IS_ON_PI,
+            "out_of_service": sorter.out_of_service,
         }
 
     @app.get("/scan/current")
     def scan_current() -> dict:
         """Capture a frame and classify it; polled by the kiosk UI (~200ms)."""
+        if sorter.out_of_service:
+            raise HTTPException(status_code=503, detail="Kiosk is out of service.")
         if not camera.is_open():
             raise HTTPException(status_code=503, detail="Camera is not available.")
         try:
