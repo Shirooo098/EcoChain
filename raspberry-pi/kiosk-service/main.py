@@ -73,7 +73,7 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
 
     app = FastAPI(title="EcoLekta Kiosk Service", version="1.0.0", lifespan=lifespan)
 
-    def local_auth(request):
+    def local_auth(request: Request) -> None:
         # Browser code never receives the backend Kiosk credential. Keep this
         # control plane loopback-only; the backend proxy carries the credential.
         if request.client and request.client.host not in {"127.0.0.1", "::1", "testclient"}:
@@ -128,7 +128,7 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
         return {"status": "success", "tare_offset": offset}
 
     @app.post("/reservations/qr")
-    async def qr_reservation(payload: dict, request) -> dict:
+    async def qr_reservation(payload: dict, request: Request) -> dict:
         local_auth(request)
         if settings is None:
             raise HTTPException(status_code=503, detail="Kiosk backend is not configured")
@@ -164,7 +164,7 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
         return {k: data[k] for k in ("reservationId", "authMethod", "rateVersion") if k in data}
 
     @app.put("/draft/items")
-    def draft_items(payload: dict, request) -> dict:
+    def draft_items(payload: dict, request: Request) -> dict:
         local_auth(request)
         reservation_id = str(payload.get("reservationId", ""))
         if not reservation_id or not isinstance(payload.get("items"), list):
@@ -176,7 +176,7 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
         return {"status": "active", "reservationId": reservation_id}
 
     @app.post("/draft/complete")
-    async def draft_complete(payload: dict, request) -> dict:
+    async def draft_complete(payload: dict, request: Request) -> dict:
         local_auth(request)
         reservation_id = str(payload.get("reservationId", ""))
         if not reservation_id:
@@ -202,7 +202,7 @@ def create_app(camera: CameraCapture, engine: ModelEngine, load_cell: HX711LoadC
         return {"status": "pending", "reservationId": reservation_id}
 
     @app.get("/draft/status/{reservation_id}")
-    def draft_status(reservation_id: str, request) -> dict:
+    def draft_status(reservation_id: str, request: Request) -> dict:
         local_auth(request)
         rows = [row for row in store.list() if row["id"] == reservation_id]
         if not rows:
