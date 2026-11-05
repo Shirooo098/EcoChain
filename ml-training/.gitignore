@@ -4,8 +4,7 @@
 /training/*.png
 /training/*.jpg
 /training/*.csv
-/frames
+/frames*
 /videos
-*.pt
 /training/
 /notebooks/*.pt
