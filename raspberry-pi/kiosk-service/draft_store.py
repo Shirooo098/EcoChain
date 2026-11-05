@@ -6,6 +6,8 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+MAX_ITEMS = 50
+
 def _safe_item(value: Any) -> dict[str, Any] | None:
     if not isinstance(value, dict):
         return None
@@ -31,7 +33,7 @@ def _safe_payload(value: dict[str, Any]) -> dict[str, Any]:
     if isinstance(value.get("rateSnapshot"), dict):
         payload["rateSnapshot"] = value["rateSnapshot"]
     if isinstance(value.get("items"), list):
-        payload["items"] = [item for raw in value["items"][:50] if (item := _safe_item(raw)) is not None]
+        payload["items"] = [item for raw in value["items"][:MAX_ITEMS] if (item := _safe_item(raw)) is not None]
     return payload
 
 
@@ -70,6 +72,16 @@ class DraftStore:
 
     def mark_completed(self, draft_id: str) -> None:
         self.db.execute("UPDATE drafts SET completed_at=CURRENT_TIMESTAMP,state='pending' WHERE id=?", (draft_id,)); self.db.commit()
+
+    def complete_abandoned(self, except_id: str | None = None) -> tuple[str, ...]:
+        """Crash backstop: mark other active drafts that hold sorted items completed.
+
+        Relies on one session per Kiosk; the retry worker then finalizes them.
+        """
+        abandoned = tuple(r["id"] for r in self.list() if r["state"] == "active" and r["id"] != except_id and r["payload"].get("items"))
+        for draft_id in abandoned:
+            self.mark_completed(draft_id)
+        return abandoned
 
     def replace_payload(self, draft_id: str, payload: dict[str, Any]) -> None:
         safe = _safe_payload(payload)
