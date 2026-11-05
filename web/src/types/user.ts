@@ -1,4 +1,5 @@
 import type { Role } from "@/types/auth.ts"
+
 export type UserStatus = "active" | "banned"
 
 export interface UserEntry {
@@ -6,7 +7,7 @@ export interface UserEntry {
   name: string
   avatarUrl?: string
   verified: boolean
-  barangay: string
+  barangay: string | null
   pointsBalance: number
   status: UserStatus
   role: Role

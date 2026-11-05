@@ -8,7 +8,6 @@ dist/
 build/
 out/
 *.tsbuildinfo
-
 # Environment variables
 .env
 .env.*
@@ -47,8 +46,6 @@ coverage/
 .scratch/
 dist/
 docs/
-test/
-
 # OS Metadata & System Files
 .DS_Store
 Thumbs.db
@@ -61,3 +58,6 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+/test
+vitest.config.ts
+*.test.ts

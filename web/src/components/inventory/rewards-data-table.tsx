@@ -22,10 +22,6 @@ import {
 import { CSS } from "@dnd-kit/utilities"
 import {
   IconChevronDown,
-  IconChevronLeft,
-  IconChevronRight,
-  IconChevronsLeft,
-  IconChevronsRight,
   IconCircleCheckFilled,
   IconDotsVertical,
   IconGripVertical,
@@ -70,6 +66,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { TablePagination } from "@/components/ui/table-pagination"
 import { Textarea } from "@/components/ui/textarea"
 import {
   Select,
@@ -95,6 +92,7 @@ import {
   type RewardStatus,
   type StockStatus,
 } from "@/types/reward"
+import { rewardImageSchema } from "@/lib/rewards"
 
 // ---------------------------------------------------------------------------
 // Drag handle
@@ -124,11 +122,11 @@ function DragHandle({ id }: { id: string }) {
 function stockBadgeClass(stockStatus: StockStatus) {
   switch (stockStatus) {
     case "In Stock":
-      return "border-emerald-200 bg-emerald-100 text-emerald-700"
+      return "border-success/30 bg-success/10 text-success"
     case "Limited Stock":
-      return "border-amber-200 bg-amber-100 text-amber-700"
+      return "border-warning/30 bg-warning/10 text-warning"
     case "Out of Stock":
-      return "border-red-200 bg-red-100 text-red-700"
+      return "border-destructive/30 bg-destructive/10 text-destructive"
   }
 }
 
@@ -152,6 +150,7 @@ function DescriptionCell({ reward, onSave }: DescriptionCellProps) {
   function commit() {
     setEditing(false)
     const trimmed = value.trim()
+
     if (trimmed !== reward.description) {
       onSave(reward.id, { description: trimmed })
     }
@@ -172,9 +171,10 @@ function DescriptionCell({ reward, onSave }: DescriptionCellProps) {
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === "Escape") cancel()
+
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) commit()
         }}
-        className="w-72 resize-none text-sm"
+        className="text-sm resize-none w-full min-w-40"
       />
     )
   }
@@ -183,9 +183,13 @@ function DescriptionCell({ reward, onSave }: DescriptionCellProps) {
     <button
       type="button"
       onClick={() => setEditing(true)}
-      className="line-clamp-2 w-72 text-left text-sm text-muted-foreground hover:text-foreground"
+      className="text-sm text-left line-clamp-2 w-full min-w-40 max-w-72 text-muted-foreground hover:text-foreground"
     >
-      {reward.description || <span className="italic">Click to add description...</span>}
+      {reward.description || (
+        <>
+          Add description<span className="sr-only"> for {reward.title}</span>
+        </>
+      )}
     </button>
   )
 }
@@ -242,10 +246,12 @@ function EditRewardDialog({ reward, open, onOpenChange, onSave }: EditRewardDial
 
   function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
+
     if (!file) return
 
-    if (!file.type.startsWith("image/")) {
-      setError("Please choose an image file.")
+    if (!rewardImageSchema.safeParse(file).success) {
+      setError("Image must be JPEG, PNG, or WebP and no larger than 5MB.")
+
       return
     }
 
@@ -258,26 +264,36 @@ function EditRewardDialog({ reward, open, onOpenChange, onSave }: EditRewardDial
   function handleRemoveImage() {
     setImagePreview("")
     setImageFile(null)
+
     if (fileInputRef.current) fileInputRef.current.value = ""
   }
 
   async function handleSave() {
     if (!title.trim()) {
       setError("Reward name is required.")
+
       return
     }
+
     if (!category.trim()) {
       setError("Category is required.")
+
       return
     }
+
     const numericPoints = Number(points)
+
     if (!Number.isFinite(numericPoints) || numericPoints <= 0) {
       setError("Points must be a positive number.")
+
       return
     }
+
     const numericQuantity = Number(quantity)
+
     if (!Number.isFinite(numericQuantity) || numericQuantity < 0 || !Number.isInteger(numericQuantity)) {
       setError("Quantity must be a whole number, 0 or more.")
+
       return
     }
 
@@ -285,6 +301,7 @@ function EditRewardDialog({ reward, open, onOpenChange, onSave }: EditRewardDial
 
     setError(null)
     setSaving(true)
+
     try {
       await onSave(
         reward.id,
@@ -326,9 +343,9 @@ function EditRewardDialog({ reward, open, onOpenChange, onSave }: EditRewardDial
               onChange={handleImageChange}
             />
             <div className="flex items-center gap-3">
-              <div className="flex size-20 items-center justify-center overflow-hidden rounded-lg border bg-muted">
+              <div className="flex items-center justify-center overflow-hidden border rounded-lg size-20 bg-muted">
                 {imagePreview ? (
-                  <img src={imagePreview} alt={title} className="size-full object-cover" />
+                  <img src={imagePreview} alt={title} className="object-cover size-full" />
                 ) : (
                   <IconPhoto className="size-6 text-muted-foreground" />
                 )}
@@ -454,15 +471,13 @@ function RowActions({ reward, onSave, onDelete }: RowActionsProps) {
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger>
-          <Button
+        <DropdownMenuTrigger render={<Button
             variant="ghost"
             className="flex size-8 text-muted-foreground data-[state=open]:bg-muted"
             size="icon"
-          >
+          />}>
             <IconDotsVertical />
             <span className="sr-only">Open menu</span>
-          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-40">
           <DropdownMenuItem onClick={() => setEditOpen(true)}>Edit</DropdownMenuItem>
@@ -526,46 +541,46 @@ function buildColumns(
     },
     {
       accessorKey: "title",
-      header: () => <div className="w-56">Reward</div>,
+      header: () => <div className="w-48">Reward</div>,
       cell: ({ row }) => (
-        <div className="flex w-56 items-center gap-3">
-          <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
+        <div className="flex items-center w-48 gap-3">
+          <div className="flex items-center justify-center overflow-hidden border rounded-md size-12 shrink-0 bg-muted">
             {row.original.image ? (
               <img
                 src={row.original.image}
                 alt={row.original.title}
-                className="size-full object-cover"
+                className="object-cover size-full"
               />
             ) : (
               <IconPhoto className="size-5 text-muted-foreground" />
             )}
           </div>
-          <span className="truncate font-medium text-foreground">{row.original.title}</span>
+          <span className="font-medium truncate text-foreground">{row.original.title}</span>
         </div>
       ),
       enableHiding: false,
     },
     {
       accessorKey: "category",
-      header: () => <div className="w-28">Category</div>,
+      header: () => <div className="w-24">Category</div>,
       cell: ({ row }) => (
-        <div className="w-28">
-          <Badge variant="outline" className="px-1.5 text-muted-foreground">
-            {row.original.category}
+        <div className="w-24">
+          <Badge variant="outline" title={row.original.category} className="max-w-full px-1.5 text-muted-foreground">
+            <span className="truncate">{row.original.category}</span>
           </Badge>
         </div>
       ),
     },
     {
       accessorKey: "description",
-      header: () => <div className="w-72">Description</div>,
+      header: () => <div className="min-w-40">Description</div>,
       cell: ({ row }) => <DescriptionCell reward={row.original} onSave={onSave} />,
     },
     {
       accessorKey: "points",
       header: () => <div className="w-24 pr-4 text-right">Points</div>,
       cell: ({ row }) => (
-        <div className="w-24 pr-4 text-right font-medium text-emerald-600">
+        <div className="w-24 pr-4 font-medium text-right text-success">
           {row.original.points} pts
         </div>
       ),
@@ -574,18 +589,19 @@ function buildColumns(
       accessorKey: "quantity",
       header: () => <div className="w-24 pr-4 text-right">Quantity</div>,
       cell: ({ row }) => (
-        <div className="w-24 pr-4 text-right font-medium text-foreground">
+        <div className="w-24 pr-4 font-medium text-right text-foreground">
           {row.original.quantity}
         </div>
       ),
     },
     {
       accessorKey: "stockStatus",
-      header: () => <div className="w-32 pl-2">Stock</div>,
+      header: () => <div className="w-28 pl-2">Stock</div>,
       cell: ({ row }) => {
         const computed = getStockStatus(row.original.quantity)
+
         return (
-          <div className="w-32 pl-2">
+          <div className="w-28 pl-2">
             <Badge variant="outline" className={`px-1.5 ${stockBadgeClass(computed)}`}>
               {computed}
             </Badge>
@@ -607,7 +623,7 @@ function buildColumns(
             }
           >
             {row.original.status === "Active" ? (
-              <IconCircleCheckFilled className="size-3.5 fill-emerald-500" />
+              <IconCircleCheckFilled className="size-3.5 fill-success" />
             ) : (
               <IconLoader className="size-3.5" />
             )}
@@ -661,6 +677,7 @@ interface RewardsDataTableProps {
   onUpdateReward: UpdateRewardFn
   onDeleteReward: (id: string) => void
   onReorder?: (data: Reward[]) => void
+  searchQuery?: string
 }
 
 export function RewardsDataTable({
@@ -668,6 +685,7 @@ export function RewardsDataTable({
   onUpdateReward,
   onDeleteReward,
   onReorder,
+  searchQuery,
 }: RewardsDataTableProps) {
   const [data, setData] = React.useState(() => incomingData)
   const [rowSelection, setRowSelection] = React.useState({})
@@ -680,6 +698,11 @@ export function RewardsDataTable({
   React.useEffect(() => {
     setData(incomingData)
   }, [incomingData])
+
+  // A new search starts again from page 1; edits and reorders keep the current page.
+  React.useEffect(() => {
+    setPagination((p) => ({ ...p, pageIndex: 0 }))
+  }, [searchQuery])
 
   const sensors = useSensors(
     useSensor(MouseSensor, {}),
@@ -705,6 +728,7 @@ export function RewardsDataTable({
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
+    autoResetPageIndex: false,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
@@ -713,30 +737,37 @@ export function RewardsDataTable({
     getFacetedUniqueValues: getFacetedUniqueValues(),
   })
 
+  // Deleting the last reward on the last page moves to the new last page.
+  const pageCount = table.getPageCount()
+  React.useEffect(() => {
+    if (pagination.pageIndex > 0 && pagination.pageIndex >= pageCount)
+      setPagination((p) => ({ ...p, pageIndex: Math.max(0, pageCount - 1) }))
+  }, [pageCount, pagination.pageIndex])
+
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event
+
     if (active && over && active.id !== over.id) {
       setData((prev) => {
         const oldIndex = dataIds.indexOf(active.id)
         const newIndex = dataIds.indexOf(over.id)
         const next = arrayMove(prev, oldIndex, newIndex)
         onReorder?.(next)
+
         return next
       })
     }
   }
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex flex-col w-full gap-4">
       <div className="flex items-center justify-end">
         <DropdownMenu>
-          <DropdownMenuTrigger>
-            <Button variant="outline" size="sm">
+          <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
               <IconLayoutColumns />
               <span className="hidden lg:inline">Customize Columns</span>
               <span className="lg:hidden">Columns</span>
               <IconChevronDown />
-            </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
             {table
@@ -756,7 +787,7 @@ export function RewardsDataTable({
         </DropdownMenu>
       </div>
 
-      <div className="overflow-hidden rounded-lg border">
+      <div className="overflow-hidden border rounded-lg">
         <DndContext
           collisionDetection={closestCenter}
           modifiers={[restrictToVerticalAxis]}
@@ -797,78 +828,12 @@ export function RewardsDataTable({
         </DndContext>
       </div>
 
-      <div className="flex items-center justify-between px-1">
-        <div className="hidden flex-1 text-sm text-muted-foreground lg:flex">
-          {table.getFilteredSelectedRowModel().rows.length} of{" "}
-          {table.getFilteredRowModel().rows.length} row(s) selected.
-        </div>
-        <div className="flex w-full items-center gap-8 lg:w-fit">
-          <div className="hidden items-center gap-2 lg:flex">
-            <Label htmlFor="rows-per-page" className="text-sm font-medium">
-              Rows per page
-            </Label>
-            <Select
-              value={`${table.getState().pagination.pageSize}`}
-              onValueChange={(value) => table.setPageSize(Number(value))}
-            >
-              <SelectTrigger size="sm" className="w-20" id="rows-per-page">
-                <SelectValue placeholder={table.getState().pagination.pageSize} />
-              </SelectTrigger>
-              <SelectContent side="top">
-                {[10, 20, 30, 40, 50].map((pageSize) => (
-                  <SelectItem key={pageSize} value={`${pageSize}`}>
-                    {pageSize}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex w-fit items-center justify-center text-sm font-medium">
-            Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount() || 1}
-          </div>
-          <div className="ml-auto flex items-center gap-2 lg:ml-0">
-            <Button
-              variant="outline"
-              className="hidden h-8 w-8 p-0 lg:flex"
-              onClick={() => table.setPageIndex(0)}
-              disabled={!table.getCanPreviousPage()}
-            >
-              <span className="sr-only">Go to first page</span>
-              <IconChevronsLeft />
-            </Button>
-            <Button
-              variant="outline"
-              className="size-8"
-              size="icon"
-              onClick={() => table.previousPage()}
-              disabled={!table.getCanPreviousPage()}
-            >
-              <span className="sr-only">Go to previous page</span>
-              <IconChevronLeft />
-            </Button>
-            <Button
-              variant="outline"
-              className="size-8"
-              size="icon"
-              onClick={() => table.nextPage()}
-              disabled={!table.getCanNextPage()}
-            >
-              <span className="sr-only">Go to next page</span>
-              <IconChevronRight />
-            </Button>
-            <Button
-              variant="outline"
-              className="hidden size-8 lg:flex"
-              size="icon"
-              onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-              disabled={!table.getCanNextPage()}
-            >
-              <span className="sr-only">Go to last page</span>
-              <IconChevronsRight />
-            </Button>
-          </div>
-        </div>
-      </div>
+      <TablePagination
+        page={pagination.pageIndex + 1}
+        pageSize={pagination.pageSize}
+        total={table.getRowCount()}
+        onPageChange={(page) => table.setPageIndex(page - 1)}
+      />
     </div>
   )
 }

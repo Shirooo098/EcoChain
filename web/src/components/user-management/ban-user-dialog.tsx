@@ -32,6 +32,9 @@ const durationOptions = [
   { label: "Permanent", seconds: undefined },
 ]
 
+// the least destructive option, so a quick Enter never bans permanently
+const DEFAULT_DURATION = "24 hours"
+
 export const BanUserDialog: React.FC<BanUserDialogProps> = ({
   user,
   open,
@@ -39,16 +42,32 @@ export const BanUserDialog: React.FC<BanUserDialogProps> = ({
   onConfirm,
 }) => {
   const [reason, setReason] = useState("")
-  const [duration, setDuration] = useState("Permanent")
+  const [duration, setDuration] = useState(DEFAULT_DURATION)
+  const [error, setError] = useState<string | null>(null)
 
   if (!user) return null
 
   const handleConfirm = () => {
     const selected = durationOptions.find((d) => d.label === duration)
-    onConfirm(user.id, reason || "No reason provided", selected?.seconds)
+    const trimmedReason = reason.trim()
+
+    if (trimmedReason.length < 3 || trimmedReason.length > 500) {
+      setError("Reason must be between 3 and 500 characters.")
+
+      return
+    }
+
+    if (!selected) {
+      setError("Choose a valid ban duration.")
+
+      return
+    }
+
+    onConfirm(user.id, trimmedReason, selected.seconds)
     onOpenChange(false)
     setReason("")
-    setDuration("Permanent")
+    setDuration(DEFAULT_DURATION)
+    setError(null)
   }
 
   return (
@@ -63,25 +82,29 @@ export const BanUserDialog: React.FC<BanUserDialogProps> = ({
 
         <div className="space-y-3">
           <div>
-            <label className="text-xs font-medium text-muted-foreground ui-label">
+            <label htmlFor="ban-reason" className="text-xs font-medium text-muted-foreground ui-label">
               Reason
             </label>
             <Input
+              id="ban-reason"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "ban-error" : undefined}
               placeholder="e.g. Repeated policy violations"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
           </div>
+          {error && <p id="ban-error" role="alert" className="text-sm text-destructive">{error}</p>}
 
           <div>
-            <label className="text-xs font-medium text-muted-foreground ui-label">
+            <label htmlFor="ban-duration" className="text-xs font-medium text-muted-foreground ui-label">
               Duration
             </label>
-                        <Select
-            value={duration}
-            onValueChange={(value) => setDuration(value ?? "Permanent")}
+            <Select
+              value={duration}
+              onValueChange={(value) => setDuration(value ?? DEFAULT_DURATION)}
             >
-              <SelectTrigger>
+              <SelectTrigger id="ban-duration">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -21,7 +21,7 @@ export const StatCard: React.FC<StatCardProps> = ({
       <CardContent className="p-5 space-y-3">
         <div
           className={cn(
-            "h-9 w-9 rounded-lg flex items-center justify-center",
+            "h-9 w-9 rounded-lg flex items-center justify-center bg-muted text-muted-foreground",
             iconClassName
           )}
         >
@@ -29,7 +29,7 @@ export const StatCard: React.FC<StatCardProps> = ({
         </div>
         <div className="space-y-0.5">
           <p className="text-xs text-muted-foreground ui-label">{label}</p>
-          <p className="text-xl font-bold tracking-tight">{value}</p>
+          <p className="text-xl font-bold tracking-tight tabular-nums">{value}</p>
         </div>
       </CardContent>
     </Card>

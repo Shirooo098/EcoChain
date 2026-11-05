@@ -1,16 +1,27 @@
-import { View, Text, StyleSheet, Pressable } from "react-native";
-import { MaterialCommunityIcons, Ionicons } from "@expo/vector-icons";
+
+import React from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Pressable,
+} from "react-native";
+import {
+  MaterialCommunityIcons,
+  Ionicons,
+} from "@expo/vector-icons";
 import { router } from "expo-router";
-import { scale, verticalScale, moderateScale } from "react-native-size-matters";
+import { LinearGradient } from "expo-linear-gradient";
+import {
+  scale,
+  verticalScale,
+  moderateScale,
+} from "react-native-size-matters";
 import { usePointsBalance } from "../../hooks/usePointsBalance";
 
 export interface PointsCardProps {
   showButton?: boolean;
   title?: string;
-  // Optional override — if you don't pass this, PointsCard reads the
-  // balance from the shared usePointsBalance() hook so it always
-  // matches what the reward screen shows. Once the backend is ready,
-  // usePointsBalance() is the only place that needs to change.
   points?: number;
 }
 
@@ -20,229 +31,354 @@ export default function PointsCard({
   points,
 }: PointsCardProps) {
   const { balance } = usePointsBalance();
+
   const displayPoints = points ?? balance;
 
-  const formattedPoints = displayPoints.toLocaleString(undefined, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  });
+  const formattedPoints = displayPoints.toLocaleString(
+    undefined,
+    {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }
+  );
 
   return (
-    <View style={styles.card}>
-      {/* Decorative background circles */}
-      <View style={styles.circleOuter} pointerEvents="none" />
-      <View style={styles.circleInner} pointerEvents="none" />
-      <View style={styles.circleBottom} pointerEvents="none" />
+    <View style={styles.cardWrapper}>
+      <LinearGradient
+        colors={["#2467A5", "#398DD2", "#64B0E8"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.card}
+      >
+        {/* Decorative circles */}
+        <View
+          pointerEvents="none"
+          style={styles.circleOuter}
+        />
+        <View
+          pointerEvents="none"
+          style={styles.circleInner}
+        />
+        <View
+          pointerEvents="none"
+          style={styles.circleBottom}
+        />
 
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.label}>{title}</Text>
-      </View>
-
-      {/* Points Section */}
-      <View style={styles.pointsContainer}>
-        <View style={styles.iconContainer}>
-          <MaterialCommunityIcons
-            name="recycle"
-            size={moderateScale(28)}
-            color="#FFFFFF"
-          />
-        </View>
-
-        <Text
-          style={styles.points}
-          maxFontSizeMultiplier={1.3}
-          accessibilityLabel={`${formattedPoints} points`}
-        >
-          {formattedPoints}
-          <Text style={styles.pointsUnit}> pts</Text>
-        </Text>
-      </View>
-
-      {/* Button */}
-      {showButton && (
-        <Pressable
-          onPress={() => router.push("/(tabs)/reward")}
-          style={({ pressed }) => [
-            styles.button,
-            pressed && styles.buttonPressed,
-            pressed && {
-              transform: [{ scale: 0.98 }],
-            },
-          ]}
-        >
-          {({ pressed }) => (
-            <View style={styles.buttonContent}>
-              <Text
-                style={[styles.buttonText, pressed && styles.buttonTextPressed]}
-              >
-                Explore rewards
-              </Text>
-
-              <Ionicons
-                name="open-outline"
-                size={moderateScale(18)}
-                color={pressed ? "#6EA4D7" : "#FFFFFF"}
-                style={styles.buttonIcon}
+        {/* CARD HEADER */}
+        <View style={styles.header}>
+          <View style={styles.headerLeft}>
+            <View style={styles.headerIcon}>
+              <MaterialCommunityIcons
+                name="leaf"
+                size={moderateScale(19)}
+                color="#FFFFFF"
               />
             </View>
-          )}
-        </Pressable>
-      )}
+
+            <View style={styles.headerText}>
+              <Text style={styles.label}>
+                {title}
+              </Text>
+
+              <Text style={styles.subtitle}>
+                Your green rewards balance
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.ecoBadge}>
+            <MaterialCommunityIcons
+              name="recycle"
+              size={moderateScale(18)}
+              color="#FFFFFF"
+            />
+          </View>
+        </View>
+
+        {/* POINTS BALANCE */}
+        <View style={styles.balanceSection}>
+          <Text style={styles.balanceCaption}>
+            AVAILABLE POINTS
+          </Text>
+
+          <View style={styles.pointsRow}>
+            <Text
+              style={styles.points}
+              maxFontSizeMultiplier={1.3}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              accessibilityLabel={`${formattedPoints} points`}
+            >
+              {formattedPoints}
+            </Text>
+
+            <Text style={styles.pointsUnit}>
+              pts
+            </Text>
+          </View>
+        </View>
+
+        {/* BOTTOM SECTION */}
+        <View style={styles.footer}>
+          <View style={styles.footerInfo}>
+            <Ionicons
+              name="sparkles-outline"
+              size={moderateScale(15)}
+              color="#EAF5FF"
+            />
+
+            <Text style={styles.footerText}>
+              Make every point count
+            </Text>
+          </View>
+
+
+{showButton && (
+  <Pressable
+    onPress={() => router.push("/(tabs)/reward")}
+    accessibilityRole="button"
+    accessibilityLabel="Explore rewards"
+    style={({ pressed }) => [
+      styles.button,
+      pressed && styles.buttonPressed,
+    ]}
+  >
+    <View style={styles.buttonContent}>
+      <Text
+        style={styles.buttonText}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.85}
+      >
+        Explore
+      </Text>
+
+      <Ionicons
+        name="arrow-forward"
+        size={moderateScale(15)}
+        color="#FFF"
+      />
+    </View>
+  </Pressable>
+)}
+
+        </View>
+      </LinearGradient>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: "#3a8cda",
-    borderRadius: moderateScale(12),
-
-    padding: moderateScale(16),
-    paddingBottom: moderateScale(1),
-
+  cardWrapper: {
     marginHorizontal: scale(16),
     marginTop: verticalScale(8),
 
-    // iOS shadow
-    shadowColor: "#000",
+    borderRadius: moderateScale(20),
+
+    shadowColor: "#174E80",
     shadowOffset: {
       width: 0,
-      height: 8,
+      height: 7,
     },
-    shadowOpacity: 0.25,
-    shadowRadius: moderateScale(12),
+    shadowOpacity: 0.18,
+    shadowRadius: 14,
 
-    // Android shadow
-    elevation: 10,
+    elevation: 6,
+    backgroundColor: "#398DD2",
   },
+
+card: {
+  borderRadius: moderateScale(18),
+  paddingHorizontal: scale(18),
+  paddingTop: verticalScale(16),
+  paddingBottom: verticalScale(12),
+  overflow: "hidden",
+},
 
   circleOuter: {
     position: "absolute",
-    top: verticalScale(-40),
-    right: scale(-40),
-    width: scale(160),
-    height: scale(160),
-    borderRadius: scale(80),
-    backgroundColor: "rgba(255,255,255,0.06)",
+    width: scale(210),
+    height: scale(210),
+    borderRadius: scale(105),
+
+    top: verticalScale(-110),
+    right: scale(-75),
+
+    backgroundColor: "rgba(255,255,255,0.07)",
   },
 
   circleInner: {
     position: "absolute",
-    top: verticalScale(-10),
-    right: scale(-10),
-    width: scale(100),
-    height: scale(100),
-    borderRadius: scale(50),
-    backgroundColor: "rgba(255,255,255,0.08)",
+    width: scale(145),
+    height: scale(145),
+    borderRadius: scale(73),
+
+    top: verticalScale(-45),
+    right: scale(-25),
+
+    backgroundColor: "rgba(255,255,255,0.06)",
   },
 
   circleBottom: {
     position: "absolute",
-    bottom: verticalScale(-60),
-    left: scale(-30),
-    width: scale(140),
-    height: scale(140),
-    borderRadius: scale(70),
-    backgroundColor: "rgba(255,255,255,0.05)",
+    width: scale(155),
+    height: scale(155),
+    borderRadius: scale(78),
+
+    bottom: verticalScale(-115),
+    left: scale(-55),
+
+    backgroundColor: "rgba(255,255,255,0.06)",
   },
 
   header: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
+    justifyContent: "space-between",
+  },
+
+  headerLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
+  },
+
+  headerIcon: {
+    width: scale(39),
+    height: scale(39),
+    borderRadius: moderateScale(12),
+
+    backgroundColor: "rgba(255,255,255,0.16)",
+
+    alignItems: "center",
+    justifyContent: "center",
+
+    marginRight: scale(11),
+  },
+
+  headerText: {
+    flex: 1,
   },
 
   label: {
-    fontSize: moderateScale(16),
-    color: "#eee7e7",
-    fontFamily: "Inter_600SemiBold",
-    letterSpacing: 1,
-  },
-
-  pointsContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-
-    marginTop: verticalScale(12),
-    marginBottom: verticalScale(10),
-  },
-
-  iconContainer: {
-    width: scale(42),
-    height: scale(42),
-    borderRadius: scale(14),
-
-    backgroundColor: "rgba(255,255,255,0.18)",
-
-    justifyContent: "center",
-    alignItems: "center",
-
-    marginRight: scale(14),
-  },
-
-  points: {
-    fontSize: moderateScale(38),
-    color: "#FFFFFF",
-    fontFamily: "Inter_800ExtraBold",
-  },
-
-  pointsUnit: {
-    fontSize: moderateScale(18),
-    color: "rgba(255,255,255,0.85)",
-    fontFamily: "Inter_600SemiBold",
-  },
-
-  button: {
-    marginTop: verticalScale(6),
-
-    marginHorizontal: -moderateScale(16),
-    marginBottom: -moderateScale(4),
-
-    paddingHorizontal: moderateScale(16),
-    paddingVertical: verticalScale(12),
-
-    borderBottomLeftRadius: moderateScale(12),
-    borderBottomRightRadius: moderateScale(12),
-
-    backgroundColor: "transparent",
-  },
-
-  buttonContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-start",
-    paddingLeft: scale(4),
-  },
-
-  buttonText: {
-    color: "#eee7e7",
     fontSize: moderateScale(14),
-    fontFamily: "Inter_600SemiBold",
-    marginBottom: moderateScale(15),
+    color: "#FFFFFF",
+    fontFamily: "Inter_700Bold",
   },
 
-  buttonTextPressed: {
-    color: "#6EA4D7",
+subtitle: {
+  fontSize: moderateScale(10),
+  color: "#DCEEFF",
+  fontFamily: "Inter_400Regular",
+  marginTop: verticalScale(1),
+},
+
+  ecoBadge: {
+    width: scale(34),
+    height: scale(34),
+    borderRadius: scale(17),
+
+    backgroundColor: "rgba(255,255,255,0.12)",
+
+    alignItems: "center",
+    justifyContent: "center",
+
+    marginLeft: scale(8),
   },
 
-  buttonIcon: {
-    marginLeft: scale(6),
-    color: "#eee7e7",
-     marginBottom: moderateScale(15),
-  },
+balanceSection: {
+  marginTop: verticalScale(8),
+  marginBottom: verticalScale(8),
+},
 
-  buttonPressed: {
-    backgroundColor: "#F8FBFF",
+balanceCaption: {
+  fontSize: moderateScale(9),
+  color: "#DCEEFF",
+  fontFamily: "Inter_600SemiBold",
+  letterSpacing: 1,
+},
 
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.15,
-    shadowRadius: moderateScale(90),
+pointsRow: {
+  flexDirection: "row",
+  alignItems: "baseline",
+  marginTop: verticalScale(2),
+},
 
-    elevation: 8,
-  },
+points: {
+  fontSize: moderateScale(36),
+  color: "#FFFFFF",
+  fontFamily: "Inter_800ExtraBold",
+  letterSpacing: -1,
+  flexShrink: 1,
+},
+
+pointsUnit: {
+  fontSize: moderateScale(14),
+  color: "#EAF5FF",
+  fontFamily: "Inter_600SemiBold",
+  marginLeft: scale(6),
+},
+
+
+footer: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+  borderTopWidth: 1,
+  borderTopColor: "rgba(255,255,255,0.20)",
+  paddingTop: verticalScale(10),
+  gap: scale(8),
+  zIndex: 2,
+},
+
+footerInfo: {
+  flexDirection: "row",
+  alignItems: "center",
+  flex: 1,
+  minWidth: 0,
+  gap: scale(6),
+},
+
+footerText: {
+  fontSize: moderateScale(10),
+  color: "#EAF5FF",
+  fontFamily: "Inter_500Medium",
+  flexShrink: 1,
+},
+
+button: {
+  backgroundColor: "#FFFFFF",
+  borderRadius: moderateScale(10),
+  paddingHorizontal: scale(12),
+  paddingVertical: verticalScale(8),
+  minHeight: verticalScale(36),
+
+  justifyContent: "center",
+  alignItems: "center",
+
+  flexShrink: 0,
+  zIndex: 10,
+  elevation: 3,
+},
+
+buttonContent: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "center",
+  flexWrap: "nowrap",
+  gap: scale(6),
+},
+
+buttonText: {
+  fontSize: moderateScale(11),
+  color: "#FFF",
+  fontFamily: "Inter_700Bold",
+  flexShrink: 0,
+  includeFontPadding: false,
+},
+
+buttonPressed: {
+  backgroundColor: "#EAF5FF",
+  opacity: 0.9,
+},
 });

@@ -1,14 +1,17 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { View, Platform, Dimensions } from "react-native";
+import { View, Platform, useWindowDimensions, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { verticalScale, moderateScale } from "react-native-size-matters";
-
-const { width } = Dimensions.get("window");
-const isSmallScreen = width < 280;
+import { useAuth } from "@/hooks/use-auth";
+import { isProfileComplete } from "@/utils/profileVerification";
 
 export default function TabsLayout() {
+  const { width } = useWindowDimensions();
+  const isSmallScreen = width < 280;
   const insets = useSafeAreaInsets();
+  const { user } = useAuth();
+  const profileReady = isProfileComplete(user);
 
   return (
     <Tabs
@@ -18,7 +21,16 @@ export default function TabsLayout() {
         tabBarActiveTintColor: "#6FA8DC",
         tabBarInactiveTintColor: "#808080",
 
+        tabBarButton: ({ ref, ...props }) => (
+          <Pressable
+            {...props}
+            android_ripple={{ color: "transparent" }}
+            style={[props.style, { backgroundColor: "transparent" }]}
+          />
+        ),
+
         tabBarStyle: {
+          display: profileReady ? undefined : "none",
           height:
             Platform.OS === "ios"
               ? verticalScale(48) + insets.bottom
@@ -58,19 +70,11 @@ export default function TabsLayout() {
           ),
         }}
       />
-      
+
       <Tabs.Screen
-        name="home/notification"
+        name="notification"
         options={{
-          href: null,          // Hide it from the tab bar
-          headerShown: false,
-        }}
-      />
-      
-      <Tabs.Screen
-        name="home/notification"
-        options={{
-          href: null, // Hide it from the tab bar
+          href: null,
           headerShown: false,
         }}
       />
@@ -93,6 +97,7 @@ export default function TabsLayout() {
         name="scan/index"
         options={{
           title: "",
+          tabBarAccessibilityLabel: "Scan item",
           tabBarIconStyle: {
             marginTop: -verticalScale(10),
           },
@@ -140,6 +145,15 @@ export default function TabsLayout() {
               color={color}
             />
           ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="home/transaction-history"
+        options={{
+          href: null,
+          headerShown: false,
+          tabBarStyle: { display: "none" },
         }}
       />
 

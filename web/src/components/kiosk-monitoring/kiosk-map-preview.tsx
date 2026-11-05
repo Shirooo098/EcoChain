@@ -9,9 +9,9 @@ export interface KioskMapPreviewProps {
 }
 
 const statusPinClass: Record<KioskStatus, string> = {
-  online: "text-emerald-500",
-  offline: "text-red-500",
-  maintenance: "text-amber-500",
+  online: "text-success",
+  offline: "text-destructive",
+  maintenance: "text-warning",
 }
 
 export const KioskMapPreview: React.FC<KioskMapPreviewProps> = ({

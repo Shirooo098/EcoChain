@@ -1,43 +1,40 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
   StyleSheet,
   Image,
-  TouchableOpacity,
   FlatList,
   RefreshControl,
   ActivityIndicator,
+  ViewToken,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { LeaderboardUser, TimeframeTab } from "../../types/community";
-import {
-  scale,
-  verticalScale,
-  moderateScale,
-} from "react-native-size-matters";
+import { LeaderboardUser } from "../../types/community";
+import { scale, verticalScale, moderateScale } from "react-native-size-matters";
 
-// Re-export for any legacy import references
-export type { TimeframeTab };
-
-// ---------------------------------------------------------------------------
-// Component Prop Interfaces (Modularization)
-// ---------------------------------------------------------------------------
+const DEFAULT_AVATAR = require("../../assets/images/cemo.png");
 
 export interface LeaderboardProps {
   data?: LeaderboardUser[];
-  currentUserId?: string; // used to highlight "You" instead of matching by name
-  loading?: boolean; // show a spinner while data is being fetched
-  refreshing?: boolean; // pull-to-refresh spinner state
-  onRefresh?: () => void; // called on pull-to-refresh
-  selectedTab?: TimeframeTab; // controlled tab (optional)
-  onTabChange?: (tab: TimeframeTab) => void; // called when user switches tabs
-  onEndReached?: () => void; // fetch the next page of ranks (rank 6, 7, 8...100+)
-  loadingMore?: boolean; // spinner shown at the bottom while the next page loads
-  hasMore?: boolean; // false once the backend says there are no more ranks
-  tabBarHeight?: number; // height of your bottom tab bar, so "You" clears it (default 0)
-  bottomBackgroundColor?: string; // solid color behind the pinned footer + clearance, so list items can't peek through underneath
+  currentUserId?: string;
+  /**
+   * Full info for the current user's rank, fetched independently of the
+   * paginated `data` list (e.g. via GET /leaderboard/me). Used as a fallback
+   * so the pinned "You" row can render even before the user's own page has
+   * loaded — the row-visibility check below still only looks at what's
+   * actually rendered in the FlatList, so this never causes a duplicate.
+   */
+  pinnedUser?: LeaderboardUser;
+  loading?: boolean;
+  refreshing?: boolean;
+  onRefresh?: () => void;
+  onEndReached?: () => void;
+  loadingMore?: boolean;
+  hasMore?: boolean;
+  tabBarHeight?: number;
+  bottomBackgroundColor?: string;
 }
 
 interface TrendIndicatorProps {
@@ -53,27 +50,9 @@ interface RankRowProps {
   item: LeaderboardUser;
 }
 
-
 // Fixed row height used by getItemLayout below. Keep in sync with listCard's
 // padding (16*2) + smallAvatar height (52) if you resize the row later.
 const ROW_HEIGHT = verticalScale(84);
-
-const mockData: LeaderboardUser[] = [
-  { id: "1", name: "Lorenz", barangay: "San Isidro", avatar: "", points: 15420, rank: 1, previousRank: 1 },
-  { id: "2", name: "Carl", barangay: "Rosario", avatar: "", points: 14890, rank: 2, previousRank: 2 },
-  { id: "3", name: "Mark", barangay: "Malanday", avatar: "", points: 13200, rank: 3, previousRank: 3 },
-  { id: "4", name: "Chrome Madonan", barangay: "San Isidro", avatar: "", points: 12150, rank: 4, previousRank: 3 },
-  { id: "5", name: "Owen Oriel", barangay: "Rosario", avatar: "", points: 11800, rank: 5, previousRank: 6 },
-  { id: "6", name: "Lorenz", barangay: "San Isidro", avatar: "", points: 15420, rank: 6, previousRank: 1 },
-  { id: "7", name: "Mark", barangay: "Malanday", avatar: "", points: 13200, rank: 7, previousRank: 3 },
-  { id: "42", name: "You", barangay: "Brgy. Malanday", avatar: "", points: 2450, rank: 42, previousRank: 45 },
-];
-
-const TABS: { key: TimeframeTab; label: string }[] = [
-  { key: "week", label: "This Week" },
-  { key: "month", label: "This Month" },
-  { key: "all", label: "All Time" },
-];
 
 // Podium styling per rank — bar height, badge color, ring color
 const PODIUM_CONFIG: Record<
@@ -104,30 +83,32 @@ const PODIUM_CONFIG: Record<
     barColor: "#FBE6D2",
   },
 };
+
 // ---------------------------------------------------------------------------
 // Trend arrow — compares rank to previousRank. Fully derived, so once real
 // previousRank values come from the API, arrows update automatically.
 // ---------------------------------------------------------------------------
 const TrendIndicator = ({ rank, previousRank }: TrendIndicatorProps) => {
   if (previousRank == null || previousRank === rank) {
-    return <Text style={styles.trendNeutral}>–</Text>;
+    return <Text className="text-[#8E9892]" style={styles.trendNeutral}>–</Text>;
   }
+
   const improved = rank < previousRank; // lower rank number = better placement
+
   return (
-    <Text style={improved ? styles.trendUp : styles.trendDown}>
+    <Text className={improved ? "text-[#18834d]" : "text-[#C0392B]"} style={improved ? styles.trendUp : styles.trendDown}>
       {improved ? "▲" : "▼"}
     </Text>
   );
 };
 
 export default function Leaderboard({
-  data = mockData,
-  currentUserId = "42",
+  data = [],
+  currentUserId,
+  pinnedUser,
   loading = false,
   refreshing = false,
   onRefresh,
-  selectedTab: controlledTab,
-  onTabChange,
   onEndReached,
   loadingMore = false,
   hasMore = true,
@@ -145,31 +126,49 @@ export default function Leaderboard({
   // underneath the absolutely-positioned footer.
   const [pinnedHeight, setPinnedHeight] = useState(0);
 
-  const [internalTab, setInternalTab] = useState<TimeframeTab>("week");
-  const selectedTab = controlledTab ?? internalTab;
+  // Whether the current user's ACTUAL row is presently scrolled into view.
+  // Driven purely by FlatList's own viewability tracking below — no manual
+  // scroll-offset math, so it stays correct through momentum scrolling,
+  // programmatic scrollToIndex, orientation changes, etc.
+  const [isYouRowVisible, setIsYouRowVisible] = useState(false);
 
-  const handleTabPress = (tab: TimeframeTab) => {
-    setInternalTab(tab);
-    onTabChange?.(tab);
-  };
-
+  // Exclude admin/moderator accounts — the leaderboard should only rank
+  // regular users. Filtering happens once here, upstream of topThree/others,
+  // so every derived view (podium, list, pinned "You" row) respects it.
   const sorted = useMemo(
-    () => [...data].sort((a, b) => a.rank - b.rank),
-    [data]
+    () =>
+      [...data]
+        .filter((u) => u.role !== "admin" && u.role !== "moderator")
+        .sort((a, b) => a.rank - b.rank),
+    [data],
   );
 
   const topThree = sorted.slice(0, 3);
 
-  // Everyone below the podium, minus the current user (pinned separately below).
-  const others = sorted.filter((u) => u.rank > 3 && u.id !== currentUserId);
+  // The current user's real row STAYS in this list now — it's what the
+  // sticky footer is a fallback FOR, not a permanent replacement of.
+  const others = sorted.filter((u) => u.rank > 3);
 
-  // Only pin a footer if the current user exists and isn't already on the podium.
-  const currentUser = sorted.find((u) => u.id === currentUserId);
-  const showPinnedYou = !!currentUser && currentUser.rank > 3;
+  const currentUser =
+      sorted.find((u) => u.isSelf || u.id === currentUserId) ??
+    (pinnedUser && pinnedUser.role !== "admin" && pinnedUser.role !== "moderator"
+      ? pinnedUser
+      : undefined);
 
+  const isOnPodium = !!currentUser && currentUser.rank <= 3;
+  const showPinnedYou = !!currentUser && !isOnPodium && !isYouRowVisible;
 
+  // --- Viewability tracking -------------------------------------------
+  // Stable refs: FlatList throws/warns if these props change identity
+  // between renders, so they're created once and never reassigned.
+  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 60 }).current;
 
-  const showGapDots = false;
+  const onViewableItemsChanged = useRef(
+    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+      const found = viewableItems.some((v) => v.item?.isSelf || (currentUserId && v.item?.id === currentUserId));
+      setIsYouRowVisible(found);
+    },
+  ).current;
 
   const PodiumCard = ({ user }: PodiumCardProps) => {
     if (!user) return <View style={styles.podiumSlot} />;
@@ -181,7 +180,7 @@ export default function Leaderboard({
 
         <View style={styles.avatarWrap}>
           <Image
-            source={{ uri: user.avatar }}
+            source={user.avatar ? { uri: user.avatar } : DEFAULT_AVATAR}
             style={[styles.avatar, { borderColor: config.ringColor }]}
           />
           <View style={[styles.rankCircle, { backgroundColor: config.badgeColor }]}>
@@ -205,29 +204,33 @@ export default function Leaderboard({
   };
 
   const RankRow = ({ item }: RankRowProps) => {
-    const isYou = item.id === currentUserId;
+    const isYou = item.isSelf || item.id === currentUserId;
+
     return (
       <View style={[styles.listCard, isYou && styles.youCard]}>
-        <Text style={[styles.rank, isYou && { color: "#58A6FF" }]}>{item.rank}</Text>
+        <Text style={[styles.rank, isYou && { color: "#FFF" }]}>{item.rank}</Text>
 
-        <Image source={{ uri: item.avatar }} style={styles.smallAvatar} />
+        <Image
+          source={item.avatar ? { uri: item.avatar } : DEFAULT_AVATAR}
+          style={styles.smallAvatar}
+        />
 
         <View style={styles.infoContainer}>
-<Text
-  style={[styles.listName, isYou && { color: "white" }]}
-  numberOfLines={1}
-  ellipsizeMode="tail"
->
-  {item.name}
-</Text>
+          <Text
+            style={[styles.listName, isYou && { color: "white" }]}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
+            {isYou ? "You" : item.name}
+          </Text>
 
-  <Text
-    style={[styles.barangay, isYou && { color: "#bbb" }]}
-    numberOfLines={1}
-  >
-    {item.barangay}
-  </Text>
-</View>
+          <Text
+            style={[styles.barangay, isYou && { color: "#bbb" }]}
+            numberOfLines={1}
+          >
+            {item.barangay}
+          </Text>
+        </View>
 
         <Text style={[styles.listPoints, isYou && { color: "#58A6FF" }]}>
           {item.points.toLocaleString()}
@@ -243,31 +246,10 @@ export default function Leaderboard({
   const renderItem = ({ item }: { item: LeaderboardUser }) => <RankRow item={item} />;
 
   return (
-    <View style={styles.container}>
-      <Text
-    style={styles.title}
-    maxFontSizeMultiplier={1.2}
->Leaderboard</Text>
-
-      <View style={styles.tabs}>
-        {TABS.map(({ key, label }) => (
-          <TouchableOpacity
-            key={key}
-            onPress={() => handleTabPress(key)}
-            style={[styles.tab, selectedTab === key && styles.activeTab]}
-          >
-            <Text
-  style={[
-    styles.tabText,
-    selectedTab === key && styles.activeTabText,
-  ]}
-  maxFontSizeMultiplier={1.3}
->
-  {label}
-</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+    <View className="flex-1" style={{ paddingHorizontal: scale(18), paddingTop: verticalScale(8) }}>
+      <Text style={styles.title} maxFontSizeMultiplier={1.2}>
+        Leaderboard
+      </Text>
 
       {loading ? (
         <View style={styles.centerFill}>
@@ -275,7 +257,7 @@ export default function Leaderboard({
         </View>
       ) : (
         <>
-          <View style={styles.podium}>
+          <View className="flex-row items-end justify-evenly" style={{ marginBottom: verticalScale(26) }}>
             <PodiumCard user={topThree[1]} />
             <PodiumCard user={topThree[0]} />
             <PodiumCard user={topThree[2]} />
@@ -295,10 +277,11 @@ export default function Leaderboard({
               { paddingBottom: pinnedHeight || 24 },
             ]}
             // --- Pagination: ask for more once the user nears the bottom ---
-            // Fires onEndReached before scrolling all the way to the last
-            // pixel. Don't call onEndReached if there's nothing left to load.
             onEndReached={hasMore ? onEndReached : undefined}
             onEndReachedThreshold={0.5}
+            // --- "You" row visibility tracking ---
+            viewabilityConfig={viewabilityConfig}
+            onViewableItemsChanged={onViewableItemsChanged}
             ListFooterComponent={
               loadingMore ? (
                 <View style={styles.footerLoader}>
@@ -307,42 +290,36 @@ export default function Leaderboard({
               ) : null
             }
             // --- Virtualization tuning for 100+ rows ---
-            // getItemLayout lets FlatList skip measuring every row, so it can
-            // jump straight to any offset (fast initial render + fast scroll).
             getItemLayout={(_, index) => ({
               length: ROW_HEIGHT,
               offset: ROW_HEIGHT * index,
               index,
             })}
-            initialNumToRender={12} // enough to fill one screen
-            maxToRenderPerBatch={12} // rows rendered per scroll batch
-            windowSize={7} // screens kept mounted above/below viewport
-            removeClippedSubviews // unmounts off-screen rows on Android
+            initialNumToRender={12}
+            maxToRenderPerBatch={12}
+            windowSize={7}
+            removeClippedSubviews
             refreshControl={
               onRefresh ? (
                 <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
               ) : undefined
             }
             ListEmptyComponent={
-              <View style={styles.centerFill}>
+      <View className="flex-1 items-center justify-center">
                 <Text style={{ color: "#999" }}>No rankings yet.</Text>
               </View>
             }
           />
 
           {/* Pinned "you" card — absolutely positioned to the bottom of the
-              screen, so it's genuinely locked in place: it can't be pushed
-              off-screen or scrolled away by anything else on the page,
-              including a misbehaving parent ScrollView. bottomBackgroundColor
-              covers this whole block (including the clearance padding),
-              so the scrollable list behind it can never peek through. */}
+              screen, so it's genuinely locked in place. Only shown when the
+              current user's real row is NOT currently scrolled into view. */}
           {showPinnedYou && (
             <View
               style={[styles.pinnedOverlay, { backgroundColor: bottomBackgroundColor }]}
               onLayout={(e) => setPinnedHeight(e.nativeEvent.layout.height)}
             >
               <View style={[styles.pinnedWrap, { paddingBottom: bottomClearance + 10 }]}>
-                {showGapDots && <Text style={styles.gapDots}>···</Text>}
                 <RankRow item={currentUser!} />
               </View>
             </View>
@@ -358,7 +335,6 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: scale(18),
     paddingTop: verticalScale(8),
-
   },
 
   title: {
@@ -366,39 +342,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginBottom: verticalScale(18),
     color: "#111",
-  },
-
-  tabs: {
-    flexDirection: "row",
-    marginBottom: verticalScale(24),
-  },
-
-  tab: {
-    paddingHorizontal: scale(18),
-    paddingVertical: verticalScale(10),
-    borderRadius: moderateScale(30),
-    backgroundColor: "#FFFFFF",
-    marginRight: scale(10),
-
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-
-  activeTab: {
-    backgroundColor: "#111",
-  },
-
-  tabText: {
-    fontSize: moderateScale(13),
-    fontWeight: "600",
-    color: "#777",
-  },
-
-  activeTabText: {
-    color: "#FFF",
   },
 
   podium: {
@@ -509,7 +452,7 @@ const styles = StyleSheet.create({
   },
 
   youCard: {
-    backgroundColor: "#111",
+    backgroundColor: "#58A6FF",
   },
 
   rank: {
@@ -598,14 +541,6 @@ const styles = StyleSheet.create({
   },
 
   pinnedWrap: {
-    paddingTop: verticalScale(10),
-  },
-
-  gapDots: {
-    textAlign: "center",
-    fontSize: moderateScale(18),
-    fontWeight: "700",
-    color: "#BBB",
-    letterSpacing: 2,
+    paddingTop: verticalScale(8),
   },
 });

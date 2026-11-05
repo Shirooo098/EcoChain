@@ -27,9 +27,11 @@ export function normalizePhoneNumber(input: string, defaultCountryCode = "+63"):
   // If already starts with '+', verify length (E.164 generally requires 8 to 15 digits total)
   if (cleaned.startsWith("+")) {
     const digitsOnly = cleaned.slice(1);
+
     if (digitsOnly.length >= 8 && digitsOnly.length <= 15 && /^\d+$/.test(digitsOnly)) {
       return cleaned;
     }
+
     return null;
   }
 
@@ -58,6 +60,7 @@ export function validateE164(phone: string): boolean {
   if (!phone || typeof phone !== "string") return false;
   // Standard E.164 regex: '+' followed by 1 to 3 digit country code and up to 14 subscriber digits (max 15 digits total)
   const e164Regex = /^\+[1-9]\d{7,14}$/;
+
   return e164Regex.test(phone);
 }
 
@@ -67,6 +70,7 @@ export function validateE164(phone: string): boolean {
  */
 export function isUserSMSVerified(user?: any): boolean {
   if (!user || !user.phoneNumber) return false;
+
   return user.phoneNumberVerified === true || user.phoneNumberVerified === "true";
 }
 

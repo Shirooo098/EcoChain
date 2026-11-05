@@ -6,9 +6,10 @@ import { Camera, CameraOff, ScanLine } from "lucide-react"
 
 export interface QrScannerPanelProps {
   onDetected: (code: string) => void
+  busy: boolean
 }
 
-export const QrScannerPanel: React.FC<QrScannerPanelProps> = ({ onDetected }) => {
+export const QrScannerPanel: React.FC<QrScannerPanelProps> = ({ onDetected, busy }) => {
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -27,43 +28,61 @@ export const QrScannerPanel: React.FC<QrScannerPanelProps> = ({ onDetected }) =>
   const tick = useCallback(() => {
     const video = videoRef.current
     const canvas = canvasRef.current
+
     if (video && canvas && video.readyState === video.HAVE_ENOUGH_DATA) {
       canvas.width = video.videoWidth
       canvas.height = video.videoHeight
       const ctx = canvas.getContext("2d")
+
       if (ctx) {
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
         const result = jsQR(imageData.data, imageData.width, imageData.height)
+
         if (result?.data) {
           onDetected(result.data)
           stopCamera()
+
           return
         }
       }
     }
+
     rafRef.current = requestAnimationFrame(tick)
   }, [onDetected, stopCamera])
 
   const startCamera = useCallback(async () => {
     setCameraError(null)
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment" },
       })
+
       streamRef.current = stream
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream
         await videoRef.current.play()
       }
+
       setIsCameraOn(true)
       rafRef.current = requestAnimationFrame(tick)
-    } catch {
-      setCameraError("Camera access denied or unavailable.")
+    } catch (err) {
+      console.error("Camera start failed:", err)
+      setCameraError(
+        "Camera access denied or unavailable. Allow camera access in your browser settings, or enter the code manually below."
+      )
     }
   }, [tick])
 
   useEffect(() => stopCamera, [stopCamera])
+
+  // a QR left in frame would be re-read after the request, replacing the result with "already redeemed"
+  // isCameraOn covers a camera that finishes starting (permission prompt) after busy began
+  useEffect(() => {
+    if (busy && isCameraOn) stopCamera()
+  }, [busy, isCameraOn, stopCamera])
 
   return (
     <Card>
@@ -77,7 +96,7 @@ export const QrScannerPanel: React.FC<QrScannerPanelProps> = ({ onDetected }) =>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground shrink-0 ui-label">
             <span
-              className={`h-1.5 w-1.5 rounded-full ${isCameraOn ? "bg-emerald-500" : "bg-muted-foreground"}`}
+              className={`h-1.5 w-1.5 rounded-full ${isCameraOn ? "bg-success" : "bg-muted-foreground"}`}
             />
             {isCameraOn ? "Camera on" : "Camera off"}
           </span>
@@ -109,7 +128,7 @@ export const QrScannerPanel: React.FC<QrScannerPanelProps> = ({ onDetected }) =>
         </div>
 
         {cameraError && (
-          <p className="text-xs text-red-500 ui-label">{cameraError}</p>
+          <p role="alert" className="text-xs text-destructive">{cameraError}</p>
         )}
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
@@ -119,6 +138,7 @@ export const QrScannerPanel: React.FC<QrScannerPanelProps> = ({ onDetected }) =>
           </span>
           <Button
             onClick={isCameraOn ? stopCamera : startCamera}
+            disabled={busy}
             className="gap-2 w-full sm:w-auto"
           >
             <Camera className="h-4 w-4" />

@@ -13,7 +13,8 @@ import {
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
-  Dimensions,
+  useWindowDimensions,
+  Image, // NEW
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
@@ -28,22 +29,21 @@ import {
 } from "@gorhom/bottom-sheet";
 import { Ionicons } from "@expo/vector-icons";
 import QRCode from "react-native-qrcode-svg";
-
+import { getStockMeta } from "./stockMeta";
 import {
   rewardStyles,
   ACCENT,
   SUCCESS,
   DANGER,
-  MUTED,
   INK,
 } from "./rewardStyles";
-import type {  RedemptionResult, CartItem } from "../../types/rewards";
+import type { RedemptionResult, CartItem } from "../../types/rewards";
+
 export type { CartItem };
 
 // ---------------------------------------------------------------------------
 // Types & Interfaces
 // ---------------------------------------------------------------------------
-
 export interface CartRef {
   open: () => void;
   close: () => void;
@@ -71,12 +71,9 @@ export interface CartProps extends CartItemActions {
   onRedeemComplete?: () => void;
 }
 
-const { height: SCREEN_HEIGHT } = Dimensions.get("window");
-
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
-
 const Cart = forwardRef<CartRef, CartProps>(
   (
     {
@@ -90,32 +87,40 @@ const Cart = forwardRef<CartRef, CartProps>(
     },
     ref,
   ) => {
+    const { height: SCREEN_HEIGHT } = useWindowDimensions();
     const sheetRef = useRef<BottomSheetModal>(null);
     const [stage, setStage] = useState<Stage>("cart");
     const [result, setResult] = useState<RedemptionResult | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [footerHeight, setFooterHeight] = useState(0); // ← moved in
-
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const knownIdsRef = useRef<Set<string>>(new Set());
-
     useEffect(() => {
-      setSelectedIds((prev) => {
-        const currentIds = new Set(items.map((i) => i.id));
-        const next = new Set<string>();
-        prev.forEach((id) => {
-          if (currentIds.has(id)) next.add(id);
-        });
-        items.forEach((item) => {
-          if (!knownIdsRef.current.has(item.id)) {
-            next.add(item.id);
-          }
-        });
-        knownIdsRef.current = currentIds;
-        return next;
-      });
-    }, [items]);
+      let cancelled = false;
 
+      const syncSelection = async () => {
+        await Promise.resolve();
+
+        if (cancelled) return;
+        setSelectedIds((prev) => {
+          const currentIds = new Set(items.map((item) => item.id));
+          const next = new Set<string>();
+          prev.forEach((id) => {
+            if (currentIds.has(id)) next.add(id);
+          });
+          items.forEach((item) => {
+            if (!knownIdsRef.current.has(item.id)) next.add(item.id);
+          });
+          knownIdsRef.current = currentIds;
+
+          return next;
+        });
+      };
+
+      void syncSelection();
+
+      return () => { cancelled = true; };
+    }, [items]);
     useImperativeHandle(ref, () => ({
       open() {
         setStage("cart");
@@ -148,8 +153,10 @@ const Cart = forwardRef<CartRef, CartProps>(
     const toggleItem = useCallback((id: string) => {
       setSelectedIds((prev) => {
         const next = new Set(prev);
+
         if (next.has(id)) next.delete(id);
         else next.add(id);
+
         return next;
       });
     }, []);
@@ -185,25 +192,25 @@ const Cart = forwardRef<CartRef, CartProps>(
 
     const handleCheckout = useCallback(() => {
       if (!canAfford) return;
-
       setError(null);
-      setStage("loadingConfirm");
-
-      setTimeout(() => {
-        setStage("confirm");
-      }, 1000);
+      setStage("confirm");
     }, [canAfford]);
 
     const handleConfirmRedeem = useCallback(async () => {
       if (!canAfford || stage === "processing") return;
       setError(null);
       setStage("processing");
+
       try {
         const response = await onRedeemAll(selectedItems);
         setResult(response);
         setStage("success");
-      } catch {
-        setError("Something went wrong. Please try again.");
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Something went wrong. Please try again.",
+        );
         setStage("confirm");
       }
     }, [canAfford, stage, selectedItems, onRedeemAll]);
@@ -247,7 +254,6 @@ const Cart = forwardRef<CartRef, CartProps>(
                         {selectedPoints.toLocaleString()} pts
                       </Text>
                     </View>
-
                     <View style={styles.plainRow}>
                       <Text
                         style={[
@@ -274,7 +280,6 @@ const Cart = forwardRef<CartRef, CartProps>(
                     Check off the rewards you want to redeem, then tap Checkout.
                   </Text>
                 )}
-
                 {hasSelection && !canAfford && (
                   <Text
                     style={[styles.hintText, rewardStyles.textDanger]}
@@ -283,7 +288,6 @@ const Cart = forwardRef<CartRef, CartProps>(
                     You dont have enough points to redeem the selected items.
                   </Text>
                 )}
-
                 <TouchableOpacity
                   style={[
                     rewardStyles.confirmBtn,
@@ -323,7 +327,6 @@ const Cart = forwardRef<CartRef, CartProps>(
                     {error}
                   </Text>
                 )}
-
                 <TouchableOpacity
                   style={[
                     rewardStyles.confirmBtn,
@@ -333,7 +336,7 @@ const Cart = forwardRef<CartRef, CartProps>(
                   disabled={!canAfford}
                   accessibilityRole="button"
                   accessibilityState={{ disabled: !canAfford }}
-                  accessibilityLabel={`Confirm order for ${selectedPoints} points`}
+                  accessibilityLabel={`Confirm redemption for ${selectedPoints} points`}
                 >
                   <Text
                     style={rewardStyles.confirmBtnText}
@@ -389,30 +392,28 @@ const Cart = forwardRef<CartRef, CartProps>(
       ],
     );
 
-const successSnapPoints = useMemo(() => ["80%"], []);
-const cartSnapPoints = useMemo(() => ["85%"], []);
-const emptyCartSnapPoints = useMemo(() => ["45%"], []);
-const confirmSnapPoints = useMemo(() => ["85%"], []);
+    const successSnapPoints = useMemo(() => ["80%"], []);
+    const cartSnapPoints = useMemo(() => ["85%"], []);
+    const emptyCartSnapPoints = useMemo(() => ["45%"], []);
+    const confirmSnapPoints = useMemo(() => ["85%"], []);
+    const isEmptyCart = stage === "cart" && items.length === 0;
 
-const isEmptyCart = stage === "cart" && items.length === 0;
-
-const sheetSizingProps =
-  stage === "success" || stage === "cart" || stage === "confirm"
-    ? {
-        snapPoints: isEmptyCart
-          ? emptyCartSnapPoints
-          : stage === "success"
-            ? successSnapPoints
-            : stage === "cart"
-              ? cartSnapPoints
-              : confirmSnapPoints,
-
-        enableDynamicSizing: false as const,
-      }
-    : {
-        enableDynamicSizing: true as const,
-        maxDynamicContentSize: SCREEN_HEIGHT * 0.85,
-      };
+    const sheetSizingProps =
+      stage === "success" || stage === "cart" || stage === "confirm"
+        ? {
+            snapPoints: isEmptyCart
+              ? emptyCartSnapPoints
+              : stage === "success"
+                ? successSnapPoints
+                : stage === "cart"
+                  ? cartSnapPoints
+                  : confirmSnapPoints,
+            enableDynamicSizing: false as const,
+          }
+        : {
+            enableDynamicSizing: true as const,
+            maxDynamicContentSize: SCREEN_HEIGHT * 0.85,
+          };
 
     return (
       <BottomSheetModal
@@ -444,7 +445,6 @@ const sheetSizingProps =
             footerHeight={footerHeight}
           />
         )}
-
         {stage === "confirm" && (
           <ConfirmOrderStage
             key="confirm"
@@ -457,9 +457,7 @@ const sheetSizingProps =
             onBack={() => setStage("cart")}
           />
         )}
-
         {stage === "processing" && <ProcessingStage key="processing" />}
-
         {stage === "success" && (
           <SuccessStage
             key="success"
@@ -467,7 +465,6 @@ const sheetSizingProps =
             footerHeight={footerHeight}
           />
         )}
-
         {stage === "loadingConfirm" && (
           <LoadingConfirmStage key="loadingConfirm" />
         )}
@@ -483,7 +480,6 @@ export default Cart;
 // ---------------------------------------------------------------------------
 // Stage 1 — Cart list with Shopee-style checkboxes + select all
 // ---------------------------------------------------------------------------
-
 function CartListStage({
   items,
   selectedIds,
@@ -509,17 +505,18 @@ function CartListStage({
 }) {
   return (
     <View style={styles.cartRoot}>
-      <View style={rewardStyles.headerRow}>
+      <View style={styles.cartHeader}>
+        <View style={styles.cartHeaderIcon}>
+          <Ionicons name="bag-handle-outline" size={moderateScale(19)} color={ACCENT} />
+        </View>
         <View style={{ flex: 1 }}>
-          <Text style={rewardStyles.eyebrow} maxFontSizeMultiplier={1.3}>
-            REWARD CART
-          </Text>
-          <Text style={rewardStyles.heading} maxFontSizeMultiplier={1.4}>
-            Your Cart
-          </Text>
+          <Text style={styles.cartHeading}>Your Cart</Text>
+          <Text style={styles.cartSubtitle}>Review your selected rewards</Text>
+        </View>
+        <View style={styles.countPill}>
+          <Text style={styles.countPillText}>{items.length} items</Text>
         </View>
       </View>
-
       {items.length === 0 ? (
         <EmptyCart />
       ) : (
@@ -551,7 +548,6 @@ function CartListStage({
               {selectedCount} selected
             </Text>
           </TouchableOpacity>
-
           {items.map((item) => (
             <CartItemCard
               key={item.id}
@@ -572,7 +568,6 @@ function CartListStage({
 // ---------------------------------------------------------------------------
 // Stage 2 — Confirm order (mirrors RedeemModal's confirm layout)
 // ---------------------------------------------------------------------------
-
 function ConfirmOrderStage({
   items,
   currentBalance,
@@ -593,21 +588,24 @@ function ConfirmOrderStage({
   return (
     <View style={styles.cartRoot}>
       <View style={styles.confirmHeader}>
-        <View style={{ flex: 1 }}>
+        <View className="flex-1">
           <Text style={rewardStyles.eyebrow} maxFontSizeMultiplier={1.3}>
             CONFIRM REDEMPTION
           </Text>
-
           <Text style={rewardStyles.heading} maxFontSizeMultiplier={1.4}>
-            Review your order
+            Review your redemption
           </Text>
         </View>
-
-        <TouchableOpacity onPress={onBack} style={styles.closeButton}>
+        <TouchableOpacity
+          onPress={onBack}
+          style={styles.closeButton}
+          accessibilityRole="button"
+          accessibilityLabel="Back to cart"
+          accessibilityHint="Returns to your selected cart items"
+        >
           <Ionicons name="close" size={moderateScale(22)} color={INK} />
         </TouchableOpacity>
       </View>
-
       <BottomSheetScrollView
         style={styles.scrollableList}
         contentContainerStyle={[
@@ -619,19 +617,16 @@ function ConfirmOrderStage({
         {items.map((item) => (
           <OrderLineItemRow key={item.id} item={item} />
         ))}
-
         <View style={rewardStyles.summaryBox}>
           <View style={rewardStyles.summaryRow}>
             <Text style={rewardStyles.summaryLabel} maxFontSizeMultiplier={1.5}>
-              Order total
+              Redemption total
             </Text>
             <Text style={rewardStyles.summaryValue} maxFontSizeMultiplier={1.5}>
               -{selectedPoints.toLocaleString()} pts
             </Text>
           </View>
-
           <View style={rewardStyles.divider} />
-
           <View style={rewardStyles.summaryRow}>
             <Text style={rewardStyles.summaryLabel} maxFontSizeMultiplier={1.5}>
               Current balance
@@ -640,9 +635,7 @@ function ConfirmOrderStage({
               {currentBalance.toLocaleString()} pts
             </Text>
           </View>
-
           <View style={rewardStyles.divider} />
-
           <View
             style={[
               rewardStyles.summaryRow,
@@ -670,7 +663,6 @@ function ConfirmOrderStage({
             </Text>
           </View>
         </View>
-
         <View
           style={[
             rewardStyles.infoBanner,
@@ -686,8 +678,8 @@ function ConfirmOrderStage({
             maxFontSizeMultiplier={1.6}
           >
             {canAfford
-              ? "You'll get one QR code for this whole order to show at the redemption counter. It'll also be saved to Wallet History."
-              : "You don't have enough points for this order anymore. Go back and adjust your selection."}
+              ? "You'll get one QR code for these rewards to show at the redemption counter. It'll also be saved to Wallet History."
+              : "You don't have enough points for these rewards anymore. Go back and adjust your selection."}
           </Text>
         </View>
       </BottomSheetScrollView>
@@ -702,11 +694,9 @@ function LoadingConfirmStage() {
         <View style={rewardStyles.spinnerBox}>
           <ActivityIndicator size="large" color={ACCENT} />
         </View>
-
         <Text style={rewardStyles.processingTitle} maxFontSizeMultiplier={1.4}>
-          Preparing your order
+          Preparing your claim code
         </Text>
-
         <Text
           style={rewardStyles.processingSubtitle}
           maxFontSizeMultiplier={1.6}
@@ -721,7 +711,6 @@ function LoadingConfirmStage() {
 // ---------------------------------------------------------------------------
 // Stage 3 — Processing (same visual language as RedeemModal's)
 // ---------------------------------------------------------------------------
-
 function ProcessingStage() {
   return (
     <BottomSheetView>
@@ -746,7 +735,6 @@ function ProcessingStage() {
 // ---------------------------------------------------------------------------
 // Stage 4 — Success: ONE combined QR/claim code for the whole order
 // ---------------------------------------------------------------------------
-
 function SuccessStage({
   result,
   footerHeight,
@@ -759,7 +747,7 @@ function SuccessStage({
 
   return (
     <BottomSheetScrollView
-      style={{ flex: 1 }}
+      className="flex-1"
       contentContainerStyle={{
         paddingBottom: footerHeight + verticalScale(24),
       }}
@@ -775,14 +763,17 @@ function SuccessStage({
           {itemCount} {itemCount === 1 ? "reward" : "rewards"} ready for pickup
         </Text>
       </View>
-
       <View style={rewardStyles.successBody}>
         {lineItems.map((item) => (
           <View key={item.id} style={rewardStyles.rewardCard}>
-            <View style={rewardStyles.rewardIconBox}>
-              <Text style={rewardStyles.rewardIcon}>{item.icon}</Text>
+            <View style={styles.compactImageBox}>
+              {item.image ? (
+                <Image source={{ uri: item.image }} style={styles.compactImage} resizeMode="contain" />
+              ) : (
+                <Text style={styles.fallbackIcon}>{item.icon}</Text>
+              )}
             </View>
-            <View style={{ flex: 1 }}>
+            <View className="flex-1">
               <Text
                 style={rewardStyles.rewardTitle}
                 maxFontSizeMultiplier={1.4}
@@ -796,7 +787,6 @@ function SuccessStage({
             </View>
           </View>
         ))}
-
         <View style={styles.qrCard}>
           <View style={styles.qrBox}>
             <QRCode
@@ -808,10 +798,9 @@ function SuccessStage({
           <Text style={styles.claimCode}>{result?.claimCode ?? "------"}</Text>
           <Text style={styles.qrHint}>
             Show this one QR code—or provide the claim code—to the redemption
-            counter to claim every item in this order.
+            counter to claim every reward in this redemption.
           </Text>
         </View>
-
         <View style={rewardStyles.summaryBox}>
           <View style={rewardStyles.summaryRow}>
             <Text style={rewardStyles.summaryLabel}>Redemption ID</Text>
@@ -820,11 +809,10 @@ function SuccessStage({
             </Text>
           </View>
         </View>
-
         <View style={rewardStyles.infoBanner}>
           <Text style={rewardStyles.infoIcon}>ℹ️</Text>
           <Text style={rewardStyles.infoText}>
-            This order is saved as one entry in Wallet History — tap it there
+            This redemption is saved as one entry in Wallet History — tap it there
             anytime to see the full breakdown and this QR code again.
           </Text>
         </View>
@@ -836,7 +824,6 @@ function SuccessStage({
 // ---------------------------------------------------------------------------
 // Empty state
 // ---------------------------------------------------------------------------
-
 function EmptyCart() {
   return (
     <View style={styles.emptyWrap}>
@@ -860,7 +847,6 @@ function EmptyCart() {
 // ---------------------------------------------------------------------------
 // Order line row — compact icon/title/qty/amount row used in Confirm + Success
 // ---------------------------------------------------------------------------
-
 function OrderLineItemRow({ item }: { item: CartItem }) {
   const cleanTitle = item.title.replace(/\n/g, " ");
   const lineTotal = item.points * item.quantity;
@@ -868,9 +854,16 @@ function OrderLineItemRow({ item }: { item: CartItem }) {
   return (
     <View style={rewardStyles.rewardCard}>
       <View style={rewardStyles.rewardIconBox}>
-        <Text style={rewardStyles.rewardIcon}>{item.icon}</Text>
+        {item.image ? (
+          <Image
+            source={{ uri: item.image }}
+            style={rewardStyles.rewardIconImage}
+          />
+        ) : (
+          <Text style={rewardStyles.rewardIcon}>{item.icon}</Text>
+        )}
       </View>
-      <View style={{ flex: 1 }}>
+      <View className="flex-1">
         <Text
           style={rewardStyles.rewardTitle}
           maxFontSizeMultiplier={1.4}
@@ -890,7 +883,6 @@ function OrderLineItemRow({ item }: { item: CartItem }) {
 // ---------------------------------------------------------------------------
 // Cart item card — checkbox + icon/title/points, qty stepper + delete below
 // ---------------------------------------------------------------------------
-
 function CartItemCard({
   item,
   selected,
@@ -907,13 +899,15 @@ function CartItemCard({
   onRemove: () => void;
 }) {
   const cleanTitle = item.title.replace(/\n/g, " ");
+  const stockMeta = getStockMeta(item.stock, item.stockStatus);
+  const atMax = typeof item.stock === "number" && item.quantity >= item.stock;
 
   return (
     <View style={[rewardStyles.rewardCard, styles.cartCard]}>
       <TouchableOpacity
         onPress={onToggle}
         style={styles.checkboxTouch}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: selected }}
         accessibilityLabel={`${selected ? "Deselect" : "Select"} ${cleanTitle}`}
@@ -924,54 +918,58 @@ function CartItemCard({
           color={selected ? ACCENT : "#C7CCC9"}
         />
       </TouchableOpacity>
-
-      <View style={{ flex: 1 }}>
+      <View className="flex-1">
         <View style={styles.itemTopRow}>
-          <View style={rewardStyles.rewardIconBox}>
-            <Text style={rewardStyles.rewardIcon}>{item.icon}</Text>
+          <View style={styles.compactImageBox}>
+            {item.image ? (
+              <Image source={{ uri: item.image }} style={styles.compactImage} resizeMode="contain" />
+            ) : (
+              <Text style={styles.fallbackIcon}>{item.icon}</Text>
+            )}
           </View>
           <View style={{ flex: 1 }}>
-            <Text
-              style={rewardStyles.rewardTitle}
-              maxFontSizeMultiplier={1.4}
-              numberOfLines={2}
-            >
-              {cleanTitle}
-            </Text>
-            <Text style={rewardStyles.rewardDesc} maxFontSizeMultiplier={1.6}>
-              {item.points.toLocaleString()} pts each
-            </Text>
+            <View style={styles.nameStockRow}>
+              <Text style={styles.itemName} numberOfLines={1}>{cleanTitle}</Text>
+              <Text style={[styles.stockBadgeText, { color: stockMeta.color }]} numberOfLines={1}>
+                {typeof item.stock === "number"
+                  ? item.stock <= 0 ? "Out of stock" : item.stock <= 5 ? `${item.stock} left` : `${item.stock} available`
+                  : stockMeta.label}
+              </Text>
+            </View>
+            <Text style={styles.itemPoints}>{item.points.toLocaleString()} pts each</Text>
           </View>
         </View>
-
         <View style={styles.itemFooterRow}>
+          <Text style={styles.itemTotal}>{(item.points * item.quantity).toLocaleString()} pts</Text>
           <View style={styles.qtyRow}>
             <TouchableOpacity
               style={styles.qtyBtn}
               onPress={onDecrement}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               accessibilityRole="button"
               accessibilityLabel={`Decrease quantity of ${cleanTitle}`}
             >
               <Ionicons name="remove" size={moderateScale(16)} color={INK} />
             </TouchableOpacity>
-
             <Text style={styles.qtyText} maxFontSizeMultiplier={1.3}>
               {item.quantity}
             </Text>
-
             <TouchableOpacity
-              style={styles.qtyBtn}
+              style={[styles.qtyBtn, atMax && styles.qtyBtnDisabled]}
               onPress={onIncrement}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              disabled={atMax}
               accessibilityRole="button"
               accessibilityLabel={`Increase quantity of ${cleanTitle}`}
+              accessibilityState={{ disabled: atMax }}
             >
-              <Ionicons name="add" size={moderateScale(16)} color={INK} />
+              <Ionicons name="add" size={moderateScale(16)} color={atMax ? "#C7CCC9" : INK} />
             </TouchableOpacity>
           </View>
-
           <TouchableOpacity
             style={styles.deleteBtn}
             onPress={onRemove}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityRole="button"
             accessibilityLabel={`Remove ${cleanTitle} from cart`}
           >
@@ -990,15 +988,26 @@ function CartItemCard({
 // ---------------------------------------------------------------------------
 // Cart-only styles
 // ---------------------------------------------------------------------------
-
 const styles = StyleSheet.create({
+  cartHeader: { flexDirection: "row", alignItems: "center", marginTop: verticalScale(8), marginBottom: verticalScale(18), gap: scale(10) },
+  cartHeaderIcon: { width: scale(38), height: scale(38), borderRadius: scale(11), backgroundColor: "#DCE6F4", alignItems: "center", justifyContent: "center" },
+  cartHeading: { fontSize: moderateScale(17), fontWeight: "700", color: "#1A2230" },
+  cartSubtitle: { fontSize: moderateScale(11), color: "#6B7A90", marginTop: verticalScale(2) },
+  countPill: { backgroundColor: "#EAF0F8", paddingHorizontal: scale(9), paddingVertical: verticalScale(5), borderRadius: scale(20) },
+  countPillText: { fontSize: moderateScale(10), color: ACCENT, fontWeight: "700" },
+  nameStockRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  itemName: { flex: 1, fontSize: moderateScale(12.5), fontWeight: "700", color: "#1A2230" },
+  itemPoints: { fontSize: moderateScale(11), color: "#6B7A90", marginTop: verticalScale(5) },
+  itemTotal: { marginRight: "auto", fontSize: moderateScale(12), color: ACCENT, fontWeight: "700" },
+  compactImageBox: { width: scale(48), height: scale(48), backgroundColor: "#F4F6F9", borderRadius: scale(10), marginRight: scale(10), alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  compactImage: { width: "100%", height: "100%" },
+  fallbackIcon: { fontSize: moderateScale(23) },
   selectAllRow: {
     flexDirection: "row",
     alignItems: "center",
     marginBottom: verticalScale(12),
     paddingHorizontal: scale(2),
   },
-
   selectAllText: {
     marginLeft: scale(8),
     fontSize: moderateScale(13.5),
@@ -1006,24 +1015,35 @@ const styles = StyleSheet.create({
     color: INK,
     flex: 1,
   },
-
+  stockBadgeText: {
+    fontSize: moderateScale(9),
+    fontWeight: "600",
+    marginLeft: scale(6),
+    flexShrink: 0,
+  },
+  qtyBtnDisabled: {
+    opacity: 0.4,
+  },
   selectedCountText: {
     fontSize: moderateScale(12),
     fontFamily: "Inter_600SemiBold",
-    color: MUTED,
+    color: "#4A5568",
   },
-
   cartCard: {
     flexDirection: "row",
     alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#DDE4EE",
+    borderWidth: 1,
+    borderRadius: scale(14),
+    padding: scale(12),
+    marginBottom: verticalScale(10),
   },
-
   checkboxTouch: {
     alignSelf: "center",
     paddingTop: moderateScale(2),
     marginRight: scale(10),
   },
-
   stickyFooter: {
     paddingHorizontal: scale(20),
     paddingTop: verticalScale(12),
@@ -1035,25 +1055,22 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 8,
   },
-
-emptyWrap: {
-  flex: 1,
-  justifyContent: "center",
-  alignItems: "center",
-  paddingHorizontal: scale(28),
-  paddingBottom: verticalScale(30),
-},
-
+  emptyWrap: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: scale(28),
+    paddingBottom: verticalScale(30),
+  },
   emptyIconBox: {
     width: moderateScale(76),
     height: moderateScale(76),
-    borderRadius: moderateScale(38),
+    borderRadius: moderateScale(12),
     backgroundColor: "#F5F9FC",
     justifyContent: "center",
     alignItems: "center",
     marginBottom: verticalScale(18),
   },
-
   emptyTitle: {
     fontSize: moderateScale(17),
     fontFamily: "Inter_700Bold",
@@ -1061,44 +1078,39 @@ emptyWrap: {
     marginBottom: verticalScale(6),
     textAlign: "center",
   },
-
   emptySubtitle: {
     fontSize: moderateScale(13.5),
     fontFamily: "Inter_400Regular",
-    color: MUTED,
+    color: "#4A5568",
     textAlign: "center",
     lineHeight: moderateScale(19),
   },
-
   itemTopRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: verticalScale(12),
+    marginBottom: verticalScale(9),
   },
-
   itemFooterRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "flex-end",
+    gap: scale(10),
   },
-
   qtyRow: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#FFF",
-    borderRadius: moderateScale(10),
+    borderRadius: moderateScale(12),
     borderWidth: 1,
     borderColor: "#E7E9E6",
     paddingHorizontal: scale(4),
   },
-
   qtyBtn: {
     width: moderateScale(28),
     height: moderateScale(28),
     justifyContent: "center",
     alignItems: "center",
   },
-
   qtyText: {
     minWidth: scale(24),
     textAlign: "center",
@@ -1106,28 +1118,25 @@ emptyWrap: {
     fontFamily: "Inter_700Bold",
     color: INK,
   },
-
   deleteBtn: {
     width: moderateScale(34),
     height: moderateScale(34),
-    borderRadius: moderateScale(10),
+    borderRadius: moderateScale(12),
     backgroundColor: "#FDEDEC",
     justifyContent: "center",
     alignItems: "center",
   },
-
   lineTotal: {
     fontSize: moderateScale(14.5),
     fontFamily: "Inter_700Bold",
     color: INK,
     marginLeft: scale(8),
   },
-
   qrCard: {
     width: "100%",
     alignItems: "center",
     backgroundColor: "#F5F9FC",
-    borderRadius: moderateScale(18),
+    borderRadius: moderateScale(12),
     borderWidth: 1.5,
     borderColor: ACCENT,
     borderStyle: "dashed",
@@ -1135,22 +1144,19 @@ emptyWrap: {
     marginTop: verticalScale(4),
     marginBottom: verticalScale(16),
   },
-
   qrBox: {
     backgroundColor: "#FFF",
     padding: moderateScale(12),
-    borderRadius: moderateScale(14),
+    borderRadius: moderateScale(12),
     marginBottom: verticalScale(14),
   },
-
   claimCodeLabel: {
     fontSize: moderateScale(11),
     fontFamily: "Inter_700Bold",
-    color: MUTED,
+    color: "#4A5568",
     letterSpacing: 1,
     marginBottom: verticalScale(4),
   },
-
   claimCode: {
     fontSize: moderateScale(24),
     fontFamily: "Inter_700Bold",
@@ -1158,71 +1164,60 @@ emptyWrap: {
     letterSpacing: 4,
     marginBottom: verticalScale(12),
   },
-
   qrHint: {
     fontSize: moderateScale(12.5),
     fontFamily: "Inter_400Regular",
-    color: "#5A6A62",
+    color: "#374151",
     textAlign: "center",
     lineHeight: moderateScale(18),
   },
-
   cartRoot: {
     flex: 1,
     paddingHorizontal: scale(20),
   },
-
   scrollableList: {
     flex: 1,
   },
-
   scrollableListContent: {
     paddingBottom: verticalScale(12),
   },
-
   plainRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingVertical: verticalScale(4),
   },
-
   plainLabel: {
     fontSize: moderateScale(13.5),
     fontFamily: "Inter_400Regular",
-    color: MUTED,
+    color: "#4A5568",
   },
-
   plainValue: {
     fontSize: moderateScale(14),
     fontFamily: "Inter_700Bold",
     color: INK,
   },
-
   plainValueGreen: {
     fontSize: moderateScale(14),
     fontFamily: "Inter_700Bold",
     color: SUCCESS,
   },
-
   hintText: {
     fontSize: moderateScale(12.5),
     fontFamily: "Inter_400Regular",
-    color: MUTED,
+    color: "#4A5568",
     marginBottom: verticalScale(8),
   },
-
   confirmHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: verticalScale(18),
   },
-
   closeButton: {
-    width: moderateScale(40),
-    height: moderateScale(40),
-    borderRadius: moderateScale(20),
+    width: 48,
+    height: 48,
+    borderRadius: moderateScale(12),
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "#F5F9FC",

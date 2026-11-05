@@ -21,7 +21,7 @@ export const PortalStatusCard: React.FC = () => {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-sm">
+        <div className="p-4 rounded-lg bg-success/10 border border-success/20 text-success text-sm">
           <strong>Authentication Active:</strong> Cookie-based web session established successfully.
         </div>
         <p className="text-sm text-muted-foreground">

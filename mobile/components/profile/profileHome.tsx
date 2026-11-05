@@ -8,7 +8,6 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scale, verticalScale } from "react-native-size-matters";
 
@@ -22,35 +21,10 @@ import { ProfileState, ProfileActions } from "@/hooks/useProfile";
 type ProfileHomeProps = {
   state: ProfileState;
   actions: ProfileActions;
-  name?: string;
-  barangay?: string;
-  avatarUri?: string;
-  isVerified?: boolean;
-  totalKg?: number;
-  points?: number;
-  isLoading?: boolean;
-  error?: string | null;
-  onRetry?: () => void;
-
-  refreshing?: boolean;
-  onRefresh?: () => void;
-
-  onSignOut?: () => void;
-  onAccountSettings?: () => void;
-  onPrivacySecurity?: () => void;
-  onNotifications?: () => void;
-  onHelpSupport?: () => void;
   tabBarHeight?: number;
 };
 
-const GRADIENT_COLORS = [
-  "#4B84C4",
-  "#6EA4D7",
-  "#9CC6EA",
-  "#C8E0EE",
-  "#E7EEF3",
-] as const;
-const GRADIENT_LOCATIONS = [0, 0.18, 0.35, 0.55, 1] as const;
+const BG = "#EAF0F8";
 
 export default function ProfileHome({
   state,
@@ -64,78 +38,52 @@ export default function ProfileHome({
     refreshing = false,
   } = state;
 
-  const computedIsVerified = isProfileComplete({
-    name: profile?.name,
-    houseNo: profile?.houseNo,
-    street: profile?.street,
-    barangay: profile?.barangay,
-    city: profile?.city,
-    province: profile?.stateOrProvince, // or profile?.province if that's your field
-    zipCode: profile?.zipCode,
-  });
-  const { onRetry, onRefresh, onSignOut, onPrivacySecurity, onHelpSupport } =
-    actions;
+  const computedIsVerified = isProfileComplete(profile);
+  const { onRetry, onRefresh, onSignOut } = actions;
   const insets = useSafeAreaInsets();
 
   if (isLoading) {
     return (
-      <LinearGradient
-        colors={GRADIENT_COLORS}
-        locations={GRADIENT_LOCATIONS}
-        style={[styles.container, styles.centerContent]}
-      >
-        <ActivityIndicator size="large" color="#fff" />
-      </LinearGradient>
+      <View style={[styles.root, styles.center]}>
+        <ActivityIndicator size="large" color="#4B84C4" />
+      </View>
     );
   }
 
   if (error) {
     return (
-      <LinearGradient
-        colors={GRADIENT_COLORS}
-        locations={GRADIENT_LOCATIONS}
-        style={[styles.container, styles.centerContent]}
-      >
+      <View style={[styles.root, styles.center]}>
         <Text style={styles.errorText}>{error}</Text>
         {onRetry && (
-          <TouchableOpacity style={styles.retryButton} onPress={onRetry}>
+          <TouchableOpacity
+            style={styles.retryBtn}
+            onPress={onRetry}
+            accessibilityRole="button"
+            accessibilityLabel="Try again loading profile"
+            accessibilityHint="Retries loading your profile"
+          >
             <Text style={styles.retryText}>Try Again</Text>
           </TouchableOpacity>
         )}
-      </LinearGradient>
+      </View>
     );
   }
 
   return (
-    <LinearGradient
-      colors={GRADIENT_COLORS}
-      locations={GRADIENT_LOCATIONS}
-      style={styles.container}
-    >
-      {/* Background Decorations */}
-      <View pointerEvents="none" style={styles.backgroundShapes}>
-        <View style={styles.highlight} />
-        <View style={styles.circle1} />
-        <View style={styles.circle2} />
-        <View style={styles.circle3} />
-      </View>
-
+    <View style={styles.root}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={["#6EA4D7"]}
-            tintColor="#6EA4D7"
+            colors={["#4B84C4"]}
+            tintColor="#4B84C4"
           />
         }
         contentContainerStyle={[
           styles.content,
-          {
-            paddingTop: insets.top + verticalScale(10),
-            zIndex: 1,
-          },
+          { paddingTop: insets.top + verticalScale(10) },
         ]}
       >
         <ProfileBanner
@@ -146,95 +94,35 @@ export default function ProfileHome({
           isVerified={computedIsVerified}
         />
 
-        <ProfileBody
-          onPrivacySecurity={onPrivacySecurity}
-          onHelpSupport={onHelpSupport}
-        />
+        <ProfileBody />
 
         <ProfileLogout onSignOut={onSignOut} tabBarHeight={tabBarHeight} />
       </ScrollView>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-
-  centerContent: {
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  errorText: {
-    color: "#fff",
-    fontSize: 15,
-    textAlign: "center",
-    marginBottom: verticalScale(16),
-    paddingHorizontal: scale(24),
-  },
-
-  retryButton: {
-    backgroundColor: "#fff",
-    paddingHorizontal: scale(24),
-    paddingVertical: verticalScale(10),
-    borderRadius: scale(10),
-  },
-
-  retryText: {
-    color: "#4B84C4",
-    fontWeight: "700",
-  },
+  root: { flex: 1, backgroundColor: BG },
+  center: { alignItems: "center", justifyContent: "center" },
 
   content: {
-    paddingHorizontal: scale(20),
+    paddingHorizontal: scale(16),
     paddingBottom: verticalScale(20),
   },
 
-  backgroundShapes: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: 0,
+  errorText: {
+    fontSize: 15,
+    textAlign: "center",
+    color: "#1A2230",
+    marginBottom: verticalScale(16),
+    paddingHorizontal: scale(24),
   },
-
-  highlight: {
-    position: "absolute",
-    width: scale(420),
-    height: verticalScale(120),
-    top: -70,
-    left: -70,
-    borderRadius: scale(220),
-    backgroundColor: "rgba(255,255,255,0.12)",
-    transform: [{ rotate: "-12deg" }],
+  retryBtn: {
+    backgroundColor: "#141D2B",
+    borderRadius: 999,
+    paddingHorizontal: scale(24),
+    paddingVertical: verticalScale(10),
   },
-
-  circle1: {
-    position: "absolute",
-    width: scale(260),
-    height: scale(260),
-    borderRadius: scale(130),
-    backgroundColor: "rgba(255,255,255,0.10)",
-    top: -90,
-    right: -70,
-  },
-
-  circle2: {
-    position: "absolute",
-    width: scale(180),
-    height: scale(180),
-    borderRadius: scale(90),
-    backgroundColor: "rgba(255,255,255,0.07)",
-    bottom: -60,
-    left: -40,
-  },
-
-  circle3: {
-    position: "absolute",
-    width: scale(120),
-    height: scale(120),
-    borderRadius: scale(60),
-    backgroundColor: "rgba(255,255,255,0.12)",
-    top: verticalScale(120),
-    right: scale(110),
-  },
+  retryText: { color: "#FFFFFF", fontWeight: "700" },
 });

@@ -1,38 +1,96 @@
-import React, { useState } from "react";
+
+import React, { useCallback, useState } from "react";
 import {
   View,
   Text,
   Image,
   TouchableOpacity,
   StyleSheet,
-  Dimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { scale, verticalScale, moderateScale } from "react-native-size-matters";
-import { router } from "expo-router";
+import {
+  scale,
+  moderateScale,
+} from "react-native-size-matters";
+import { router, useFocusEffect } from "expo-router";
 
-const { width } = Dimensions.get("window");
+import {
+  fetchMyAnnouncements,
+  getReadIds,
+} from "../../lib/announcements";
 
-const isSmallScreen = width < 360;
+import {
+  fetchMyNotifications,
+} from "../../lib/notifications";
 
 export interface HeaderProps {
   userName?: string | null;
   avatarUri?: string | null;
+  userId?: string | null;
 }
 
-export default function Header({ userName, avatarUri }: HeaderProps = {}) {
-  const [hasUnread, setHasUnread] = useState(true);
+export default function Header({
+  userName,
+  avatarUri,
+  userId,
+}: HeaderProps) {
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const loadUnreadCount = useCallback(async () => {
+    if (!userId) {
+      setUnreadCount(0);
+
+      return;
+    }
+
+    const [announcements, personal, readIds] =
+      await Promise.allSettled([
+        fetchMyAnnouncements(),
+        fetchMyNotifications(),
+        getReadIds(userId),
+      ]);
+
+    let count = 0;
+
+    if (
+      announcements.status === "fulfilled" &&
+      readIds.status === "fulfilled"
+    ) {
+      count += announcements.value.data.filter(
+        (item) => !readIds.value.has(item.id),
+      ).length;
+    }
+
+    if (personal.status === "fulfilled") {
+      count += personal.value.filter(
+        (item) => !item.isRead,
+      ).length;
+    }
+
+    setUnreadCount(count);
+  }, [userId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadUnreadCount();
+    }, [loadUnreadCount]),
+  );
 
   return (
     <View style={styles.container}>
-      {/* Left Side */}
+      {/* LEFT SIDE - PROFILE */}
       <TouchableOpacity
         style={styles.leftContainer}
+        accessibilityRole="button"
+        accessibilityLabel="Open profile"
         activeOpacity={0.7}
         onPress={() => router.push("/profile")}
       >
         {avatarUri ? (
-          <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
+          <Image
+            source={{ uri: avatarUri }}
+            style={styles.avatarImage}
+          />
         ) : (
           <View style={styles.avatar}>
             <Ionicons
@@ -44,66 +102,83 @@ export default function Header({ userName, avatarUri }: HeaderProps = {}) {
         )}
 
         <View style={styles.textContainer}>
-          <Text
-            style={styles.welcome}
-            numberOfLines={1}
-            ellipsizeMode="tail"
-          >
+          <Text style={styles.welcome} numberOfLines={1}>
             Welcome back,
           </Text>
 
-          <Text
-            style={styles.name}
-            numberOfLines={1}
-            ellipsizeMode="tail"
-          >
+          <Text style={styles.name} numberOfLines={1}>
             {userName || "Guest"}
           </Text>
         </View>
       </TouchableOpacity>
 
-      {/* Right Side */}
-      <View style={styles.rightContainer}>
-        <TouchableOpacity
-          style={styles.notificationButton}
-          onPress={() => {
-            setHasUnread(false);
-            router.push("/notification" as any);
-          }}
-          activeOpacity={0.7}
-        >
-          <Ionicons
-            name="notifications-outline"
-            size={moderateScale(isSmallScreen ? 20 : 22)}
-            color="#333"
-          />
+      {/* RIGHT SIDE - NOTIFICATION */}
+      <TouchableOpacity
+        style={styles.notificationButton}
+        accessibilityRole="button"
+        accessibilityLabel={
+          unreadCount > 0
+            ? `Open notifications, ${unreadCount} unread`
+            : "Open notifications"
+        }
+        activeOpacity={0.75}
+        onPress={() => {
+          router.push("/notification" as any);
+        }}
+      >
+        <Ionicons
+          name="notifications-outline"
+          size={moderateScale(22)}
+          color="#2F5D8A"
+        />
 
-          {hasUnread && <View style={styles.redDot} />}
-        </TouchableOpacity>
-      </View>
+        {unreadCount > 0 && (
+          <View style={styles.notificationBadge}>
+            <Text style={styles.notificationBadgeText}>
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </Text>
+          </View>
+        )}
+      </TouchableOpacity>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: isSmallScreen ? scale(14) : scale(20),
-    paddingTop: verticalScale(40),
-    paddingBottom: verticalScale(10),
-
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-
-    borderBottomLeftRadius: moderateScale(18),
-    borderBottomRightRadius: moderateScale(18),
+    justifyContent: "space-between",
+    paddingHorizontal: scale(16),
+    minHeight: 56,
+    paddingTop: 0,
+    paddingBottom: 0,
   },
 
   leftContainer: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    flex: 1,
     minWidth: 0,
+    paddingRight: scale(12),
+  },
+
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "#E5E7EB",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: scale(12),
+  },
+
+  avatarImage: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    marginRight: scale(12),
+    backgroundColor: "#E5E7EB",
   },
 
   textContainer: {
@@ -111,81 +186,58 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
 
-  avatar: {
-    width: moderateScale(isSmallScreen ? 42 : 48),
-    height: moderateScale(isSmallScreen ? 42 : 48),
-    borderRadius: moderateScale(isSmallScreen ? 21 : 24),
-
-    backgroundColor: "#E5E7EB",
-
-    justifyContent: "center",
-    alignItems: "center",
-
-    marginRight: scale(12),
-  },
-
-  avatarImage: {
-    width: moderateScale(isSmallScreen ? 42 : 48),
-    height: moderateScale(isSmallScreen ? 42 : 48),
-    borderRadius: moderateScale(isSmallScreen ? 21 : 24),
-    marginRight: scale(12),
-    backgroundColor: "#E5E7EB", // shows while the image loads
-  },
-
   welcome: {
-    fontSize: moderateScale(isSmallScreen ? 12 : 14),
-    color: "#eee7e7",
+    fontSize: moderateScale(14),
+    color: "#EEE7E7",
     fontFamily: "Inter_500Medium",
   },
 
   name: {
-    fontSize: moderateScale(isSmallScreen ? 18 : 22),
+    fontSize: moderateScale(22),
     color: "#FFFFFF",
     fontFamily: "Inter_700Bold",
   },
 
-  rightContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexShrink: 0,
-  },
-
   notificationButton: {
-    width: moderateScale(isSmallScreen ? 36 : 42),
-    height: moderateScale(isSmallScreen ? 36 : 42),
-    borderRadius: moderateScale(isSmallScreen ? 18 : 21),
-
+    width: 48,
+    height: 48,
+    borderRadius: 14,
     backgroundColor: "#FFFFFF",
-
+    borderWidth: 1,
+    borderColor: "#DDE4EE",
     justifyContent: "center",
     alignItems: "center",
+    position: "relative",
 
-    shadowColor: "#000",
+    shadowColor: "#1A2230",
     shadowOpacity: 0.08,
-    shadowRadius: moderateScale(10),
-
+    shadowRadius: 8,
     shadowOffset: {
       width: 0,
       height: 3,
     },
-
-    elevation: 4,
+    elevation: 3,
   },
 
-  redDot: {
+  notificationBadge: {
     position: "absolute",
-
-    top: moderateScale(isSmallScreen ? 8 : 10),
-    right: moderateScale(isSmallScreen ? 8 : 10),
-
-    width: moderateScale(isSmallScreen ? 7 : 8),
-    height: moderateScale(isSmallScreen ? 7 : 8),
-
-    borderRadius: moderateScale(4),
-
+    top: -5,
+    right: -5,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 4,
     backgroundColor: "#EF4444",
-
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: "#FFFFFF",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  notificationBadgeText: {
+    color: "#FFFFFF",
+    fontSize: moderateScale(9),
+    fontFamily: "Inter_700Bold",
+    textAlign: "center",
   },
 });

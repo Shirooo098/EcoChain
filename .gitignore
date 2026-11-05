@@ -1,4 +1,6 @@
 *.md
+!README.md
+!**/README.md
 
 # Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
 
@@ -43,3 +45,17 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+/plans
+/advisor-plans
+/.impeccable
+
+# test suites
+__tests__/
+test/
+tests/
+*.test.*
+*.spec.*
+.codegraph
+.mcp.json
+# Playwright CLI output (may contain credentials)
+.playwright-cli/

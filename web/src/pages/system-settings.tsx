@@ -1,11 +1,9 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Bell, Search } from "lucide-react";
+import { Search } from "lucide-react";
 
-import { DashboardHeader } from "@/components/dashboard/dashboard-header";
-import { authClient } from "@/lib/auth-client";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useAuthContext } from "@/context/auth-context";
 
 import { GeneralSettingsForm } from "@/components/system-settings/general-settings-form";
 import { NotificationPreferences } from "@/components/system-settings/notification-preferences";
@@ -16,9 +14,10 @@ import type {
   GeneralSettings,
   NotificationPreferences as NotificationPreferencesType,
 } from "@/types/system-settings";
+import { PageShell } from "@/components/layout/page-shell";
 
 const INITIAL_GENERAL: GeneralSettings = {
-  organizationName: "EcoChain",
+  organizationName: "EcoLekta",
   contactEmail: "admin@ecochain.ph",
   pointsToPesoRate: 100,
   timezone: "Asia/Manila",
@@ -31,68 +30,78 @@ const INITIAL_NOTIFICATIONS: NotificationPreferencesType = {
   weeklyDigest: false,
 };
 
+// Demo only: General and Notifications have no endpoint yet, so saves stay in local state.
 export function SystemSettingsPage() {
-  const navigate = useNavigate();
+  const { user } = useAuthContext();
   const [general, setGeneral] = useState(INITIAL_GENERAL);
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+  const [query, setQuery] = useState("");
 
-  async function handleSignOut() {
-    await authClient.signOut();
-    navigate("/login", { replace: true });
-  }
-
-  function handleSaveGeneral(next: GeneralSettings) {
-    setGeneral(next);
-    // Wire to a real settings endpoint once one exists.
-    console.log("Save general settings", next);
-  }
-
-  function handleSaveNotifications(next: NotificationPreferencesType) {
-    setNotifications(next);
-    console.log("Save notification preferences", next);
-  }
-
-  return (
-    <div className="min-h-screen bg-background">
-      <DashboardHeader />
-
-      <div className="flex items-center justify-between gap-4 border-b bg-card px-6 py-4">
-        <h1 className="whitespace-nowrap text-lg font-semibold text-foreground">
-          System Settings
-        </h1>
-
-        <div className="relative w-full max-w-md">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Search settings..." className="pl-9" />
-        </div>
-
-        <button
-          type="button"
-          className="relative rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-          aria-label="Notifications"
-        >
-          <Bell className="size-4" />
-          <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-destructive" />
-        </button>
-      </div>
-
-      <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-6">
+  const sections = [
+    {
+      keywords: "appearance theme dark light mode",
+      node: (
         <section className="flex items-center justify-between rounded-xl border bg-card p-6">
           <div>
-            <h2 className="text-base font-semibold text-foreground">Appearance</h2>
+            <h2 className="text-base font-semibold text-foreground">
+              Appearance
+            </h2>
             <p className="text-sm text-muted-foreground">
               Switch between light and dark mode.
             </p>
           </div>
           <ThemeToggle />
         </section>
+      ),
+    },
+    {
+      keywords: "general organization name contact email points peso rate timezone",
+      node: <GeneralSettingsForm initial={general} onSave={setGeneral} />,
+    },
+    {
+      keywords: "notifications email alerts push inventory weekly digest",
+      node: <NotificationPreferences initial={notifications} onSave={setNotifications} />,
+    },
+    {
+      keywords: "security sessions role sign out devices",
+      node: <SecuritySection role={user?.role ?? "unknown"} />,
+    },
+    { keywords: "danger zone reset demo data", node: <DangerZone /> },
+  ];
 
-        <GeneralSettingsForm initial={general} onSave={handleSaveGeneral} />
-        <NotificationPreferences initial={notifications} onSave={handleSaveNotifications} />
-        {/* TODO: replace hardcoded "admin" with the real signed-in user's role once a useAuth()/session hook exposing it is wired in here. */}
-        <SecuritySection role="admin" />
-        <DangerZone />
-      </main>
-    </div>
+  const needle = query.trim().toLowerCase();
+  const matches = (keywords: string) => keywords.includes(needle);
+
+  return (
+    <PageShell
+      title="System Settings"
+      description="Configure appearance, organization details, notifications, and security."
+      width="narrow"
+      actions={
+        <div className="relative w-full sm:w-72">
+          <Search aria-hidden="true" className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            aria-label="Search settings"
+            placeholder="Search settings..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+      }
+    >
+      {/* hide rather than unmount, so unsaved form edits survive a search */}
+      {sections.map((section) => (
+        <div key={section.keywords} hidden={!matches(section.keywords)}>
+          {section.node}
+        </div>
+      ))}
+      {!sections.some((section) => matches(section.keywords)) && (
+        <p role="status" className="text-sm text-muted-foreground">
+          No settings match "{query.trim()}".
+        </p>
+      )}
+    </PageShell>
   );
 }

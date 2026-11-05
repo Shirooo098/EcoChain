@@ -1,6 +1,6 @@
 import { useMemo, useState, useCallback } from "react";
 import { useRouter } from "expo-router";
-import { useAuthContext } from "@/context/auth-context";
+import { useAuth } from "@/hooks/use-auth";
 import { User } from "@/types/auth";
 
 export interface ProfileState {
@@ -26,12 +26,9 @@ export type UseProfileResult = {
 };
 
 export function useProfile(): UseProfileResult {
-  const { user, isLoading, error: authError, refetchSession, signOut } = useAuthContext();
+  const { user, isLoading, error: authError, refetchSession, signOut } = useAuth();
   const router = useRouter();
   const [refreshing, setRefreshing] = useState(false);
-
-   console.log("USER:", user);
-  console.log("USER JSON:", JSON.stringify(user, null, 2));
 
   const profile = useMemo<User | null>(() => {
     if (!user) return null;
@@ -48,6 +45,7 @@ export function useProfile(): UseProfileResult {
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
+
     try {
       await refetchSession();
     } finally {
@@ -62,15 +60,15 @@ export function useProfile(): UseProfileResult {
     refreshing,
   };
 
-const actions: ProfileActions = {
-  onRefresh: handleRefresh,
-  onRetry: handleRefresh,
-  onSignOut: signOut,
-  onAccountSettings: () => router.push("/profile/account-settings"),
-  onPrivacySecurity: () => router.push("/settings/privacy" as any),
-  onNotifications: () => router.push("/settings/notifications" as any),
-  onHelpSupport: () => router.push("/support" as any),
-};
+  const actions: ProfileActions = {
+    onRefresh: handleRefresh,
+    onRetry: handleRefresh,
+    onSignOut: signOut,
+    onAccountSettings: () => router.push("/profile/account-settings"),
+    onPrivacySecurity: () => router.push("/settings/privacy" as any),
+    onNotifications: () => router.push("/settings/notifications" as any),
+    onHelpSupport: () => router.push("/support" as any),
+  };
 
   return { state, actions };
 }

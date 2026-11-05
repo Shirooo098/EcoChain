@@ -1,6 +1,6 @@
-# EcoChain
+# EcoLekta
 
-This repository contains the operational execution manual for running the core services of the EcoChain platform: **Backend API**, **ML Service**, **Web Administration Portal**, and **Mobile Application**.
+This repository contains the operational execution manual for running the core services of the EcoLekta platform: **Backend API**, **ML Service**, **Web Administration Portal**, and **Mobile Application**.
 
 ---
 
@@ -9,6 +9,7 @@ This repository contains the operational execution manual for running the core s
 2. [ML Service (`/ml-service`)](#2-ml-service-ml-service)
 3. [Web Administration Portal (`/web`)](#3-web-administration-portal-web)
 4. [Mobile Client Application (`/mobile`)](#4-mobile-client-application-mobile)
+5. [Raspberry Pi Kiosk (`/raspberry-pi`)](#5-raspberry-pi-kiosk-raspberry-pi)
 
 ---
 
@@ -45,6 +46,9 @@ npm run auth:generate
 
 # Apply migrations to database
 npm run auth:migrate
+
+# Synchronize the application schema (required before deploying new backend code)
+npm run db:push
 
 # Seed initial admin account
 npm run seed:admin
@@ -170,3 +174,43 @@ Once the terminal outputs the Expo interactive dashboard and QR code:
 - **Android Emulator**: Press `a` in the interactive terminal to run directly on an active Android emulator or via USB-connected debugging.
 - **iOS Simulator**: Press `i` in the interactive terminal to launch the iOS simulator (macOS required).
 - **Web Browser (Preview)**: Press `w` to spin up a React Native web preview in your browser.
+
+---
+
+## 5. Raspberry Pi Kiosk (`/raspberry-pi`)
+
+The Kiosk is a shared Raspberry Pi 4 device running a touchscreen React UI and
+an on-device FastAPI service. The service reads the USB camera and Load Cell,
+runs local YOLO inference, and submits completed **Submissions** to the Backend
+API. Kiosk QR Authentication is primary; SMS OTP is available only while the
+Kiosk is online.
+
+### Kiosk Service
+
+From `raspberry-pi/kiosk-service`, create and activate a Python 3.10+ virtual
+environment, install `requirements.txt`, then run:
+
+```bash
+python main.py
+```
+
+The service listens on `http://127.0.0.1:8000` by default. Its configuration is
+controlled by the `KIOSK_*` environment variables in `config.py`.
+
+### Kiosk UI
+
+From `raspberry-pi/kiosk-ui`, install dependencies and build or serve the UI:
+
+```bash
+npm install
+npm run build
+```
+
+Set `VITE_API_URL` to the Backend API and `VITE_KIOSK_SERVICE_URL` to the local
+Kiosk service when the defaults are not appropriate.
+
+### Eco-Points
+
+Eco-Points are whole integers. Each Submission item is scored from its measured
+weight and active Material Rate Multiplier, then rounded to the nearest whole
+Eco-Point before the Submission total and Eco-Points Ledger are updated.

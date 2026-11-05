@@ -18,7 +18,6 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 .scratch
-__tests__/
 # Metro
 .metro-health-check*
 
@@ -45,4 +44,9 @@ app-example
 # generated native folders
 /ios
 /android
+/__tests__
+/test/*
 
+
+# ML training docs
+docs/ml-training/

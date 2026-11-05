@@ -1,4 +1,5 @@
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+
 import {
   View,
   Text,
@@ -6,167 +7,304 @@ import {
   TouchableOpacity,
   Image,
   ActivityIndicator,
+  FlatList,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
+
+import Ionicons from "@expo/vector-icons/Ionicons";
+
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
-import RedeemModal, { generateClaimCode } from "./redeemModal";
-import { RedeemReward, RedemptionResult } from "../../types/rewards";
+
+import RedeemModal from "./redeemModal";
+
+import { getStockMeta } from "./stockMeta";
+
+import type { RedeemReward, RedemptionResult } from "../../types/rewards";
+
 import { usePointsBalance } from "../../hooks/usePointsBalance";
+
 import { fetchAvailableRewards } from "../../lib/rewards";
+
+import { redeemItems } from "../../lib/redemptions";
+
+const ACCENT = "#2F5D8A";
+
+const INK = "#1A2230";
+
+const MUTED = "#6B7A90";
 
 export interface RewardListProps {
   onAddHistoryItem: (item: RedemptionResult) => void;
+
   onAddToCart: (reward: RedeemReward) => void;
+
+  ListHeaderComponent?: React.ReactElement | null;
+
+  refreshing?: boolean;
+
+  onRefresh?: () => void;
+
+  listContentContainerStyle?: StyleProp<ViewStyle>;
 }
 
-// Placeholder "API call" for the redemption ITSELF — swap this for a real
-// POST /redemptions request once that endpoint exists on the backend.
-// Fetching the catalog below is already wired to the real database.
-function redeemRewardApi(reward: RedeemReward): Promise<RedemptionResult> {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const id = `RED-${Math.floor(10000 + Math.random() * 90000)}`;
-      const claimCode = generateClaimCode();
-      const now = new Date();
-      const expires = new Date(now);
-      expires.setDate(expires.getDate() + 3);
+export default function RewardList({
+  onAddHistoryItem,
 
-      resolve({
-        id,
-        claimCode,
-        qrValue: claimCode,
-        status: "pending_pickup",
-        redeemedAt: now.toISOString(),
-        expiresAt: expires.toISOString(),
-        pickupLocation: "CEMO Facility Redemption Counter",
-        reward: {
-          id: reward.id,
-          title: reward.title,
-          points: reward.points,
-          icon: reward.icon,
-        },
-      });
-    }, 1500);
-  });
-}
+  onAddToCart,
 
-export default function RewardList({ onAddHistoryItem, onAddToCart }: RewardListProps) {
-  const { balance, spend } = usePointsBalance();
-  const [selectedReward, setSelectedReward] = useState<RedeemReward | null>(null);
+  ListHeaderComponent,
+
+  refreshing = false,
+
+  onRefresh,
+
+  listContentContainerStyle,
+}: RewardListProps) {
+  const { balance, refresh: refreshBalance } = usePointsBalance();
+
+  const [selectedReward, setSelectedReward] = useState<RedeemReward | null>(
+    null,
+  );
 
   const [rewards, setRewards] = useState<RedeemReward[]>([]);
+
   const [loading, setLoading] = useState(true);
+
   const [error, setError] = useState<string | null>(null);
+
+  const [stale, setStale] = useState(false);
+
+  // Used only for explicit retries and pull-to-refresh.
 
   const loadRewards = useCallback(async () => {
     setLoading(true);
+
     setError(null);
+
     try {
-      const data = await fetchAvailableRewards();
-      setRewards(data);
+      const result = await fetchAvailableRewards();
+
+      setRewards(result.data);
+
+      setStale(result.stale);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load rewards.");
+      console.error("Failed to load rewards:", err);
+
+      setError("Couldn't load rewards. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // Initial fetch: state updates happen after an await, not synchronously
+
+  // from the effect. Ignore results if the component unmounts.
+
   useEffect(() => {
-    loadRewards();
-  }, [loadRewards]);
+    let cancelled = false;
 
-  const handleRedeemPress = (reward: RedeemReward) => {
-    if (reward.stockStatus === "Out of Stock") return;
-    setSelectedReward(reward);
-  };
+    const fetchInitialRewards = async () => {
+      try {
+        const result = await fetchAvailableRewards();
 
-  const handleConfirm = async (reward: RedeemReward): Promise<RedemptionResult> => {
-    const response = await redeemRewardApi(reward);
-    spend(reward.points);
+        if (cancelled) return;
+
+        setRewards(result.data);
+
+        setStale(result.stale);
+      } catch (err) {
+        if (cancelled) return;
+
+        console.error("Failed to load rewards:", err);
+
+        setError("Couldn't load rewards. Check your connection and try again.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void fetchInitialRewards();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleConfirm = async (
+    reward: RedeemReward,
+  ): Promise<RedemptionResult> => {
+    const response = await redeemItems([{ rewardId: reward.id, quantity: 1 }]);
+
+    await refreshBalance();
+
     onAddHistoryItem(response);
+
     return response;
   };
 
-  const handleClose = () => {
-    setSelectedReward(null);
+  const handleRefresh = useCallback(async () => {
+    await Promise.all([loadRewards(), Promise.resolve(onRefresh?.())]);
+  }, [loadRewards, onRefresh]);
+
+  const renderReward = ({ item }: { item: RedeemReward }) => {
+    const stock = getStockMeta(item.stock, item.stockStatus);
+    const unavailable = stock.isOutOfStock;
+
+    const stockCount = item.stock;
+
+    const lowStock =
+      !unavailable &&
+      stockCount !== undefined &&
+      stockCount > 0 &&
+      stockCount <= 5;
+
+    const stockLabel = unavailable
+      ? "Out of stock"
+      : stockCount === undefined
+        ? "Available"
+        : lowStock
+          ? `${stockCount} left`
+          : `${stockCount} available`;
+
+    const stockColor = unavailable
+      ? "#B45353"
+      : lowStock
+        ? "#B7791F"
+        : "#3D8A6A";
+
+    return (
+      <TouchableOpacity
+        style={[styles.card, unavailable && styles.disabledCard]}
+        activeOpacity={0.8}
+        disabled={unavailable}
+        onPress={() => setSelectedReward(item)}
+        accessibilityRole="button"
+        accessibilityLabel={`${item.title.replace(/\n/g, " ")}, ${item.points} points, ${stockLabel}`}
+        accessibilityState={{ disabled: unavailable }}
+      >
+        <View style={styles.imageContainer}>
+          {item.image ? (
+            <Image
+              source={{ uri: item.image }}
+              style={styles.productImage}
+              resizeMode="contain"
+            />
+          ) : (
+            <Text style={styles.productEmoji}>{item.icon}</Text>
+          )}
+        </View>
+
+        <View style={styles.productDetails}>
+          <View style={styles.productInfoRow}>
+            <Text style={styles.productTitle} numberOfLines={1}>
+              {item.title.replace(/\n/g, " ")}
+            </Text>
+            <Text
+              style={[styles.stockLabel, { color: stockColor }]}
+              numberOfLines={1}
+            >
+              {stockLabel}
+            </Text>
+          </View>
+
+          <View style={styles.cardFooter}>
+            <Text style={styles.points} numberOfLines={1}>
+              {item.points.toLocaleString()} pts
+            </Text>
+            <Ionicons
+              name="chevron-forward"
+              size={moderateScale(19)}
+              color={unavailable ? "#A7B3C2" : ACCENT}
+            />
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
   };
 
-  return (
+  const listHeader = (
     <>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>REDEEM REWARDS</Text>
+      <View style={styles.externalHeader}>{ListHeaderComponent}</View>
 
-        <Text
-          style={styles.headerSubtitle}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.8}
-        >
-          {balance.toLocaleString()} pts available
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Redeem Rewards</Text>
+
+        <Text style={styles.headerSubtitle}>
+          Explore available rewards from CEMO
         </Text>
       </View>
 
-      {loading ? (
-        <View style={styles.stateWrap}>
-          <ActivityIndicator size="large" color="#6EA4D7" />
-          <Text style={styles.stateText}>Loading rewards...</Text>
-        </View>
-      ) : error ? (
-        <View style={styles.stateWrap}>
-          <Text style={styles.stateText}>{error}</Text>
-          <TouchableOpacity style={styles.retryBtn} onPress={loadRewards}>
-            <Text style={styles.retryText}>Retry</Text>
+      {stale && <Text style={styles.staleText}>Offline data</Text>}
+
+      {error && rewards.length > 0 && (
+        <View style={styles.refreshError}>
+          <Text style={styles.refreshErrorText}>{error}</Text>
+
+          <TouchableOpacity
+            onPress={() => void loadRewards()}
+            accessibilityRole="button"
+          >
+            <Text style={styles.refreshRetryText}>Retry</Text>
           </TouchableOpacity>
         </View>
-      ) : rewards.length === 0 ? (
-        <View style={styles.stateWrap}>
-          <Text style={styles.stateText}>No rewards available right now.</Text>
-        </View>
-      ) : (
-        <View style={styles.grid}>
-          {rewards.map((item) => {
-            const outOfStock = item.stockStatus === "Out of Stock";
-
-            return (
-              <TouchableOpacity
-                key={item.id}
-                style={[styles.card, outOfStock && styles.cardDisabled]}
-                activeOpacity={outOfStock ? 1 : 0.85}
-                onPress={() => handleRedeemPress(item)}
-                disabled={outOfStock}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  outOfStock
-                    ? `${item.title.replace(/\n/g, " ")}, out of stock`
-                    : `Redeem ${item.title.replace(/\n/g, " ")} for ${item.points} points`
-                }
-              >
-                <View style={styles.iconBox}>
-                  {item.image ? (
-                    <Image source={{ uri: item.image }} style={styles.iconImage} />
-                  ) : (
-                    <Text style={styles.icon}>{item.icon}</Text>
-                  )}
-                </View>
-
-                <Text style={styles.title} numberOfLines={2}>
-                  {item.title}
-                </Text>
-
-                <View style={styles.footer}>
-                  {outOfStock ? (
-                    <Text style={styles.outOfStockText}>Out of stock</Text>
-                  ) : (
-                    <>
-                      <Text style={styles.points}>{item.points} pts</Text>
-                      <Text style={styles.arrow}>›</Text>
-                    </>
-                  )}
-                </View>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
       )}
+    </>
+  );
+
+  const emptyComponent = (
+    <View style={styles.emptyCard}>
+      {loading ? (
+        <ActivityIndicator color={ACCENT} size="large" />
+      ) : (
+        <Ionicons
+          name={error ? "cloud-offline-outline" : "gift-outline"}
+          size={moderateScale(34)}
+          color={ACCENT}
+        />
+      )}
+
+      <Text style={styles.emptyTitle}>
+        {loading
+          ? "Loading rewards..."
+          : error
+            ? "Unable to load rewards"
+            : "No rewards available"}
+      </Text>
+
+      <Text style={styles.emptyDescription}>
+        {loading
+          ? "Finding available items for you"
+          : (error ?? "Please check back for new rewards.")}
+      </Text>
+
+      {!loading && !!error && (
+        <TouchableOpacity
+          style={styles.retryButton}
+          onPress={() => void loadRewards()}
+          accessibilityRole="button"
+        >
+          <Text style={styles.retryButtonText}>Try again</Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+
+  return (
+    <>
+      <FlatList
+        data={rewards}
+        keyExtractor={(item) => item.id}
+        numColumns={2}
+        columnWrapperStyle={styles.columns}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={emptyComponent}
+        refreshing={refreshing}
+        onRefresh={handleRefresh}
+        contentContainerStyle={[styles.listContent, listContentContainerStyle]}
+        renderItem={renderReward}
+        showsVerticalScrollIndicator={false}
+      />
 
       <RedeemModal
         visible={selectedReward !== null}
@@ -174,141 +312,161 @@ export default function RewardList({ onAddHistoryItem, onAddToCart }: RewardList
         currentBalance={balance}
         onConfirm={handleConfirm}
         onAddToCart={onAddToCart}
-        onClose={handleClose}
+        onClose={() => setSelectedReward(null)}
       />
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  listContent: {
+    paddingHorizontal: scale(16),
+    paddingBottom: verticalScale(32),
+  },
+
+  externalHeader: { marginHorizontal: -scale(16) },
+
   header: {
-    marginTop: verticalScale(24),
-    marginBottom: verticalScale(16),
-    flexDirection: "row",
-    alignItems: "center",
+    marginTop: verticalScale(22),
+    marginBottom: verticalScale(18),
+    paddingHorizontal: scale(2),
   },
 
   headerTitle: {
-    flex: 1,
-    fontSize: moderateScale(15),
-    fontFamily: "Inter_700Bold",
-    color: "#8E9892",
+    fontSize: moderateScale(18),
+    fontWeight: "700",
+    color: INK,
+    marginBottom: verticalScale(5),
   },
 
   headerSubtitle: {
-    flexShrink: 1,
-    fontSize: moderateScale(13),
-    color: "#45A16C",
-    fontFamily: "Inter_600SemiBold",
-    textAlign: "right",
-    marginLeft: scale(10),
+    fontSize: moderateScale(12),
+    color: MUTED,
+    lineHeight: moderateScale(18),
   },
 
-  stateWrap: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: verticalScale(40),
+  staleText: {
+    alignSelf: "flex-start",
+    color: "#9A6700",
+    backgroundColor: "#FFF3D6",
+    paddingHorizontal: scale(10),
+    paddingVertical: verticalScale(6),
+    borderRadius: scale(8),
+    fontSize: moderateScale(11),
+    marginBottom: verticalScale(12),
   },
 
-  stateText: {
-    fontSize: moderateScale(13.5),
-    fontFamily: "Inter_600SemiBold",
-    color: "#8E9892",
-    textAlign: "center",
-    marginTop: verticalScale(10),
-  },
-
-  retryBtn: {
-    marginTop: verticalScale(14),
-    paddingHorizontal: scale(20),
-    paddingVertical: verticalScale(10),
-    backgroundColor: "#6EA4D7",
-    borderRadius: moderateScale(12),
-  },
-
-  retryText: {
-    color: "#FFF",
-    fontFamily: "Inter_700Bold",
-    fontSize: moderateScale(13.5),
-  },
-
-  grid: {
+  refreshError: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: "#FFF3F1",
+    borderRadius: scale(10),
+    padding: scale(12),
+    marginBottom: verticalScale(12),
+    gap: scale(10),
   },
+
+  refreshErrorText: { flex: 1, color: "#B45353", fontSize: moderateScale(11) },
+
+  refreshRetryText: {
+    color: ACCENT,
+    fontSize: moderateScale(12),
+    fontWeight: "700",
+  },
+
+  columns: { justifyContent: "space-between" },
 
   card: {
     width: "48%",
-    height: verticalScale(190),
     backgroundColor: "#FFFFFF",
-    borderRadius: moderateScale(22),
-    paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(18),
-    marginBottom: verticalScale(16),
+    borderRadius: scale(14),
+    padding: scale(9),
+    marginBottom: verticalScale(12),
     borderWidth: 1,
-    borderColor: "#EEF1F4",
-    shadowColor: "#000",
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 3,
+    borderColor: "#DDE4EE",
   },
-
-  cardDisabled: {
-    opacity: 0.5,
-  },
-
-  iconBox: {
-    width: moderateScale(82),
-    height: moderateScale(82),
-    backgroundColor: "#F5F5F3",
-    borderRadius: moderateScale(16),
-    justifyContent: "center",
+  disabledCard: { opacity: 0.55 },
+  imageContainer: {
+    width: "100%",
+    aspectRatio: 1.15,
+    borderRadius: scale(10),
+backgroundColor: "transparent",
     alignItems: "center",
-    alignSelf: "center",
+    justifyContent: "center",
     overflow: "hidden",
   },
-
-  iconImage: {
-    width: "100%",
-    height: "100%",
+  productImage: { width: "100%", height: "100%" },
+  productEmoji: { fontSize: moderateScale(38) },
+  productDetails: {
+    paddingHorizontal: scale(2),
+    paddingTop: verticalScale(9),
   },
-
-  icon: {
-    fontSize: moderateScale(44),
-  },
-
-  title: {
-    marginTop: verticalScale(10),
-    fontSize: moderateScale(15),
-    lineHeight: moderateScale(20),
-    fontFamily: "Inter_700Bold",
-    color: "#202124",
-    marginBottom: verticalScale(8),
-  },
-
-  points: {
-    color: "#4B9462",
-    fontFamily: "Inter_700Bold",
-    fontSize: moderateScale(15),
-  },
-
-  outOfStockText: {
-    color: "#C0392B",
-    fontFamily: "Inter_700Bold",
-    fontSize: moderateScale(13),
-  },
-
-  footer: {
+  productInfoRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
+    justifyContent: "space-between",
+    gap: scale(5),
+    minHeight: verticalScale(20),
+  },
+  productTitle: {
+    flex: 1,
+    fontSize: moderateScale(11.5),
+    fontWeight: "700",
+    color: INK,
+  },
+  stockLabel: {
+    flexShrink: 0,
+    fontSize: moderateScale(9),
+    fontWeight: "600",
+  },
+  cardFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "#E3E8EF",
+    marginTop: verticalScale(9),
+    paddingTop: verticalScale(8),
+  },
+  points: {
+    flexShrink: 1,
+    color: ACCENT,
+    fontSize: moderateScale(13),
+    fontWeight: "700",
+  },
+  emptyCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: scale(14),
+    borderWidth: 1,
+    borderColor: "#DDE4EE",
+    alignItems: "center",
+    paddingHorizontal: scale(20),
+    paddingVertical: verticalScale(36),
   },
 
-  arrow: {
-    fontSize: 24,
-    color: "#C6CBD2",
-    fontFamily: "Inter_700Bold",
+  emptyTitle: {
+    color: INK,
+    fontSize: moderateScale(14),
+    fontWeight: "700",
+    marginTop: verticalScale(12),
+    textAlign: "center",
   },
+
+  emptyDescription: {
+    color: MUTED,
+    fontSize: moderateScale(12),
+    lineHeight: moderateScale(18),
+    textAlign: "center",
+    marginTop: verticalScale(6),
+  },
+
+  retryButton: {
+    marginTop: verticalScale(16),
+    backgroundColor: ACCENT,
+    paddingHorizontal: scale(24),
+    paddingVertical: verticalScale(12),
+    borderRadius: scale(10),
+  },
+
+  retryButtonText: { color: "#FFFFFF", fontWeight: "700" },
 });

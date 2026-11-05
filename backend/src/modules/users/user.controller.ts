@@ -1,13 +1,24 @@
 import { Request, Response } from "express";
+import { isProfileComplete } from "../../lib/profile-completion";
+import { requireEnv } from "../../lib/required-env";
 
 export function projectUserMetadata(user: any) {
+  const isOwner = user && user.__isOwner !== false;
+
+  const publicEmail =
+    typeof user?.email === "string" &&
+    !user.email.endsWith("@phone.ecochain.internal")
+      ? user.email
+      : undefined;
+
   return {
     id: user.id,
     name: user.name,
-    email: user.email,
+    ...(isOwner && publicEmail ? { email: publicEmail } : {}),
     phone: user.phoneNumber,
     phoneNumberVerified: user.phoneNumberVerified,
     role: user.role || "user",
+    profileCompleted: isProfileComplete(user),
   };
 }
 
@@ -21,7 +32,8 @@ export const getProfile = (req: Request, res: Response) => {
 export const getDashboard = (req: Request, res: Response) => {
   res.json({
     success: true,
-    message: "Welcome to the EcoChain dashboard! Your session is authenticated and SMS verified.",
+    message:
+      "Welcome to the EcoLekta dashboard! Your session is authenticated and SMS verified.",
     user: projectUserMetadata(req.user),
   });
 };
@@ -29,15 +41,23 @@ export const getDashboard = (req: Request, res: Response) => {
 export const scanImage = async (req: Request, res: Response): Promise<void> => {
   try {
     const file = req.file;
+
     if (!file || !file.buffer) {
-      res.status(400).json({ error: "Bad Request", message: "An image file payload is required for detection." });
+      res.status(400).json({
+        error: "Bad Request",
+        message: "An image file payload is required for detection.",
+      });
+
       return;
     }
 
     const mlServiceUrl = process.env.ML_SERVICE_URL || "http://localhost:8000";
-    const mlApiKey = process.env.ML_SERVICE_API_KEY || "test_ml_service_secret";
+    const mlApiKey = requireEnv("ML_SERVICE_API_KEY");
 
-    const blob = new Blob([file.buffer], { type: file.mimetype || "application/octet-stream" });
+    const blob = new Blob([file.buffer], {
+      type: file.mimetype || "application/octet-stream",
+    });
+
     const formData = new FormData();
     formData.append("file", blob, file.originalname || "scan.jpg");
 
@@ -55,6 +75,7 @@ export const scanImage = async (req: Request, res: Response): Promise<void> => {
         error: "Inference Proxy Error",
         details: errText || mlRes.statusText,
       });
+
       return;
     }
 
@@ -62,6 +83,9 @@ export const scanImage = async (req: Request, res: Response): Promise<void> => {
     res.status(200).json(data);
   } catch (err: any) {
     console.error("Error proxying scanning request to ML microservice:", err);
-    res.status(502).json({ error: "Gateway Timeout or Unreachable ML Service", details: err.message });
+    res.status(502).json({
+      error: "Gateway Timeout or Unreachable ML Service",
+      details: err.message,
+    });
   }
 };

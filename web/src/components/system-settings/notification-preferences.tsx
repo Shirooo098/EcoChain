@@ -45,13 +45,14 @@ export function NotificationPreferences({ initial, onSave }: NotificationPrefere
 
   function handleSave() {
     onSave(prefs);
-    toast.success("Notification preferences saved.");
+    toast.success("Notification preferences saved (demo: not sent to the server).");
   }
+
 
   return (
     <SettingsSection
       title="Notifications"
-      description="Choose which system events notify you."
+      description="Choose which system events notify you. Demo: changes are not saved to the server."
       footer={<Button onClick={handleSave}>Save changes</Button>}
     >
       {ROWS.map((row) => (

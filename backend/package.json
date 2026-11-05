@@ -1,7 +1,7 @@
 {
   "name": "ecochain-backend",
   "version": "1.0.0",
-  "description": "EcoChain API using Express, TypeScript, Better-Auth, and Neon PostgreSQL",
+  "description": "EcoLekta API using Express, TypeScript, Better-Auth, and Neon PostgreSQL",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -12,8 +12,11 @@
     "auth:generate": "better-auth generate --config ./src/lib/auth.ts",
     "auth:migrate": "better-auth migrate --config ./src/lib/auth.ts",
     "seed:admin": "tsx src/scripts/seed-admin.ts",
+    "seed:kiosk": "tsx src/scripts/seed-kiosk.ts",
+    "cleanup:provisional-users": "tsx src/scripts/cleanup-provisional-users.ts",
     "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "lint": "oxlint"
   },
   "keywords": [
     "ecochain",
@@ -22,7 +25,7 @@
     "express",
     "typescript"
   ],
-  "author": "EcoChain Team",
+  "author": "EcoLekta Team",
   "license": "ISC",
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4",
@@ -33,17 +36,20 @@
     "drizzle-orm": "^0.45.2",
     "express": "^4.21.2",
     "multer": "^2.2.0",
-    "pg": "^8.13.3"
+    "pg": "^8.13.3",
+    "zod": "^4.3.6"
   },
   "devDependencies": {
     "@better-auth/cli": "^1.1.21",
+    "@oxlint/plugins": "1.90.0",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
     "@types/multer": "^2.2.0",
-    "@types/node": "^22.13.5",
+    "@types/node": "^22.20.1",
     "@types/pg": "^8.11.11",
     "@types/supertest": "^7.2.1",
     "drizzle-kit": "^0.31.10",
+    "oxlint": "1.90.0",
     "supertest": "^7.2.2",
     "tsx": "^4.19.3",
     "typescript": "^5.7.3",

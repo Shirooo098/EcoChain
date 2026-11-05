@@ -82,6 +82,7 @@ const FormItem = React.forwardRef<
     </FormItemContext.Provider>
   )
 })
+
 FormItem.displayName = "FormItem"
 
 const FormLabel = React.forwardRef<
@@ -93,12 +94,13 @@ const FormLabel = React.forwardRef<
   return (
     <Label
       ref={ref}
-      className={cn(error && "text-red-500 dark:text-red-400", className)}
+      className={cn(error && "text-destructive", className)}
       htmlFor={formItemId}
       {...props}
     />
   )
 })
+
 FormLabel.displayName = "FormLabel"
 
 const FormControl = React.forwardRef<
@@ -121,6 +123,7 @@ const FormControl = React.forwardRef<
     />
   )
 })
+
 FormControl.displayName = "FormControl"
 
 const FormDescription = React.forwardRef<
@@ -133,12 +136,13 @@ const FormDescription = React.forwardRef<
     <p
       ref={ref}
       id={formDescriptionId}
-      className={cn("text-xs text-slate-500 dark:text-slate-400", className)}
+      className={cn("text-xs text-muted-foreground", className)}
       style={{ display: props.children ? "block" : "none" }}
       {...props}
     />
   )
 })
+
 FormDescription.displayName = "FormDescription"
 
 const FormMessage = React.forwardRef<
@@ -156,13 +160,14 @@ const FormMessage = React.forwardRef<
     <p
       ref={ref}
       id={formMessageId}
-      className={cn("text-xs font-medium text-red-500 dark:text-red-400", className)}
+      className={cn("text-xs font-medium text-destructive", className)}
       {...props}
     >
       {body}
     </p>
   )
 })
+
 FormMessage.displayName = "FormMessage"
 
 export {

@@ -1,533 +1,425 @@
-
-import React, { useEffect, useRef, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Modal,
-  Pressable,
-} from "react-native";
-
-import {
-  scale,
-  verticalScale,
-  moderateScale,
-} from "react-native-size-matters";
-
+import React, { useCallback, useMemo, useRef, useState } from "react";
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { moderateScale, scale, verticalScale } from "react-native-size-matters";
 import Svg, { Circle } from "react-native-svg";
+import { Ionicons } from "@expo/vector-icons";
+import {
+  BottomSheetBackdrop,
+  BottomSheetBackdropProps,
+  BottomSheetModal,
+  BottomSheetScrollView,
+} from "@gorhom/bottom-sheet";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { typography } from "../../utils/typography";
 
-const DATA = [
-  { label: "PET Bottles", value: 22, color: "#A7D4FF" },
-  { label: "HDPE Bottles", value: 18, color: "#90E6C3" },
-  { label: "Tin Cans", value: 15, color: "#F4DD7D" },
-  { label: "Aluminum Cans", value: 12, color: "#E1A7F1" },
-  { label: "Paper Cups", value: 10, color: "#F2AECF" },
-  { label: "Plastic Cups", value: 9, color: "#FFB36B" },
-  { label: "Cardboards", value: 14, color: "#C8A97E" },
+const INK = "#1D1D1D";
+
+const SHADES = [
+  "#1D4E89",
+  "#2F6FAE",
+  "#4A8FD1",
+  "#6EA4D7",
+  "#8FBCE3",
+  "#B0D3EE",
+  "#D0E8F7",
 ];
 
-const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
+type Period = "Today" | "Week" | "Month";
 
+type Material = { label: string; count: number; kg: number; points: number };
 
-
-export default function Analytics() {
-
-  const scrollRef = useRef<ScrollView>(null);
-
-const duplicatedData = [...DATA, ...DATA];
-  const [modalVisible, setModalVisible] = useState(false);
-  const [monthModalVisible, setMonthModalVisible] = useState(false);
-
-  // TODO: Set the current month from Firebase or device date.
-  const [selectedMonth, setSelectedMonth] = useState("August");
-
-  const buttonRef = useRef<View>(null);
-
-  const [dropdownPosition, setDropdownPosition] = useState({
-    x: 0,
-    y: 0,
-  });
-
-  const size = moderateScale(280);
-  const strokeWidth = moderateScale(28);
-  const modalChartSize = moderateScale(130);
-  const modalChartStroke = moderateScale(18);
-
-  const renderChart = (chartSize: number, chartStroke: number) => {
-  const chartRadius = (chartSize - chartStroke) / 2;
-  const chartCircumference = 2 * Math.PI * chartRadius;
-
-  let offset = 0;
-
-  const gap = 10; // gap in pixels
-
-  return (
-    <Svg width={chartSize} height={chartSize}>
-
-  
-      {DATA.map((item, index) => {
-        const fullLength = (item.value / 100) * chartCircumference;
-        const visibleLength = Math.max(fullLength - gap, 0);
-
-        const circle = (
-          <Circle
-            key={index}
-            cx={chartSize / 2}
-            cy={chartSize / 2}
-            r={chartRadius}
-            fill="none"
-            stroke={item.color}
-            strokeWidth={chartStroke }
-            strokeLinecap="butt"
-            strokeDasharray={`${visibleLength} ${chartCircumference}`}
-            strokeDashoffset={-offset}
-            rotation="-90"
-            origin={`${chartSize / 2}, ${chartSize / 2}`}
-          />
-        );
-
-        offset += fullLength;
-
-        return circle;
-      })}
-
-      <Circle
-        cx={chartSize / 2}
-        cy={chartSize / 2}
-        r={chartRadius - chartStroke / 2}
-        fill="transparent"
-      />
-    </Svg>
-  );
+type PeriodData = {
+  kg: number;
+  points: number;
+  outgoingPoints: number | null;
+  materials: Material[];
 };
 
-  const scrollX = useRef(0);
+const PERIODS: Record<Period, PeriodData> = {
+  Today: {
+    kg: 2.1,
+    points: 45,
+    outgoingPoints: null,
+    materials: [
+      { label: "PET Bottles", count: 1, kg: 0.8, points: 18 },
+      { label: "Tin Cans", count: 1, kg: 0.5, points: 12 },
+      { label: "Cardboards", count: 1, kg: 0.8, points: 15 },
+    ],
+  },
+  Week: {
+    kg: 8.7,
+    points: 205,
+    outgoingPoints: null,
+    materials: [
+      { label: "PET Bottles", count: 4, kg: 2.8, points: 72 },
+      { label: "HDPE Bottles", count: 3, kg: 2.1, points: 51 },
+      { label: "Tin Cans", count: 2, kg: 1.1, points: 30 },
+      { label: "Cardboards", count: 2, kg: 1.8, points: 36 },
+      { label: "Paper Cups", count: 1, kg: 0.9, points: 16 },
+    ],
+  },
+  Month: {
+    kg: 30.6,
+    points: 676,
+    outgoingPoints: null,
+    materials: [
+      { label: "PET Bottles", count: 9, kg: 8.4, points: 180 },
+      { label: "HDPE Bottles", count: 8, kg: 6.9, points: 148 },
+      { label: "Tin Cans", count: 6, kg: 3.6, points: 96 },
+      { label: "Cardboards", count: 6, kg: 7.2, points: 92 },
+      { label: "Aluminum Cans", count: 5, kg: 2.4, points: 78 },
+      { label: "Paper Cups", count: 4, kg: 1.2, points: 44 },
+      { label: "Plastic Cups", count: 4, kg: 0.9, points: 38 },
+    ],
+  },
+};
 
-useEffect(() => {
-  const interval = setInterval(() => {
-    scrollX.current += 1;
+function assertPeriodTotals(period: Period, data: PeriodData) {
+  if (!__DEV__) return;
 
-    scrollRef.current?.scrollTo({
-      x: scrollX.current,
-      animated: false,
-    });
+  const totals = data.materials.reduce(
+    (summary, item) => ({
+      kg: summary.kg + item.kg,
+      points: summary.points + item.points,
+    }),
+    { kg: 0, points: 0 },
+  );
 
-    if (scrollX.current >= scale(700)) {
-      scrollX.current = 0;
+  console.assert(
+    Math.abs(totals.kg - data.kg) < 0.0001 && totals.points === data.points,
+    `${period} analytics totals do not match its material breakdown`,
+  );
+}
 
-      scrollRef.current?.scrollTo({
-        x: 0,
-        animated: false,
-      });
-    }
-  }, 25);
+export default function Analytics() {
+  const { height: SCREEN_HEIGHT } = useWindowDimensions();
+  const [period, setPeriod] = useState<Period>("Week");
+  const data = PERIODS[period];
+  const sheetRef = useRef<BottomSheetModal>(null);
 
-  return () => clearInterval(interval);
-}, []);
+  const total = useMemo(
+    () => data.materials.reduce((sum, item) => sum + item.count, 0),
+    [data],
+  );
+
+  assertPeriodTotals(period, data);
+
+  const backdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop
+        {...props}
+        appearsOnIndex={0}
+        disappearsOnIndex={-1}
+        opacity={0.45}
+      />
+    ),
+    [],
+  );
+
+  const ring = () => {
+    const size = moderateScale(112);
+    const stroke = moderateScale(12);
+    const radius = (size - stroke) / 2;
+    const circumference = 2 * Math.PI * radius;
+    const origin = `${size / 2},${size / 2}`;
+    let offset = 0;
+
+    return (
+      <Svg width={size} height={size}>
+        {data.materials.map((item, index) => {
+          const length = total ? (item.count / total) * circumference : 0;
+          const visibleLength = Math.max(length - 3, 0);
+
+          const node = (
+            <Circle
+              key={item.label}
+              cx={size / 2}
+              cy={size / 2}
+              r={radius}
+              fill="none"
+              stroke={SHADES[index % SHADES.length]}
+              strokeWidth={stroke}
+              strokeDasharray={`${visibleLength} ${circumference}`}
+              strokeDashoffset={-offset}
+              rotation="-90"
+              origin={origin}
+            />
+          );
+
+          offset += length;
+
+          return node;
+        })}
+      </Svg>
+    );
+  };
 
   return (
     <>
-      <View style={styles.container}>
-        <Text style={styles.title}>Analytics</Text>
-
-        {/* Chart */}
-        <View style={styles.chartContainer}>
-          {renderChart(size, strokeWidth)}
-
-          <View style={styles.center}>
-            <View style={styles.dropdownContainer}>
-              <Pressable
-                ref={buttonRef}
-                style={styles.monthButton}
-                onPress={() => {
-                  buttonRef.current?.measureInWindow((x, y, width, height) => {
-                    setDropdownPosition({
-                      x,
-                      y: y + height + verticalScale(8),
-                    });
-
-                    setMonthModalVisible(true);
-                  });
-                }}
+      <View className="bg-white" style={styles.card}>
+          <View className="flex-row items-baseline justify-between">
+          <Text className="text-[#1D1D1D]" style={styles.title}>Analytics</Text>
+        </View>
+        <View className="flex-row justify-between w-full bg-[#F1F3F5]" style={styles.segmented} accessibilityRole="tablist">
+          {(["Today", "Week", "Month"] as Period[]).map((item) => (
+            <Pressable
+              key={item}
+              onPress={() => setPeriod(item)}
+              className={`flex-1 items-center justify-center  ${period === item ? "bg-[#2F6FAE]" : undefined}`}
+              style={styles.segment}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: period === item }}
+              accessibilityLabel={`${item} analytics`}
+            >
+              <Text
+                className={`flex justify-center align-middle  ${period === item ? "text-white" : "text-[#8E9892]"}`}
+                style={styles.segmentText}
               >
-                <Text style={styles.month}>Deposits this {selectedMonth}</Text>
-                <Text style={styles.arrow}>▼</Text>
-              </Pressable>
-            </View>
-
-            {/* TODO: Replace with total deposits count from Firebase */}
-            <Text style={styles.count}>42</Text>
-          </View>
-        </View>
-
-        <View style={styles.legendWrapper}>
-  <Pressable onPress={() => setModalVisible(true)}>
-    <Text style={styles.seeAll}>See all</Text>
-  </Pressable>
-
-<ScrollView
-  ref={scrollRef}
-  horizontal
-  showsHorizontalScrollIndicator={false}
-  contentContainerStyle={styles.legendScroll}
-  decelerationRate="fast"
->
-  {duplicatedData.map((item, index) => (
-    <View
-      key={index}
-      style={[
-        styles.legendItem,
-        {
-          backgroundColor: "#fff", // same color with transparency
-          borderColor: item.color,
-        },
-      ]}
-    >
-      <View
-        style={[
-          styles.legendDot,
-          {
-            backgroundColor: item.color,
-          },
-        ]}
-      />
-
-      <Text style={styles.legendText}>
-  {item.label} {item.value}%
-</Text>
-    </View>
-  ))}
-</ScrollView>
-</View>
-      </View>
-
-      {/* Breakdown Modal */}
-      <Modal visible={modalVisible} transparent animationType="fade">
-  <View style={styles.modalOverlay}>
-    <View style={styles.modalCard}>
-      <Pressable
-        style={styles.closeIcon}
-        onPress={() => setModalVisible(false)}
-      >
-        <Text style={styles.closeIconText}>✕</Text>
-      </Pressable>
-      <Text style={styles.modalTitle}>Analytics Breakdown</Text>
-
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.modalContent}
-      >
-        {/* Left side */}
-        <View style={styles.leftColumn}>
-          <View style={{ alignItems: "center" }}>
-            {renderChart(modalChartSize, modalChartStroke)}
-
-            <View style={styles.modalCenter}>
-              <Text style={styles.modalCount}>42</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Right side */}
-        <View style={styles.rightColumn}>
-          {DATA.map((item, index) => (
-            <View key={index} style={styles.modalLegend}>
-              <View
-                style={[styles.legendDot, { backgroundColor: item.color }]}
-              />
-              <Text style={styles.modalLegendText} numberOfLines={1}>
-                {item.label}
+                {item}
               </Text>
-              <Text style={styles.modalLegendValue}>{item.value}%</Text>
-            </View>
+            </Pressable>
           ))}
         </View>
-      </ScrollView>
-    </View>
-  </View>
-</Modal>
-
-      {/* Month Picker Modal */}
-      <Modal visible={monthModalVisible} transparent animationType="fade">
-        <Pressable
-          style={styles.monthModalOverlay}
-          onPress={() => setMonthModalVisible(false)}
-        >
-          <View
-            style={[
-              styles.monthModal,
-              {
-                position: "absolute",
-                top: dropdownPosition.y,
-                left: dropdownPosition.x,
-              },
-            ]}
-          >
-            <ScrollView showsVerticalScrollIndicator={false}>
-              {MONTHS.map((month) => (
-                <Pressable
-                  key={month}
-                  style={styles.monthItem}
-                  onPress={() => {
-                    setSelectedMonth(month);
-                    // TODO: Fetch analytics from Firebase.
-                    setMonthModalVisible(false);
-                  }}
-                >
-                  <Text style={styles.monthItemText}>{month}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
+        <View className="flex-col items-center sm:flex-row" style={styles.body}>
+          <View className="w-full items-center justify-center sm:w-[55%]">
+            <View className="items-center justify-center" style={styles.ringWrap}>
+              {ring()}
+              <View className="absolute items-center">
+                <Text className="text-[#1D1D1D]" style={styles.total}>{total}</Text>
+                <Text className="text-[#8E9892]" style={styles.label}>materials</Text>
+                <Text className="text-[#8E9892]" style={styles.kgCaption}>{data.kg.toFixed(1)}kg</Text>
+              </View>
+            </View>
+            <Pressable
+              onPress={() => sheetRef.current?.present()}
+              className="justify-center"
+              style={styles.seeAll}
+              accessibilityRole="button"
+              accessibilityLabel="See all material details"
+            >
+              <Text className="text-[#2F6FAE] underline">See all</Text>
+            </Pressable>
           </View>
-        </Pressable>
-      </Modal>
+          <View className="w-full flex-row gap-2 sm:w-[45%]" accessibilityLabel={`${period} points summary`}>
+            <View
+              className="flex-1 rounded-xl bg-[#F5F9FC] p-2"
+              accessible
+              accessibilityRole="summary"
+              accessibilityLabel={`${data.points} incoming points earned for ${period}`}
+            >
+              <Text className="text-[#8E9892]" style={styles.incomingTitle}>Incoming</Text>
+              <Text className="text-[#1D1D1D]" style={styles.points}>{data.points}</Text>
+              <Text className="text-[#8E9892]" style={styles.pointsLabel}>points earned</Text>
+              <Text className="text-[#2F6FAE]" style={styles.period}>{period}</Text>
+            </View>
+            <View
+              className="flex-1 rounded-xl bg-[#F8F8F8] p-2"
+              accessible
+              accessibilityRole="summary"
+              accessibilityLabel={`${period} outgoing points are not available yet`}
+            >
+              <Text className="text-[#8E9892]" style={styles.incomingTitle}>Outgoing</Text>
+              <Text className="text-[#1D1D1D]" style={styles.points}>{data.outgoingPoints ?? "—"}</Text>
+              <Text className="text-[#8E9892]" style={styles.pointsLabel}>Not available yet</Text>
+            </View>
+          </View>
+        </View>
+      </View>
+      <BottomSheetModal
+        ref={sheetRef}
+        index={0}
+        enableDynamicSizing
+        maxDynamicContentSize={SCREEN_HEIGHT * 0.65}
+        enablePanDownToClose
+        backdropComponent={backdrop}
+        handleIndicatorStyle={styles.handle}
+        backgroundStyle={styles.sheet}
+      >
+        <BottomSheetScrollView contentContainerStyle={styles.sheetContent}>
+          <SafeAreaView edges={["bottom"]}>
+            <View className="flex-row justify-between" style={styles.sheetHeader}>
+              <View>
+                <Text style={typography.sectionTitle}>
+  Analytics
+</Text>
+                <Text className="text-[#1D1D1D]" style={styles.sheetTitle}>Analytics Breakdown</Text>
+              </View>
+              <Pressable
+                className="items-center justify-center bg-[#F5F9FC]"
+                style={styles.close}
+                onPress={() => sheetRef.current?.dismiss()}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+              >
+                <Ionicons name="close" size={moderateScale(22)} color={INK} />
+              </Pressable>
+            </View>
+            <View className="mb-5 flex-row gap-2.5">
+              <Stat value={String(total)} label="materials" />
+              <Stat value={`${data.kg.toFixed(1)}kg`} label="total" />
+              <Stat value={String(data.points)} label="points" />
+            </View>
+            {data.materials.map((item, index) => {
+              const percentage = total ? (item.count / total) * 100 : 0;
+
+              return (
+                <View key={item.label} style={styles.material}>
+                  <View className="flex-row justify-between">
+                    <View className="flex-row items-center">
+                      <View
+                        style={[
+                          styles.dot,
+                          { backgroundColor: SHADES[index % SHADES.length] },
+                        ]}
+                      />
+                      <Text>{item.label}</Text>
+                    </View>
+                    <Text>{Math.round(percentage)}%</Text>
+                  </View>
+                  <Text style={styles.subtext}>
+                    {item.count} - {item.kg.toFixed(1)}kg - +{item.points}{" "}
+                    points
+                  </Text>
+                  <View className="overflow-hidden rounded-[3px] bg-[#EEF1F4]" style={styles.track}>
+                    <View
+                      className="h-full rounded-[3px]"
+                      style={[
+                        {
+                          width: `${percentage}%`,
+                          backgroundColor: SHADES[index % SHADES.length],
+                        },
+                      ]}
+                    />
+                  </View>
+                </View>
+              );
+            })}
+          </SafeAreaView>
+        </BottomSheetScrollView>
+      </BottomSheetModal>
     </>
   );
 }
 
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <View className="flex-1 items-center bg-[#EAF2FC]" style={styles.stat}>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: {
-    paddingVertical: verticalScale(20),
+  card: {
+    marginHorizontal: scale(16),
+    marginVertical: verticalScale(10),
+    padding: moderateScale(16),
+    borderRadius: moderateScale(12),
+    elevation: 3,
   },
-
   title: {
-    fontSize: moderateScale(24),
-    fontFamily: "Inter_700Bold",
-    marginBottom: verticalScale(10),
-    marginLeft: scale(15),
-  },
-
-  chartContainer: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  center: {
-    position: "absolute",
-    alignItems: "center",
-    zIndex: 1,
-  },
-
-  month: {
-    fontSize: moderateScale(16),
-    color: "#666",
-    marginBottom: verticalScale(10),
-    fontFamily: "Inter_500Medium",
-  },
-
-  count: {
-    fontSize: moderateScale(56),
-    color: "#333",
-    fontFamily: "Inter_300Light",
-  },
-
-legendWrapper: {
-  marginTop: verticalScale(12),
-},
-
-legendScroll: {
-  paddingLeft: scale(15),
-  paddingRight: scale(15),
-  alignItems: "center",
-  gap: scale(10),
-},
-
-legendItem: {
-  flexDirection: "row",
-  alignItems: "center",
-
-  paddingHorizontal: scale(14),
-  paddingVertical: verticalScale(7),
-
-  borderRadius: moderateScale(50),
-
-  borderWidth: 1,
-},
-
-legendDot: {
-  width: moderateScale(8),
-  height: moderateScale(8),
-  borderRadius: moderateScale(4),
-  marginRight: scale(6),
-},
-
-legendText: {
-  fontSize: moderateScale(13),
-  fontFamily: "Inter_600SemiBold",
-  color: "#080808", // White text
-},
-
-  seeAll: {
-    alignSelf: "flex-end",
-    marginBottom: verticalScale(8),
-    marginRight: scale(15),
-    color: "#4A90E2",
-    fontFamily: "Inter_600SemiBold",
-  },
-
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  modalCard: {
-    width: "95%",
-    maxHeight: "85%",
-    backgroundColor: "white",
-    borderRadius: moderateScale(20),
-    padding: moderateScale(20),
-    overflow: "hidden",
-  },
-
-  modalTitle: {
-    width: "100%",
-    textAlign: "center",
     fontSize: moderateScale(20),
     fontFamily: "Inter_700Bold",
-    paddingTop: verticalScale(6),
-    paddingBottom: verticalScale(16),
   },
-
-  modalContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    flexGrow: 1,
+  segmented: {
+    borderRadius: moderateScale(9),
+    marginTop: verticalScale(12),
+    padding: scale(3),
   },
-
-  leftColumn: {
-    flex: 0.65,
-    justifyContent: "center",
-    paddingRight: scale(1),
+  segment: {
+    minHeight: moderateScale(35),
+    borderRadius: moderateScale(7),
   },
-
-  rightColumn: {
-    flex: 0.6,
-    justifyContent: "center",
-    paddingLeft: scale(20),
-  },
-
-  modalLegend: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: verticalScale(12),
-    gap: scale(6),
-  },
-
-  modalLegendText: {
-    flex: 1,
+  segmentText: {
     fontSize: moderateScale(12),
-    fontFamily: "Inter_400Regular",
   },
-
-  modalLegendValue: {
-    fontSize: moderateScale(12),
-    minWidth: scale(28),
-    textAlign: "right",
-    fontFamily: "Inter_600SemiBold",
+  body: {
+    marginTop: verticalScale(16),
   },
-
-  modalCenter: {
-    position: "absolute",
-    top: "50%",
-    left: "50%",
-    transform: [
-      { translateX: moderateScale(-20) },
-      { translateY: moderateScale(-20) },
-    ],
+  ringWrap: {
+    width: moderateScale(112),
+    height: moderateScale(112),
   },
-
-  modalCount: {
-    fontSize: moderateScale(32),
-    fontFamily: "Inter_300Light",
+  total: {
+    fontSize: moderateScale(25),
+    fontFamily: "Inter_700Bold",
   },
-
-  closeButton: {
-    marginTop: verticalScale(20),
-    alignSelf: "center",
-    backgroundColor: "#4A90E2",
-    paddingHorizontal: scale(25),
-    paddingVertical: verticalScale(10),
-    borderRadius: moderateScale(10),
+  label: {
+    fontSize: moderateScale(10),
   },
-
-  closeText: {
-    color: "white",
-    fontFamily: "Inter_600SemiBold",
+  kgCaption: {
+    fontSize: moderateScale(11),
   },
-
-  monthModalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.25)",
+  seeAll: {
+    minHeight: moderateScale(44),
   },
-
-  monthModal: {
-    width: scale(140),
-    maxHeight: verticalScale(160),
-    backgroundColor: "white",
-    borderRadius: moderateScale(12),
-    paddingVertical: verticalScale(6),
-
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: verticalScale(2),
-    },
-    shadowOpacity: 0.15,
-    shadowRadius: moderateScale(6),
-    elevation: 8,
+  incomingTitle: {
+    fontSize: moderateScale(13),
   },
-
-  monthItem: {
-    paddingVertical: verticalScale(8),
+  points: {
+    fontSize: moderateScale(30),
+    fontFamily: "Inter_700Bold",
   },
-
-  monthItemText: {
-    textAlign: "center",
-    fontSize: moderateScale(15),
-    fontFamily: "Inter_500Medium",
+  pointsLabel: {
+    fontSize: moderateScale(11),
   },
-
-  dropdownContainer: {
-    alignItems: "center",
-    position: "relative",
-    zIndex: 1000,
+  period: {
+    marginTop: verticalScale(14),
   },
-
-  monthButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: scale(4),
+  sheet: {
+    backgroundColor: "#FFF",
+    borderTopLeftRadius: moderateScale(24),
+    borderTopRightRadius: moderateScale(24),
   },
-
-  arrow: {
-    color: "#666",
-    fontSize: moderateScale(14),
-    paddingBottom: verticalScale(8),
-    fontFamily: "Inter_500Medium",
+  handle: {
+    backgroundColor: "#E2E4E1",
+    width: scale(40),
   },
-
-  closeIcon: {
-    position: "absolute",
-    top: verticalScale(17),
-    left: scale(15),
-    zIndex: 1,
-    width: moderateScale(36),
-    height: verticalScale(36),
+  sheetContent: {
+    padding: scale(20),
+    paddingBottom: verticalScale(24),
+  },
+  sheetHeader: {
+    marginBottom: verticalScale(18),
+  },
+  eyebrow: {
+    fontSize: moderateScale(11),
+  },
+  sheetTitle: {
+    fontSize: moderateScale(20),
+    fontFamily: "Inter_700Bold",
+  },
+  close: {
+    width: moderateScale(44),
+    height: moderateScale(44),
     borderRadius: moderateScale(18),
-    justifyContent: "center",
-    alignItems: "center",
   },
-
-  closeIconText: {
-    fontSize: moderateScale(24),
-    color: "#666",
-    fontFamily: "Inter_600SemiBold",
+  stat: {
+    paddingVertical: verticalScale(12),
+    borderRadius: moderateScale(12),
+  },
+  statValue: {
+    fontFamily: "Inter_700Bold",
+    fontSize: moderateScale(18),
+  },
+  statLabel: {
+    fontSize: moderateScale(11),
+  },
+  material: {
+    marginBottom: verticalScale(15),
+  },
+  dot: {
+    width: moderateScale(8),
+    height: moderateScale(8),
+    borderRadius: moderateScale(4),
+    marginRight: scale(6),
+  },
+  subtext: {
+    fontSize: moderateScale(12),
+    marginVertical: verticalScale(4),
+  },
+  track: {
+    height: verticalScale(6),
   },
 });

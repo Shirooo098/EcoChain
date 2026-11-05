@@ -2,12 +2,17 @@ import { Router } from "express";
 import { adminRouter } from "./admin/admin.routes";
 import { userRouter } from "./users/user.routes";
 import { moderationRouter } from "./moderation/moderation.routes";
-import { announcementRouter } from "./announcements/announcement.routes";
+import { submissionsRouter } from "./submissions/submissions.routes";
+import { auditLogRouter } from "./audit-log/audit.routes";
 
 export const protectedRouter = Router();
 
-// Mount all domain routers — each is self-contained with its own requireAuth
-protectedRouter.use(adminRouter);
+protectedRouter.use("/admin", adminRouter);
+
+protectedRouter.use("/admin/audit-log", auditLogRouter);
+
 protectedRouter.use(userRouter);
+
 protectedRouter.use(moderationRouter);
-protectedRouter.use(announcementRouter);
+
+protectedRouter.use(submissionsRouter);

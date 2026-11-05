@@ -18,13 +18,14 @@ export function GeneralSettingsForm({ initial, onSave }: GeneralSettingsFormProp
 
   function handleSave() {
     onSave(settings);
-    toast.success("General settings saved.");
+    toast.success("General settings saved (demo: not sent to the server).");
   }
+
 
   return (
     <SettingsSection
       title="General"
-      description="Organization identity and points-to-currency conversion."
+      description="Organization identity and points-to-currency conversion. Demo: changes are not saved to the server."
       footer={<Button onClick={handleSave}>Save changes</Button>}
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

@@ -9,19 +9,15 @@ export interface AuditLogTableProps {
 }
 
 const actionConfig: Record<AuditActionType, { label: string; className: string }> = {
-  create: { label: "Create", className: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
-  update: { label: "Update", className: "bg-blue-500/10 text-blue-600 dark:text-blue-400" },
-  delete: { label: "Delete", className: "bg-red-500/10 text-red-600 dark:text-red-400" },
-  login: { label: "Login", className: "bg-muted text-muted-foreground" },
-  approval: { label: "Approval", className: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
-  export: { label: "Export", className: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
-  access_denied: { label: "Access Denied", className: "bg-red-500/10 text-red-600 dark:text-red-400" },
+  update: { label: "Update", className: "bg-info/10 text-info" },
+  delete: { label: "Delete", className: "bg-destructive/10 text-destructive" },
+  kiosk_quarantine: { label: "Kiosk quarantine", className: "bg-warning/10 text-warning" },
 }
 
 export const AuditLogTable: React.FC<AuditLogTableProps> = ({ entries }) => {
   return (
     <Card>
-      <CardContent className="p-4">
+      <CardContent className="p-4 space-y-4">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -30,11 +26,16 @@ export const AuditLogTable: React.FC<AuditLogTableProps> = ({ entries }) => {
                 <th className="pb-2 font-medium">User</th>
                 <th className="pb-2 font-medium">Action</th>
                 <th className="pb-2 font-medium">Target</th>
+                <th className="pb-2 font-medium">IP address</th>
               </tr>
             </thead>
             <tbody>
               {entries.map((entry) => {
-                const config = actionConfig[entry.actionType]
+                const config = actionConfig[entry.actionType as AuditActionType] ?? {
+                  label: entry.actionType,
+                  className: "bg-muted text-muted-foreground",
+                }
+
                 return (
                   <tr key={entry.id} className="border-b border-border last:border-0">
                     <td className="py-3 text-muted-foreground whitespace-nowrap">
@@ -54,8 +55,8 @@ export const AuditLogTable: React.FC<AuditLogTableProps> = ({ entries }) => {
                         <span className="text-muted-foreground">{entry.action}</span>
                       </div>
                     </td>
-                    <td className="py-">{entry.target}</td>
-
+                    <td className="py-3">{entry.target}</td>
+                    <td className="py-3 whitespace-nowrap">{entry.ipAddress ?? "Hidden"}</td>
                   </tr>
                 )
               })}
@@ -69,6 +70,7 @@ export const AuditLogTable: React.FC<AuditLogTableProps> = ({ entries }) => {
             </tbody>
           </table>
         </div>
+
       </CardContent>
     </Card>
   )

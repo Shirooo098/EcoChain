@@ -1,10 +1,15 @@
 import { Router } from "express";
-import { requireAuth } from "../../middleware/auth.middleware";
-import { getAnnouncements } from "./announcement.controller";
+import { requireCompletedMobileUser, requireAuth, requireWebGovernance, requireModeratorOrAdmin } from "../../middleware/auth.middleware";
+import { listMyAnnouncements, createAnnouncement, listAnnouncementHistory } from "./announcement.controller";
 
-export const announcementRouter = Router();
+export const announcementsRouter = Router();
 
-announcementRouter.use(requireAuth);
+announcementsRouter.get(
+  "/mine",
+  requireCompletedMobileUser,
+  listMyAnnouncements,
+);
 
-announcementRouter.get("/announcements", getAnnouncements);
-// TODO: Implement other CRUD routes (POST, PATCH, DELETE)
+announcementsRouter.get("/", requireAuth, requireWebGovernance, requireModeratorOrAdmin, listAnnouncementHistory);
+
+announcementsRouter.post("/", requireAuth, requireWebGovernance, requireModeratorOrAdmin, createAnnouncement);

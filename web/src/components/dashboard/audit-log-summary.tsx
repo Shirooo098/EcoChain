@@ -18,7 +18,7 @@ export const AuditLogSummary: React.FC<AuditLogSummaryProps> = ({ entries }) => 
         </CardTitle>
         <Link
           to="/audit-log"
-          className="text-xs text-primary hover:underline ui-label"
+          className="text-xs text-link hover:underline ui-label"
         >
           View all
         </Link>

@@ -13,11 +13,11 @@ interface RewardCardProps {
 function stockBadgeClass(stockStatus: Reward["stockStatus"]) {
   switch (stockStatus) {
     case "In Stock":
-      return "bg-emerald-100 text-emerald-700 hover:bg-emerald-100";
+      return "bg-success/10 text-success hover:bg-success/10";
     case "Limited Stock":
-      return "bg-amber-100 text-amber-700 hover:bg-amber-100";
+      return "bg-warning/10 text-warning hover:bg-warning/10";
     case "Out of Stock":
-      return "bg-red-100 text-red-700 hover:bg-red-100";
+      return "bg-destructive/10 text-destructive hover:bg-destructive/10";
   }
 }
 
@@ -61,7 +61,7 @@ export function RewardCard({ reward, onEdit, onDelete }: RewardCardProps) {
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-2">
-        <span className="font-semibold text-emerald-600">{reward.points} pts</span>
+        <span className="font-semibold text-success">{reward.points} pts</span>
         <div className="flex items-center gap-1.5">
           <Badge variant="outline" className={stockBadgeClass(reward.stockStatus)}>
             {reward.stockStatus}
@@ -70,7 +70,7 @@ export function RewardCard({ reward, onEdit, onDelete }: RewardCardProps) {
             variant={reward.status === "Active" ? "default" : "secondary"}
             className={
               reward.status === "Active"
-                ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100"
+                ? "bg-success/10 text-success hover:bg-success/10"
                 : ""
             }
           >

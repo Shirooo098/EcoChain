@@ -1,17 +1,16 @@
 import { Award, Medal, Trophy, type LucideIcon } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
+import { Avatar } from "@/components/ui/avatar";
 
-import type { IndividualEntry } from "@/types/leaderboard";
+import type { LeaderboardUser } from "@/types/leaderboard";
 
 interface TopPerformersProps {
-  entries: IndividualEntry[]; // needs at least ranks 1-3 present
+  entries: LeaderboardUser[];
 }
 
 export function TopPerformers({ entries }: TopPerformersProps) {
-  const first = entries.find((e) => e.rank === 1);
-  const second = entries.find((e) => e.rank === 2);
-  const third = entries.find((e) => e.rank === 3);
+  const [first, second, third] = entries;
 
   if (!first || !second || !third) return null;
 
@@ -39,7 +38,7 @@ function PodiumCard({
   tone,
   highlighted,
 }: {
-  entry: IndividualEntry;
+  entry: LeaderboardUser;
   icon: LucideIcon;
   tone: "gold" | "silver" | "bronze";
   highlighted?: boolean;
@@ -65,10 +64,15 @@ function PodiumCard({
       <span className={`flex size-8 items-center justify-center rounded-full ${iconTone}`}>
         <Icon className="size-4" />
       </span>
-      <div className="size-14 rounded-full bg-muted" />
+      <Avatar
+        src={entry.avatar ?? undefined}
+        alt=""
+        fallback={entry.name.slice(0, 1)}
+        className="size-14"
+      />
       <div>
         <p className="text-sm font-semibold text-foreground">{entry.name}</p>
-        <p className="text-xs text-muted-foreground">{entry.barangay}</p>
+        <p className="text-xs text-muted-foreground">{entry.barangay || "Not shared"}</p>
       </div>
       <p className="text-lg font-bold text-foreground">{entry.points.toLocaleString()}</p>
       <p className="text-xs text-muted-foreground">points</p>

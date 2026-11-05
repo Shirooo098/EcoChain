@@ -17,9 +17,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     queryKey: ["session"],
     queryFn: async () => {
       const res = await authClient.getSession()
+
       if (res?.error || !res?.data) {
         return null
       }
+
       return res.data as unknown as { user: User; session: Session }
     },
   })
@@ -56,8 +58,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
 export const useAuthContext = () => {
   const context = useContext(AuthContext)
+
   if (!context) {
     throw new Error("useAuthContext must be used within an AuthProvider")
   }
+
   return context
 }

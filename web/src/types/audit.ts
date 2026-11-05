@@ -1,11 +1,9 @@
 export type AuditActionType =
-  | "create"
   | "update"
   | "delete"
-  | "login"
-  | "approval"
-  | "export"
-  | "access_denied"
+  | "kiosk_quarantine"
+
+export type AuditActorRole = "admin" | "moderator"
   
 
 export interface AuditLogEntry {
@@ -13,10 +11,10 @@ export interface AuditLogEntry {
   timestamp: string
   actor: {
     name: string
-    role: string
+    role: AuditActorRole
   }
-  actionType: AuditActionType
+  actionType: string
   action: string
   target: string
-  ipAddress: string
+  ipAddress: string | null
 }

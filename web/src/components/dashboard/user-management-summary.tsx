@@ -27,7 +27,7 @@ export const UserManagementSummary: React.FC<UserManagementSummaryProps> = ({
         </CardTitle>
         <Link
           to="/user-management"
-          className="text-xs text-primary hover:underline ui-label"
+          className="text-xs text-link hover:underline ui-label"
         >
           View all
         </Link>

@@ -23,6 +23,7 @@ export type RedemptionLineItem = {
   title: string;
   points: number;
   icon: string;
+  image?: string;   // NEW
   quantity: number;
 };
 
@@ -39,6 +40,7 @@ export type RedemptionResult = {
     title: string;
     points: number;
     icon: string;
+    image?: string;   // NEW
   };
   items?: RedemptionLineItem[];
 };

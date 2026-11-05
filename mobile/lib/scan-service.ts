@@ -1,18 +1,27 @@
-import { getStoredToken } from "./auth-client";
+import { getStoredToken } from "./token-store";
+import {
+  parseDetectionResults,
+  ParsedDetectionItem,
+} from "../utils/scan-mapper";
 
 const baseURL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:5000";
 
 /**
  * Uploads a captured camera still frame to the core backend scanning gateway
  * over an authenticated connection using the User's active session token.
- * 
+ *
  * @param imageUri Local file URI of the captured static photograph snapshot
- * @returns Raw parsed JSON response from the scanning gateway
+ * @returns Array of parsed detection results mapped with consumer terminology and bounding box dimensions
  */
-export async function uploadScanImage(imageUri: string): Promise<any> {
+export async function uploadScanImage(
+  imageUri: string,
+): Promise<ParsedDetectionItem[]> {
   const token = await getStoredToken();
+
   if (!token) {
-    throw new Error("Authentication required: No active user session token found.");
+    throw new Error(
+      "Authentication required: No active user session token found.",
+    );
   }
 
   const formData = new FormData();
@@ -24,6 +33,7 @@ export async function uploadScanImage(imageUri: string): Promise<any> {
 
   const response = await fetch(`${baseURL}/api/v1/user/scan`, {
     method: "POST",
+    credentials: "omit",
     headers: {
       Authorization: `Bearer ${token}`,
     },
@@ -33,18 +43,25 @@ export async function uploadScanImage(imageUri: string): Promise<any> {
   if (!response.ok) {
     const errText = await response.text().catch(() => "");
     let displayMessage = `Server responded with status code ${response.status} (${response.statusText || "Error"})`;
+
     try {
       const errJson = JSON.parse(errText);
+
       if (errJson.message || errJson.error || errJson.details) {
         displayMessage = `${errJson.error ? errJson.error + ": " : ""}${errJson.details || errJson.message}`;
       }
     } catch {
       if (errText) displayMessage = errText;
     }
-    throw new Error(`Scanning Gateway Error (${response.status}): ${displayMessage}`);
+
+    throw new Error(
+      `Scanning Gateway Error (${response.status}): ${displayMessage}`,
+    );
   }
 
-  return response.json();
+  const data = await response.json();
+
+  return parseDetectionResults(data);
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -87,70 +104,50 @@ export type Photo = {
 
 export type Status = "idle" | "capturing" | "classifying" | "result";
 
-// Maps material labels returned by your backend to a color + friendly copy.
+// Maps material labels returned by your backend to friendly copy.
 // These keys must match whatever labels your model actually returns.
 export const MATERIAL_META: Record<
   MaterialLabel,
-  { label: string; color: string; points: number; tip: string }
+  { label: string; tip: string }
 > = {
   pet_bottle: {
     label: "PET Bottle",
-    color: "#74B2DA",
-    points: 10,
     tip: "Rinse out any residual liquids and compress before placing in plastics bin.",
   },
   hdpe_bottle: {
     label: "HDPE Bottle",
-    color: "#4FA6D9",
-    points: 10,
     tip: "Rinse container and replace cap securely before recycling.",
   },
   hdpe: {
     label: "HDPE Container",
-    color: "#4FA6D9",
-    points: 10,
     tip: "Rinse container and replace cap securely before recycling.",
   },
   tin_can: {
     label: "Tin Can",
-    color: "#B8FF3D",
-    points: 15,
     tip: "Rinse thoroughly to remove food remains before sorting with scrap metals.",
   },
   aluminum_can: {
     label: "Aluminum Can",
-    color: "#B8FF3D",
-    points: 15,
     tip: "Empty contents completely. Crushed cans are fully recyclable!",
   },
   plastic_can: {
     label: "Plastic Can",
-    color: "#9BDB4D",
-    points: 10,
     tip: "Rinse container thoroughly before sorting with recyclable plastics.",
   },
   paper_cup: {
     label: "Paper Cup",
-    color: "#E0C56B",
-    points: 5,
     tip: "Remove plastic lid if applicable and ensure cup is completely empty and dry.",
   },
   plastic_cup: {
     label: "Plastic Cup",
-    color: "#8FD1C9",
-    points: 8,
     tip: "Rinse clear plastic cups and sort into dedicated plastics receptacle.",
   },
   cardboard: {
     label: "Cardboard",
-    color: "#D9A857",
-    points: 5,
     tip: "Flatten boxes completely and remove packaging tape.",
   },
   unknown: {
     label: "Not recognized",
-    color: "#FF6B6B",
-    points: 0,
     tip: "We did not identify recyclable materials. Please reposition the item cleanly in good light.",
   },
 };
@@ -194,43 +191,27 @@ async function classifyRecyclableMock(photo: Photo): Promise<ScanResult> {
 
 // REAL implementation — wired up to the authenticated ML service scanning gateway.
 async function classifyRecyclableLive(photo: Photo): Promise<ScanResult> {
-  const data = await uploadScanImage(photo.uri);
+  const detections = await uploadScanImage(photo.uri);
 
-  let detections: any[] = [];
-  if (Array.isArray(data?.detections)) {
-    detections = data.detections;
-  } else if (Array.isArray(data)) {
-    detections = data;
-  } else if (data?.bounding_box && (data?.class_name || data?.className)) {
-    detections = [data];
-  }
-
-  if (detections.length === 0) {
+  if (!detections || detections.length === 0) {
     return { material: "unknown", confidence: 0 };
   }
 
   // Pick highest confidence item from detections array
   const best = detections.reduce(
-    (max, item) => ((item.confidence || 0) > (max.confidence || 0) ? item : max),
-    detections[0]
+    (max, item) => (item.confidence > max.confidence ? item : max),
+    detections[0],
   );
 
-  const rawClass = best.class_name || best.className || "unknown";
-  const confidence = typeof best.confidence === "number" ? best.confidence : 0;
-  const box = best.bounding_box || best.boundingBox;
-
   // Strip technical condition suffixes (_good / _bad)
-  const normalized = rawClass.replace(/_good$|_bad$/i, "").toLowerCase();
+  const normalized = best.className.replace(/_good$|_bad$/i, "").toLowerCase();
 
   return {
-    material: (normalized in MATERIAL_META ? normalized : "unknown") as MaterialLabel,
-    confidence,
-    boundingBox: box ? {
-      x1: Number(box.x1) || 0,
-      y1: Number(box.y1) || 0,
-      x2: Number(box.x2) || 0,
-      y2: Number(box.y2) || 0,
-    } : undefined,
+    material: (normalized in MATERIAL_META
+      ? normalized
+      : "unknown") as MaterialLabel,
+    confidence: best.confidence,
+    boundingBox: best.boundingBox,
     imageWidth: photo.width,
     imageHeight: photo.height,
   };

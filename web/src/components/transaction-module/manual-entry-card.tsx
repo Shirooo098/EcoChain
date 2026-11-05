@@ -8,12 +8,14 @@ export interface ManualEntryCardProps {
   value: string
   onChange: (value: string) => void
   onVerify: () => void
+  busy: boolean
 }
 
 export const ManualEntryCard: React.FC<ManualEntryCardProps> = ({
   value,
   onChange,
   onVerify,
+  busy,
 }) => {
   return (
     <Card>
@@ -31,13 +33,14 @@ export const ManualEntryCard: React.FC<ManualEntryCardProps> = ({
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
           <Input
+            aria-label="Transaction code"
             placeholder="TXN-00000"
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && onVerify()}
+            onKeyDown={(e) => e.key === "Enter" && !busy && onVerify()}
             className="flex-1"
           />
-          <Button onClick={onVerify} className="w-full sm:w-auto">
+          <Button onClick={onVerify} disabled={busy} className="w-full sm:w-auto">
             Verify
           </Button>
         </div>

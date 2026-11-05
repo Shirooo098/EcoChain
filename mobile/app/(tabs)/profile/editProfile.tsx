@@ -1,58 +1,68 @@
 import { useCallback } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import EditProfileScreen from "../../../components/profile/accountSetting/editProfile";
-import { authClient, getStoredToken } from "@/lib/auth-client";
+import { authClient } from "@/lib/auth-client";
+import { getStoredToken } from "@/lib/token-store";
+import * as FileSystem from "expo-file-system/legacy";
 
 export default function EditProfileRoute() {
   const router = useRouter();
   const { data: session, refetch } = authClient.useSession();
   const user = session?.user as any; // Better Auth's inferred User + additionalFields
 
-  // Re-fetch the session every time this screen comes into focus (e.g.
-  // navigating here from Account Settings), so the form always shows the
-  // latest saved data instead of a stale cached session.
   useFocusEffect(
     useCallback(() => {
       refetch();
-    }, [refetch])
+    }, [refetch]),
   );
 
-  const uploadAvatar = async (localUri: string): Promise<string> => {
-  const token = await getStoredToken();
-  const baseURL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:5000";
+  const uploadAvatar = async (
+    localUri: string,
+    mimeType: string = "image/jpeg",
+  ): Promise<string> => {
+    const token = await getStoredToken();
+    const baseURL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:5000";
 
-  const formData = new FormData();
-  formData.append("file", {
-    uri: localUri,
-    name: "avatar.jpg",
-    type: "image/jpeg",
-  } as any);
+    const result = await FileSystem.uploadAsync(
+      `${baseURL}/api/upload-avatar`,
+      localUri,
+      {
+        httpMethod: "POST",
+        uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+        fieldName: "file", // must match upload.single("file") on the backend
+        mimeType,
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    );
 
-  const res = await fetch(`${baseURL}/api/upload-avatar`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      // Do NOT set Content-Type manually — RN sets the multipart boundary itself
-    },
-    body: formData,
-  });
+    console.log("[Upload] status:", result.status, "body:", result.body);
 
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    console.log("Upload failed:", res.status, text); // <-- new line
-    throw new Error(text || "Avatar upload failed"); // <-- changed
-  }
+    if (result.status < 200 || result.status >= 300) {
+      throw new Error(result.body || "Avatar upload failed");
+    }
 
-  const { url } = await res.json();
-  return url as string;
-};
+    const parsed = JSON.parse(result.body);
+
+    const url: string | undefined =
+      parsed.url ?? parsed.secure_url ?? parsed.data?.url;
+
+    if (!url) {
+      throw new Error("Upload succeeded but no image URL was returned");
+    }
+
+    return url;
+  };
 
   return (
     <EditProfileScreen
       onBack={() => router.back()}
       name={user?.name}
-      email={user?.email} // fixed, read-only — never sent back in onSave
+      email={user?.email}
       username={user?.username}
+      phoneNumber={user?.phoneNumber ?? ""}
+      phoneNumberVerified={!!user?.phoneNumberVerified}
       houseNo={user?.houseNo}
       street={user?.street}
       barangay={user?.barangay}
@@ -61,33 +71,46 @@ export default function EditProfileRoute() {
       zipCode={user?.zipCode}
       avatarUrl={user?.image ?? undefined}
       onSave={async (data) => {
-        let imageUrl: string | undefined;
+        try {
+          console.log("[EditProfile] Starting profile update");
 
-        if (data.avatarUri) {
-          imageUrl = await uploadAvatar(data.avatarUri);
+          let imageUrl: string | undefined;
+
+          if (data.avatarUri) {
+            console.log("[EditProfile] Uploading avatar");
+            imageUrl = await uploadAvatar(data.avatarUri, data.avatarMimeType);
+            console.log("[EditProfile] Avatar uploaded successfully");
+          }
+
+          console.log("[EditProfile] Updating user profile");
+
+          const { error } = await authClient.updateUser({
+            name: data.name,
+            username: data.username,
+            houseNo: data.houseNo,
+            street: data.street,
+            barangay: data.barangay,
+            city: data.city,
+            stateOrProvince: data.province,
+            zipCode: data.zipCode,
+            ...(imageUrl ? { image: imageUrl } : {}),
+          } as any);
+
+          if (error) {
+            console.error("[EditProfile] Better Auth error:", error);
+            throw new Error(error.message || "Failed to update profile");
+          }
+
+          console.log("[EditProfile] Profile updated successfully");
+
+          await authClient.getSession({ query: { disableCookieCache: true } });
+          await refetch();
+
+          router.back();
+        } catch (error) {
+          console.error("[EditProfile] Save failed:", error);
+          throw error;
         }
-
-        const { error } = await authClient.updateUser({
-          name: data.name,
-          username: data.username,
-          houseNo: data.houseNo,
-          street: data.street,
-          barangay: data.barangay,
-          city: data.city,
-          stateOrProvince: data.province,
-          zipCode: data.zipCode,
-          ...(imageUrl ? { image: imageUrl } : {}),
-          // email intentionally omitted — Better Auth's updateUser doesn't
-          // change email through this call anyway; it needs its own
-          // verified-email-change flow if you ever want that.
-        } as any);
-
-        if (error) {
-          throw new Error(error.message || "Failed to update profile");
-        }
-
-        // refresh the session so Account Settings shows the new data immediately
-        await refetch();
       }}
     />
   );

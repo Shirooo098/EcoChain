@@ -44,30 +44,30 @@ export const UserActionsMenu: React.FC<UserActionsMenuProps> = ({
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8"
+              className="w-8 h-8"
               aria-label={`Actions for ${user.name}`}
             />
           }
         >
-          <MoreVertical className="h-4 w-4 text-muted-foreground" />
+          <MoreVertical className="w-4 h-4 text-muted-foreground" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => setRoleDialogOpen(true)}>
-            <ShieldCheck className="h-4 w-4" />
+            <ShieldCheck className="w-4 h-4" />
             Change Role
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => (isBanned ? setUnbanDialogOpen(true) : setBanDialogOpen(true))}
           >
-            {isBanned ? <ShieldOff className="h-4 w-4" /> : <Ban className="h-4 w-4" />}
+            {isBanned ? <ShieldOff className="w-4 h-4" /> : <Ban className="w-4 h-4" />}
             {isBanned ? "Unban User" : "Ban User"}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             onClick={() => setRemoveDialogOpen(true)}
-            className="text-red-600 dark:text-red-400"
+            className="text-destructive"
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="w-4 h-4" />
             Remove User
           </DropdownMenuItem>
         </DropdownMenuContent>
