@@ -4,6 +4,7 @@ const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 export const claimCodeSchema = z.string().trim().min(1).max(128);
 export const redemptionIdSchema = z.string().uuid();
+export const rejectionReasonSchema = z.string().trim().min(3).max(500);
 
 async function adminRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -35,6 +36,7 @@ interface BackendRecentRedemption {
   totalPoints: number;
   createdAt: string;
   processedByName?: string;
+  rejectionReason?: string;
   memberName: string;
   items: { rewardId: string; title: string; quantity: number; pointsPerItem: number; subtotalPoints: number }[];
 }
@@ -45,7 +47,7 @@ const STATUS_MAP: Record<string, import("../types/transaction").TransactionStatu
   pending_pickup: "pending",
   collected: "verified",
   cancelled: "rejected",
-  expired: "rejected",
+  expired: "expired",
 };
 
 function toTransactionRecord(data: BackendScanResponse | { redemption: any }): import("../types/transaction").TransactionRecord {
@@ -63,6 +65,7 @@ function toTransactionRecord(data: BackendScanResponse | { redemption: any }): i
     requestedAt: r.createdAt ?? r.redeemedAt ?? new Date().toISOString(),
     status: STATUS_MAP[r.status] ?? "pending",
     verifiedBy: r.processedByName ?? undefined,
+    rejectionReason: r.rejectionReason ?? undefined,
   };
 }
 
@@ -84,9 +87,10 @@ export async function confirmRedemption(id: string) {
   return toTransactionRecord(data);
 }
 
-export async function rejectRedemption(id: string) {
+export async function rejectRedemption(id: string, reason: string) {
   const data = await adminRequest<{ redemption: any }>(`/api/v1/admin/redemptions/${encodeURIComponent(redemptionIdSchema.parse(id))}/reject`, {
     method: "POST",
+    body: JSON.stringify({ reason: rejectionReasonSchema.parse(reason) }),
   });
 
   return toTransactionRecord(data);
@@ -105,5 +109,6 @@ export async function fetchRecentRedemptions(): Promise<import("../types/transac
     requestedAt: r.createdAt,
     status: STATUS_MAP[r.status] ?? "pending",
     verifiedBy: r.processedByName,
+    rejectionReason: r.rejectionReason,
   }))
 }

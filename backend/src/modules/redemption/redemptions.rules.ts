@@ -4,6 +4,8 @@ import { pagingParams, searchField } from "../../lib/list-query";
 // Pending Claim is stored as pending_pickup.
 export const REDEMPTION_STATUSES = ["pending_pickup", "collected", "cancelled"] as const;
 
+export const rejectionReasonSchema = z.string().trim().min(3).max(500);
+
 const calendarDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
   const date = new Date(`${value}T00:00:00Z`);
 

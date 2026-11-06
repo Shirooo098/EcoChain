@@ -17,7 +17,7 @@ import { pointsRouter } from "./modules/points/points.routes";
 
 import { adminRedemptionsRouter } from "./modules/redemption/admin-redemptions.routes";
 
-import { kiosksRouter } from "./modules/kiosks/kiosks.routes";
+import { adminKiosksRouter, kiosksRouter } from "./modules/kiosks/kiosks.routes";
 import {
   kioskRouter,
   userDepositPassRouter,
@@ -123,6 +123,8 @@ app.use("/api/v1/admin/redemptions", adminRedemptionsRouter);
 app.use("/api", avatarRouter);
 
 app.use("/api/v1/kiosks", kiosksRouter);
+
+app.use("/api/v1/admin/kiosks", adminKiosksRouter);
 
 app.use("/api/v1/kiosk", kioskRouter);
 

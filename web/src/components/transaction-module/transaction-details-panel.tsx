@@ -2,6 +2,8 @@ import React, { useState } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,6 +15,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { ScanEye, AlertTriangle, CheckCircle2 } from "lucide-react"
+import { rejectionReasonSchema } from "@/lib/adminRedemptions"
 import type { TransactionRecord } from "@/types/transaction"
 
 export interface TransactionDetailsPanelProps {
@@ -21,7 +24,7 @@ export interface TransactionDetailsPanelProps {
   justCompleted: boolean
   busy: boolean
   onComplete: () => void
-  onReject: () => void
+  onReject: (reason: string) => void
 }
 
 export const TransactionDetailsPanel: React.FC<TransactionDetailsPanelProps> = ({
@@ -33,11 +36,19 @@ export const TransactionDetailsPanel: React.FC<TransactionDetailsPanelProps> = (
   onReject,
 }) => {
   const [confirmAction, setConfirmAction] = useState<"complete" | "reject" | null>(null)
+  const [reason, setReason] = useState("")
+  const parsedReason = rejectionReasonSchema.safeParse(reason)
+
+  const closeConfirm = () => {
+    setConfirmAction(null)
+    setReason("")
+  }
 
   const handleConfirmed = () => {
     if (confirmAction === "complete") onComplete()
 
-    if (confirmAction === "reject") onReject()
+    if (confirmAction === "reject" && parsedReason.success) onReject(parsedReason.data)
+    // Keeps the typed reason so a failed reject can be retried; the page remounts this panel on a new scan.
     setConfirmAction(null)
   }
 
@@ -150,7 +161,7 @@ export const TransactionDetailsPanel: React.FC<TransactionDetailsPanelProps> = (
         </CardContent>
       </Card>
 
-      <AlertDialog open={confirmAction !== null} onOpenChange={(open) => !open && setConfirmAction(null)}>
+      <AlertDialog open={confirmAction !== null} onOpenChange={(open) => !open && closeConfirm()}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
@@ -172,11 +183,26 @@ export const TransactionDetailsPanel: React.FC<TransactionDetailsPanelProps> = (
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {confirmAction === "reject" && (
+            <div className="space-y-2">
+              <Label htmlFor="rejection-reason">Rejection reason</Label>
+              <Textarea
+                id="rejection-reason"
+                aria-describedby="rejection-reason-hint"
+                maxLength={500}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+              <p id="rejection-reason-hint" className="text-xs text-muted-foreground">
+                3 to 500 characters. The member will see this in their cancellation notification.
+              </p>
+            </div>
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmed}
-              disabled={busy}
+              disabled={busy || (confirmAction === "reject" && !parsedReason.success)}
               className={confirmAction === "reject" ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : undefined}
             >
               {confirmAction === "complete" ? "Complete Transaction" : "Reject Transaction"}

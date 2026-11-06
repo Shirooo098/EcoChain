@@ -8,6 +8,7 @@ declare global {
   namespace Express {
     interface Request {
       kioskId?: string;
+      kioskRetired?: boolean;
     }
   }
 }
@@ -15,6 +16,27 @@ declare global {
 const unauthorized = (res: Response): void => {
   res.status(401).json({ error: "Unauthorized" });
 };
+
+export const hashKioskApiKey = (apiKey: string): string =>
+  createHash("sha256").update(apiKey).digest("hex");
+
+/**
+ * Guards routes that start a new session. Finalizing and quarantining stay open
+ * to a Retired Kiosk so items it already sorted still reach the backend.
+ */
+export function requireActiveKiosk(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void {
+  if (req.kioskRetired) {
+    res.status(403).json({ error: "This kiosk has been retired." });
+
+    return;
+  }
+
+  next();
+}
 
 export async function requireKiosk(
   req: Request,
@@ -29,13 +51,17 @@ export async function requireKiosk(
 
   try {
     const [row] = await db
-      .select({ id: kiosk.id, apiKeyHash: kiosk.apiKeyHash })
+      .select({
+        id: kiosk.id,
+        apiKeyHash: kiosk.apiKeyHash,
+        retiredAt: kiosk.retiredAt,
+      })
       .from(kiosk)
       .where(eq(kiosk.id, kioskId))
       .limit(1);
 
     if (!row?.apiKeyHash) return unauthorized(res);
-    const supplied = createHash("sha256").update(match[1]).digest();
+    const supplied = Buffer.from(hashKioskApiKey(match[1]), "hex");
     const expected = Buffer.from(row.apiKeyHash, "hex");
 
     if (
@@ -44,8 +70,10 @@ export async function requireKiosk(
     )
       return unauthorized(res);
     req.kioskId = row.id;
+    req.kioskRetired = row.retiredAt !== null;
     next();
-  } catch {
+  } catch (err) {
+    console.error("Kiosk authentication failed:", err);
     unauthorized(res);
   }
 }

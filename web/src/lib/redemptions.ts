@@ -92,6 +92,11 @@ export async function fetchAllAdminRedemptions(filters: RedemptionFilters): Prom
   }
 }
 
+// Nothing persists an expired status: a missed pickup stays pending_pickup past its deadline.
+export function displayStatus(r: Pick<RedemptionRecord, "status" | "expiresAt">, now = new Date()): string {
+  return r.status === "pending_pickup" && r.expiresAt && new Date(r.expiresAt) <= now ? "expired" : r.status;
+}
+
 export function exportCSV(rows: RedemptionRecord[]) {
   const headers = [
     "Redemption ID",
@@ -109,6 +114,7 @@ export function exportCSV(rows: RedemptionRecord[]) {
     "Expires At",
     "Processed By",
     "Processed At",
+    "Rejection Reason",
   ];
 
   const values = rows.map((r) => [
@@ -121,12 +127,13 @@ export function exportCSV(rows: RedemptionRecord[]) {
     r.items.map((i) => `${i.title} x${i.quantity}`).join("; "),
     r.items.reduce((sum, i) => sum + i.quantity, 0),
     r.totalPoints,
-    r.status,
+    displayStatus(r),
     r.pickupLocation ?? "",
     r.redeemedAt,
     r.expiresAt ?? "",
     r.processedByName ?? r.processedBy ?? "",
     r.processedAt ?? "",
+    r.rejectionReason ?? "",
   ]);
 
   // Escape formulas so spreadsheet applications do not execute

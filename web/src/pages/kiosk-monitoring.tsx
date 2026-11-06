@@ -1,52 +1,77 @@
 import React, { useEffect, useState } from "react";
-import { KioskMapPreview } from "@/components/kiosk-monitoring/kiosk-map-preview";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus } from "lucide-react";
+import { toast } from "sonner";
+import { KioskCredentialsDialog } from "@/components/kiosk-monitoring/kiosk-credentials-dialog";
+import { KioskFormDialog } from "@/components/kiosk-monitoring/kiosk-form-dialog";
 import { KioskTable } from "@/components/kiosk-monitoring/kiosk-table";
-import type { KioskEntry } from "@/components/kiosk-monitoring/kiosk-table";
-import { Badge } from "@/components/ui/badge";
-import { api } from "@/lib/api";
 import { PageShell } from "@/components/layout/page-shell";
 import { ListSkeleton } from "@/components/loading/skeletons";
-
-// TODO: replace mock data with live API data once endpoints are available
-const kiosksData: KioskEntry[] = [
-  {
-    id: "K-204",
-    location: "San Isidro Plaza",
-    status: "online",
-    fillLevels: { plastic: 25, paperCardboard: 5, glass: 30, metal: 5 },
-    lastSync: "Just now",
-  },
-  {
-    id: "K-105",
-    location: "Maligaya High School",
-    status: "online",
-    fillLevels: { plastic: 20, paperCardboard: 15, glass: 10, metal: 10 },
-    lastSync: "2 mins ago",
-  },
-  {
-    id: "K-302",
-    location: "Bagong Silang Market",
-    status: "offline",
-    fillLevels: { plastic: 20, paperCardboard: 15, glass: 15, metal: 5 },
-    lastSync: "4 hours ago",
-  },
-  {
-    id: "K-401",
-    location: "Rosario Transport Terminal",
-    status: "maintenance",
-    fillLevels: { plastic: 0, paperCardboard: 0, glass: 0, metal: 0 },
-    lastSync: "1 day ago",
-  },
-  {
-    id: "K-205",
-    location: "San Isidro Covered Court",
-    status: "online",
-    fillLevels: { plastic: 20, paperCardboard: 15, glass: 5, metal: 0 },
-    lastSync: "5 mins ago",
-  },
-];
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { useAuthContext } from "@/context/auth-context";
+import { api } from "@/lib/api";
+import type { Kiosk, KioskInput } from "@/types/kiosk";
 
 export const KioskMonitoringPage: React.FC = () => {
+  const { user } = useAuthContext();
+  const isAdmin = user?.role === "admin";
+  const queryClient = useQueryClient();
+
+  const kiosksQuery = useQuery({
+    queryKey: ["admin-kiosks"],
+    queryFn: async () => (await api.getKiosks()).kiosks,
+  });
+
+  const [formTarget, setFormTarget] = useState<Kiosk | "new" | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Kiosk | null>(null);
+  // Held only in component state: it must never reach the query cache.
+  const [credentials, setCredentials] = useState<{ kioskId: string; apiKey: string } | null>(null);
+
+  const reloadKiosks = () => queryClient.invalidateQueries({ queryKey: ["admin-kiosks"] });
+
+  const handleSave = async (input: KioskInput) => {
+    if (formTarget === "new") {
+      const { kiosk, apiKey } = await api.createKiosk(input);
+      setCredentials({ kioskId: kiosk.id, apiKey });
+      toast.success(`${kiosk.name} was added.`);
+    } else if (formTarget) {
+      const { kiosk } = await api.updateKiosk(formTarget.id, input);
+      toast.success(`${kiosk.name} was updated.`);
+    }
+
+    setFormTarget(null);
+    void reloadKiosks();
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+
+    const target = deleteTarget;
+
+    // Closing first means a double click can't send a second request.
+    setDeleteTarget(null);
+
+    try {
+      await api.retireKiosk(target.id);
+      toast.success(`${target.name} was deleted.`);
+    } catch (err) {
+      console.error("Failed to retire kiosk:", err);
+      toast.error(err instanceof Error ? err.message : "Couldn't delete this kiosk. Try again.");
+    } finally {
+      void reloadKiosks();
+    }
+  };
+
   const [quarantine, setQuarantine] = useState<
     Array<{ id: string; kioskId: string; status: string; createdAt: string }>
   >([]);
@@ -70,13 +95,32 @@ export const KioskMonitoringPage: React.FC = () => {
   return (
     <PageShell
       title="Kiosk Monitoring"
-      badge={<Badge variant="outline">Demo data</Badge>}
-      description="Status and fill levels across deployed kiosks. The map and table show sample kiosks until telemetry is connected; quarantined submissions are live."
+      description="Manage deployed kiosks and review quarantined submissions."
     >
+      {isAdmin && (
+        <div className="flex justify-end">
+          <Button onClick={() => setFormTarget("new")}>
+            <Plus className="h-4 w-4" />
+            Add kiosk
+          </Button>
+        </div>
+      )}
 
-      <KioskMapPreview kiosks={kiosksData} />
+      {kiosksQuery.isLoading ? (
+        <ListSkeleton label="Loading kiosks" rows={3} />
+      ) : kiosksQuery.isError ? (
+        <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          {kiosksQuery.error instanceof Error
+            ? kiosksQuery.error.message
+            : "Couldn't load kiosks. Refresh the page to try again."}
+        </p>
+      ) : (
+        <KioskTable
+          kiosks={kiosksQuery.data ?? []}
+          actions={isAdmin ? { onEdit: setFormTarget, onDelete: setDeleteTarget } : undefined}
+        />
+      )}
 
-      <KioskTable kiosks={kiosksData} />
       <section className="rounded-xl border border-border bg-card p-5">
         <h2 className="font-semibold">Quarantined submissions</h2>
         {quarantineLoading ? (
@@ -106,6 +150,38 @@ export const KioskMonitoringPage: React.FC = () => {
           </ul>
         )}
       </section>
+
+      {formTarget && (
+        <KioskFormDialog
+          kiosk={formTarget === "new" ? null : formTarget}
+          onClose={() => setFormTarget(null)}
+          onSubmit={handleSave}
+        />
+      )}
+
+      {credentials && <KioskCredentialsDialog {...credentials} onClose={() => setCredentials(null)} />}
+
+      <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {deleteTarget?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This kiosk will disappear from this list and the mobile app, and it can't start new sessions. It will
+              still finish any submissions already in progress, and its recycling history is kept. This cannot be
+              undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete kiosk
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </PageShell>
   );
 };

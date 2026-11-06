@@ -4,7 +4,7 @@ import { Download, Search, Eye } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { TablePagination } from "@/components/ui/table-pagination";
-import type { RedemptionFilters, RedemptionPage, RedemptionStatus } from "@/lib/redemptions";
+import { displayStatus, type RedemptionFilters, type RedemptionPage, type RedemptionStatus } from "@/lib/redemptions";
 
 export type RedemptionRecord = {
   id: string;
@@ -21,6 +21,7 @@ export type RedemptionRecord = {
   processedBy: string | null;
   processedByName: string | null;
   processedAt: string | null;
+  rejectionReason: string | null;
   items: {
     id: string;
     rewardId: string | null;
@@ -203,8 +204,8 @@ export function RedemptionsDataTable({
                   {r.totalPoints.toLocaleString()} pts
                 </td>
                 <td className="px-4 py-4">
-                  <span className={`rounded-full px-2.5 py-1 text-xs ${statusColor(r.status)}`}>
-                    {statusLabel(r.status)}
+                  <span className={`rounded-full px-2.5 py-1 text-xs ${statusColor(displayStatus(r))}`}>
+                    {statusLabel(displayStatus(r))}
                   </span>
                 </td>
                 <td className="px-4 py-4">{r.pickupLocation || "—"}</td>
@@ -265,7 +266,7 @@ export function RedemptionsDataTable({
                 ["User", selected.userName],
                 ["Email", selected.userEmail],
                 ["Phone", selected.userPhone],
-                ["Status", statusLabel(selected.status)],
+                ["Status", statusLabel(displayStatus(selected))],
                 ["Total Points", `${selected.totalPoints} pts`],
                 ["Pickup Location", selected.pickupLocation],
                 ["Redeemed At", formatDate(selected.redeemedAt)],
@@ -273,6 +274,7 @@ export function RedemptionsDataTable({
                 ["Processed By", selected.processedByName],
                 ["Processor ID", selected.processedBy],
                 ["Processed At", formatDate(selected.processedAt)],
+                ...(selected.status === "cancelled" ? [["Rejection Reason", selected.rejectionReason]] : []),
               ].map(([label, value]) => (
                 <div key={label} className="break-words">
                   <div className="text-muted-foreground">{label}</div>

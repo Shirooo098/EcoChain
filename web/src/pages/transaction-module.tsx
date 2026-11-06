@@ -75,12 +75,12 @@ export const TransactionModulePage: React.FC = () => {
       }
     })
 
-  const handleReject = () =>
+  const handleReject = (reason: string) =>
     runExclusive(async () => {
       if (!scanned) return
 
       try {
-        const updated = await rejectRedemption(scanned.id)
+        const updated = await rejectRedemption(scanned.id, reason)
         setRecent((prev) => [updated, ...prev])
         setScanned(null)
         setErrorMessage(null)
@@ -100,6 +100,7 @@ export const TransactionModulePage: React.FC = () => {
       <div className="grid gap-6 lg:grid-cols-2">
         <QrScannerPanel onDetected={lookupCode} busy={busy} />
         <TransactionDetailsPanel
+          key={scanned?.id ?? "none"}
           transaction={scanned}
           errorMessage={errorMessage}
           justCompleted={justCompleted}
