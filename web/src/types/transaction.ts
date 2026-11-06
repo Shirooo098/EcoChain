@@ -1,4 +1,4 @@
-export type TransactionStatus = "pending" | "verified" | "rejected";
+export type TransactionStatus = "pending" | "verified" | "rejected" | "expired";
 
 export interface TransactionLineItem {
   rewardId: string;
@@ -18,4 +18,5 @@ export interface TransactionRecord {
   requestedAt: string;
   status: TransactionStatus;
   verifiedBy?: string;
+  rejectionReason?: string;
 }

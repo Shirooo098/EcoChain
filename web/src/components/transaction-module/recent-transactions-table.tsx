@@ -18,6 +18,7 @@ const statusConfig: Record<TransactionStatus, { label: string; className: string
   verified: { label: "Verified", className: "bg-success/10 text-success" },
   pending: { label: "Pending", className: "bg-warning/10 text-warning" },
   rejected: { label: "Rejected", className: "bg-destructive/10 text-destructive" },
+  expired: { label: "Expired", className: "bg-muted text-muted-foreground" },
 }
 
 function summarizeItems(entry: TransactionRecord): string {
@@ -112,6 +113,14 @@ export const RecentTransactionsTable: React.FC<RecentTransactionsTableProps> = (
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Verified by</span>
                     <span className="font-medium">{selected.verifiedBy}</span>
+                  </div>
+                )}
+                {selected.status === "rejected" && (
+                  <div className="pt-2">
+                    <p className="text-muted-foreground">Rejection reason</p>
+                    <p className="mt-1 whitespace-pre-wrap break-words font-medium">
+                      {selected.rejectionReason || "—"}
+                    </p>
                   </div>
                 )}
               </div>

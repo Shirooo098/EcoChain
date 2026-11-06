@@ -19,6 +19,10 @@ export type AuditEvent = AuditFacts & (
   | { kind: "quarantine_retried" }
   | { kind: "quarantine_rejected" }
   | { kind: "support_ticket_status_changed"; from: string; to: string }
+  | { kind: "kiosk_added" }
+  | { kind: "kiosk_updated" }
+  | { kind: "kiosk_retired" }
+  | { kind: "redemption_rejected" }
 );
 
 function persistedEvent(event: AuditEvent) {
@@ -30,6 +34,10 @@ function persistedEvent(event: AuditEvent) {
     case "quarantine_retried": return { actionType: "kiosk_quarantine", action: "retry" };
     case "quarantine_rejected": return { actionType: "kiosk_quarantine", action: "reject" };
     case "support_ticket_status_changed": return { actionType: "update", action: `Changed support ticket status from ${event.from} to ${event.to}` };
+    case "kiosk_added": return { actionType: "update", action: "Added kiosk" };
+    case "kiosk_updated": return { actionType: "update", action: "Edited kiosk" };
+    case "kiosk_retired": return { actionType: "delete", action: "Retired kiosk" };
+    case "redemption_rejected": return { actionType: "update", action: "Rejected redemption" };
   }
 }
 

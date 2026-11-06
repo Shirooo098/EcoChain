@@ -255,6 +255,7 @@ export const redemption = pgTable(
     processedBy: text("processed_by"), // NEW — admin user id who confirmed/rejected
     processedByName: text("processed_by_name"), // NEW — snapshot for display, survives admin account changes
     processedAt: timestamp("processed_at"), // NEW
+    rejectionReason: text("rejection_reason"),
   },
   (table) => [index("redemption_userId_idx").on(table.userId)],
 );
@@ -349,6 +350,7 @@ export const kiosk = pgTable("kiosk", {
   closeTime: text("close_time").notNull().default("17:00"),
   // Null means the kiosk has not been provisioned and must fail closed.
   apiKeyHash: text("api_key_hash"),
+  retiredAt: timestamp("retired_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

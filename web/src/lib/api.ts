@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { LeaderboardResponse } from "@/types/leaderboard";
 import type { AuditActionType, AuditActorRole, AuditLogEntry } from "@/types/audit";
 import type { Role } from "@/types/auth";
+import type { Kiosk, KioskInput } from "@/types/kiosk";
 import type { UserEntry, UserStatus } from "@/types/user";
 
 const API_BASE = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/v1`;
@@ -63,6 +64,19 @@ function toQueryString(query: Record<string, string | number | readonly string[]
 }
 
 export const api = {
+  getKiosks: () => apiFetch<{ kiosks: Kiosk[] }>("/admin/kiosks"),
+  createKiosk: (input: KioskInput) =>
+    apiFetch<{ kiosk: Kiosk; apiKey: string }>("/admin/kiosks", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  updateKiosk: (id: string, input: KioskInput) =>
+    apiFetch<{ kiosk: Kiosk }>(`/admin/kiosks/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }),
+  retireKiosk: (id: string) =>
+    apiFetch<{ id: string }>(`/admin/kiosks/${encodeURIComponent(id)}`, { method: "DELETE" }),
   getKioskQuarantine: () =>
     apiFetch<{
       reservations: Array<{

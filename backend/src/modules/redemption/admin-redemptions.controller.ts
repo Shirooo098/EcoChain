@@ -13,7 +13,8 @@ import { computeStockStatus } from "../rewards/rewards.controller";
 import { z } from "zod";
 import { randomUUID } from "crypto";
 import { containsPattern, parseListQuery } from "../../lib/list-query";
-import { listRedemptionsQuerySchema, manilaDayRange } from "./redemptions.rules";
+import { listRedemptionsQuerySchema, manilaDayRange, rejectionReasonSchema } from "./redemptions.rules";
+import { writeAuditEvent } from "../audit-log/audit.persistence";
 
 const redemptionId = z.string().uuid();
 
@@ -148,6 +149,11 @@ export const rejectRedemption = async (req: Request, res: Response) => {
   const parsedId = redemptionId.safeParse(req.params.id);
 
   if (!parsedId.success) return res.status(400).json({ error: "Invalid redemption identifier." });
+  const parsedReason = rejectionReasonSchema.safeParse(req.body?.reason);
+
+  if (!parsedReason.success)
+    return res.status(400).json({ error: "A rejection reason of 3 to 500 characters is required." });
+  const rejectionReason = parsedReason.data;
   const id = parsedId.data;
   const admin = (req as any).user;
 
@@ -234,6 +240,7 @@ await tx.insert(userNotification).values({
     `Your redemption request for ${
       rewardNames || "your selected rewards"
     } has been cancelled following an administrative review.\n\n` +
+    `Reason: ${rejectionReason}\n\n` +
     `${refundedPoints.toLocaleString()} Eco Points have been ` +
     `refunded to your account. Please refresh your account ` +
     `to view your updated points balance.\n\n` +
@@ -250,9 +257,19 @@ await tx.insert(userNotification).values({
           processedBy: admin.id,
           processedByName: admin.name,
           processedAt: new Date(),
+          rejectionReason,
         })
         .where(eq(redemption.id, id))
         .returning();
+
+      await writeAuditEvent(tx, {
+        actorId: admin.id,
+        actorName: admin.name ?? "",
+        actorRole: admin.role ?? "",
+        kind: "redemption_rejected",
+        target: updated.claimCode,
+        ipAddress: req.ip,
+      });
 
       return {
         redemption: updated,
@@ -318,6 +335,7 @@ export const listProcessedRedemptions = async (req: Request, res: Response) => {
         totalPoints: r.totalPoints,
         createdAt: r.redeemedAt.toISOString(),
         processedByName: r.processedByName ?? undefined,
+        rejectionReason: r.rejectionReason ?? undefined,
         memberName: userById.get(r.userId)?.name ?? "Unknown",
         items: (itemsByRedemption.get(r.id) ?? []).map((it) => ({
           rewardId: it.rewardId,
@@ -385,6 +403,7 @@ export const listAllRedemptions = async (
         processedBy: redemption.processedBy,
         processedByName: redemption.processedByName,
         processedAt: redemption.processedAt,
+        rejectionReason: redemption.rejectionReason,
       })
       .from(redemption)
       .innerJoin(user, eq(redemption.userId, user.id))

@@ -1,6 +1,29 @@
 import { Router } from "express";
-import { requireCompletedMobileUser } from "../../middleware/auth.middleware";
-import { listKiosks } from "./kiosks.controller";
+import {
+  requireAdmin,
+  requireAuth,
+  requireCompletedMobileUser,
+  requireWebGovernance,
+} from "../../middleware/auth.middleware";
+import {
+  createKiosk,
+  listAdminKiosks,
+  listKiosks,
+  retireKiosk,
+  updateKiosk,
+} from "./kiosks.controller";
+
+export const adminKiosksRouter = Router();
+
+adminKiosksRouter.use(requireAuth, requireWebGovernance);
+
+adminKiosksRouter.get("/", listAdminKiosks);
+
+adminKiosksRouter.post("/", requireAdmin, createKiosk);
+
+adminKiosksRouter.patch("/:id", requireAdmin, updateKiosk);
+
+adminKiosksRouter.delete("/:id", requireAdmin, retireKiosk);
 
 export const kiosksRouter = Router();
 

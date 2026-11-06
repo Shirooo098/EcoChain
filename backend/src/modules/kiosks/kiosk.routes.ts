@@ -5,7 +5,10 @@ import {
   requireAdmin,
   requireWebGovernance,
 } from "../../middleware/auth.middleware";
-import { requireKiosk } from "../../middleware/kiosk-auth.middleware";
+import {
+  requireActiveKiosk,
+  requireKiosk,
+} from "../../middleware/kiosk-auth.middleware";
 import { otpThrottlingGate } from "../../middleware/otp-throttling-gate.middleware";
 import {
   createUserDepositPass,
@@ -25,16 +28,27 @@ import {
 
 export const kioskRouter = Router();
 
-kioskRouter.post("/reservations/qr", requireKiosk, createQrReservation);
+kioskRouter.post(
+  "/reservations/qr",
+  requireKiosk,
+  requireActiveKiosk,
+  createQrReservation,
+);
 
 kioskRouter.post(
   "/auth/send-otp",
   requireKiosk,
+  requireActiveKiosk,
   otpThrottlingGate,
   sendKioskOtp,
 );
 
-kioskRouter.post("/auth/verify", requireKiosk, verifyKioskOtp);
+kioskRouter.post(
+  "/auth/verify",
+  requireKiosk,
+  requireActiveKiosk,
+  verifyKioskOtp,
+);
 
 kioskRouter.post("/submissions", requireKiosk, finalizeKioskSubmission);
 
