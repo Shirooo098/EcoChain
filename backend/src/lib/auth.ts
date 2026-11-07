@@ -13,6 +13,7 @@ import { isPublicRegistrationAllowed } from "./public-registration";
 import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { evaluateMobileAccess } from "./mobile-access";
+import { authRejection, registrationRejection } from "./auth-rejection";
 
 const moderatorRole = defaultAc.newRole({ user: ["ban"], session: [] });
 
@@ -36,6 +37,18 @@ export const auth = betterAuth({
     "ecochain://",
     "exp://",
   ],
+  // Production web and API are on different sites (pages.dev, onrender.com), so browsers
+  // only send the session cookie with these attributes. They need HTTPS, so not in dev.
+  advanced:
+    process.env.NODE_ENV === "production"
+      ? {
+          defaultCookieAttributes: {
+            sameSite: "none",
+            secure: true,
+            partitioned: true,
+          },
+        }
+      : undefined,
   emailAndPassword: {
     enabled: true,
   },
@@ -144,7 +157,7 @@ export const auth = betterAuth({
             newUser.email.endsWith("@phone.ecochain.internal")
           ) {
             if (!(await isPublicRegistrationAllowed()))
-              throw new Error("PUBLIC_REGISTRATION_DISABLED");
+              throw authRejection("PUBLIC_REGISTRATION_DISABLED");
 
             return { data: { ...newUser, profileCompleted: false } };
           }
@@ -180,10 +193,10 @@ export const auth = betterAuth({
             : "";
 
           if (client !== "mobile" && client !== "web")
-            throw new Error("AUTH_CLIENT_REQUIRED");
+            throw authRejection("AUTH_CLIENT_REQUIRED");
 
           if (client === "web" && flow === "registration")
-            throw new Error("WEB_REGISTRATION_FORBIDDEN");
+            throw authRejection("WEB_REGISTRATION_FORBIDDEN");
 
           const current = (
             await db
@@ -199,10 +212,10 @@ export const auth = betterAuth({
             client === "web" &&
             !["admin", "moderator"].includes(current.role ?? "user")
           )
-            throw new Error("GOVERNANCE_ROLE_REQUIRED");
+            throw authRejection("GOVERNANCE_ROLE_REQUIRED");
 
           if (client === "mobile" && current.role !== "user")
-            throw new Error("MOBILE_USER_REQUIRED");
+            throw authRejection("MOBILE_USER_REQUIRED");
 
           if (flow === "registration") {
             const [credential] = await db
@@ -219,11 +232,11 @@ export const auth = betterAuth({
             const access = evaluateMobileAccess(current, Boolean(credential));
 
             if (access.state !== "REGISTRATION_REQUIRED")
-              throw new Error(access.state);
+              throw registrationRejection(access.state);
             const verifiedPhone = normalizePhoneNumber(current.phoneNumber ?? "");
 
             if (!requestPath.endsWith("/phone-number/verify") || !verifiedPhone)
-              throw new Error("RECENT_PHONE_PROOF_REQUIRED");
+              throw authRejection("RECENT_PHONE_PROOF_REQUIRED");
 
             return {
               data: {

@@ -177,7 +177,7 @@ export default function Login() {
               accessibilityRole="button"
               accessibilityLabel={isSubmitting ? "Signing in" : "Sign in"}
               accessibilityState={{ busy: isSubmitting, disabled: isSubmitting }}
-              onPress={handleSubmit(onSubmit)}
+              onPress={() => handleSubmit(onSubmit)()}
               disabled={isSubmitting}
               activeOpacity={0.85}
             >

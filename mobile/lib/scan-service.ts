@@ -1,3 +1,4 @@
+import { File } from "expo-file-system";
 import { getStoredToken } from "./token-store";
 import {
   parseDetectionResults,
@@ -25,11 +26,8 @@ export async function uploadScanImage(
   }
 
   const formData = new FormData();
-  formData.append("file", {
-    uri: imageUri,
-    name: "scan_snapshot.jpg",
-    type: "image/jpeg",
-  } as any);
+  // Expo's global fetch rejects React Native's { uri, name, type } form parts.
+  formData.append("file", new File(imageUri));
 
   const response = await fetch(`${baseURL}/api/v1/user/scan`, {
     method: "POST",

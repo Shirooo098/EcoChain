@@ -241,6 +241,15 @@ export function useRegistrationOtp({
           },
         },
       });
+      if (result?.error?.code === "ACCOUNT_ALREADY_COMPLETE") {
+        Alert.alert("Account already exists", result.error.message, [
+          {
+            text: "Login",
+            onPress: () => router.replace("/(auth)/login" as never),
+          },
+        ]);
+        return;
+      }
       if (result?.error) {
         throw new Error(result.error.message || "Unable to verify the code.");
       }

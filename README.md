@@ -195,7 +195,12 @@ python main.py
 ```
 
 The service listens on `http://127.0.0.1:8000` by default. Its configuration is
-controlled by the `KIOSK_*` environment variables in `config.py`.
+controlled by the `KIOSK_*` environment variables in `kiosk/config.py`.
+
+`main.py` opens the real hardware and starts the app; the code lives in the
+`kiosk/` package: `routes/` (HTTP API), `hardware/` (camera, load cell, motor,
+servo and ultrasonic drivers, mocked off the Pi) and `sorting.py` (Item Sorting).
+`calibrate.py` drives one sorting part at a time to find calibration values.
 
 ### Kiosk UI
 

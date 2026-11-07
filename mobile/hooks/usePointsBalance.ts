@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
+import { useFocusEffect } from "expo-router";
 import { apiRequest } from "../lib/client";
+
+const FETCH_TIMEOUT_MS = 15000;
 
 /**
  * Module-level store shared by every component that calls usePointsBalance().
@@ -10,7 +13,11 @@ import { apiRequest } from "../lib/client";
  */
 let balance = 0;
 let loading = true;
-let initialized = false;
+let pending = false;
+let currentUserId: string | null = null;
+// Only the latest request may touch the store, so a late response can't
+// overwrite newer data or a balance cleared by sign-out.
+let requestId = 0;
 const listeners = new Set<() => void>();
 
 function emitChange() {
@@ -23,7 +30,7 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-function getBalanceSnapshot() {
+export function getBalanceSnapshot() {
   return balance;
 }
 
@@ -31,33 +38,73 @@ function getLoadingSnapshot() {
   return loading;
 }
 
-async function fetchBalance() {
+function getUserSnapshot() {
+  return currentUserId;
+}
+
+export async function fetchBalance() {
+  // A stored token can outlive the session state, so the signed-in user decides.
+  if (!currentUserId) return;
+
+  const id = ++requestId;
+  pending = true;
   loading = true;
   emitChange();
 
+  // A stalled request would otherwise block every later focus fetch.
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
   try {
-    const { balance: fresh } = await apiRequest<{ balance: number }>("/api/v1/points/balance");
-    balance = fresh;
+    const { balance: fresh } = await apiRequest<{ balance: number }>(
+      "/api/v1/points/balance",
+      { signal: controller.signal },
+    );
+
+    if (id === requestId) balance = fresh;
   } catch (err) {
-    console.error("Failed to fetch points balance:", err);
+    if (id === requestId) console.error("Failed to fetch points balance:", err);
   } finally {
-    loading = false;
-    initialized = true;
-    emitChange();
+    clearTimeout(timeout);
+
+    if (id === requestId) {
+      pending = false;
+      loading = false;
+      emitChange();
+    }
   }
+}
+
+/** Focus fetches share any request already running. */
+export function fetchBalanceIfIdle() {
+  if (!pending) void fetchBalance();
+}
+
+/** Clears the balance whenever the signed-in user changes, so no account sees another's. */
+export function setPointsBalanceUser(userId: string | null) {
+  if (userId === currentUserId) return;
+
+  currentUserId = userId;
+  requestId++;
+  pending = false;
+  balance = 0;
+  loading = true;
+  emitChange();
 }
 
 export function usePointsBalance() {
   const currentBalance = useSyncExternalStore(subscribe, getBalanceSnapshot);
   const isLoading = useSyncExternalStore(subscribe, getLoadingSnapshot);
 
-  // Only the very first mounted consumer triggers the initial fetch —
-  // every consumer after that just subscribes to the already-loaded value.
-  useEffect(() => {
-    if (!initialized) {
-      fetchBalance();
-    }
-  }, []);
+  const userId = useSyncExternalStore(subscribe, getUserSnapshot);
+
+  // Tabs stay mounted, so refetch on every focus and when the user changes.
+  // A failed fetch is retried on the next focus.
+  useFocusEffect(
+    useCallback(() => {
+      if (userId) fetchBalanceIfIdle();
+    }, [userId]),
+  );
 
   // Call this after any points-changing action (redemption, etc.) from
   // anywhere in the app — every screen showing the balance updates at once.

@@ -17,10 +17,10 @@ import sys
 
 import httpx
 
-from config import SortingBoard
-from hcsr04 import HCSR04
-from l298n import FORWARD, REVERSE, DcMotor
-from pca9685 import PCA9685
+from kiosk.config import SortingBoard
+from kiosk.hardware.hcsr04 import HCSR04
+from kiosk.hardware.l298n import FORWARD, REVERSE, DcMotor
+from kiosk.hardware.pca9685 import PCA9685
 
 
 def service_running(host: str, port: int) -> bool:
