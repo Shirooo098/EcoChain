@@ -2,15 +2,9 @@ import logging
 import time
 from typing import List, Optional
 
+from kiosk.hardware.gpio import GPIO, IS_ON_PI
+
 logger = logging.getLogger(__name__)
-
-try:  # pragma: no cover - only satisfiable on Raspberry Pi hardware
-    import RPi.GPIO as GPIO
-
-    IS_ON_PI = True
-except ImportError:
-    GPIO = None
-    IS_ON_PI = False
 
 
 class LoadCellUnavailableError(RuntimeError):

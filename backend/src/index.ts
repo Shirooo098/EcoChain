@@ -38,9 +38,18 @@ import { securityRouter } from "./modules/security/security.route";
 
 import { notificationsRouter } from "./modules/notifications/notifications.routes";
 import { userSupportRouter, adminSupportRouter } from "./modules/support/support.routes";
+import { rejectCrossSiteCookieWrites } from "./middleware/cross-site.middleware";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+const allowedOrigins = [
+  process.env.FRONTEND_URL || "http://localhost:3000",
+  "http://localhost:5173",
+  "http://localhost:8081",
+  // Mobile apps natively making HTTP requests won't trigger typical CORS issues,
+  // but configuring origin ensures headers like Authorization are allowed.
+];
 
 console.log("=== Environment Variables Check ===");
 
@@ -71,13 +80,7 @@ console.log("===================================");
  */
 app.use(
   cors({
-    origin: [
-      process.env.FRONTEND_URL || "http://localhost:3000",
-      "http://localhost:5173",
-      "http://localhost:8081",
-      // Mobile apps natively making HTTP requests won't trigger typical CORS issues,
-      // but configuring origin ensures headers like Authorization are allowed.
-    ],
+    origin: allowedOrigins,
     credentials: true, // Required for Web cookie authentication
     allowedHeaders: [
       "Content-Type",
@@ -101,6 +104,9 @@ app.use(express.urlencoded({ extended: true }));
 
 // Primary Authentication Routes (/api/auth/*)
 app.use("/api/auth", authRouter);
+
+// Better Auth checks origins on /api/auth itself; every route below needs this guard.
+app.use(rejectCrossSiteCookieWrites(allowedOrigins));
 
 app.use("/api/v1/user/registration", registrationRouter);
 

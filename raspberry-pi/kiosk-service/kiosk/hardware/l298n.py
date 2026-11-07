@@ -4,7 +4,7 @@ import threading
 import time
 from typing import Callable
 
-from loadcell import GPIO, IS_ON_PI
+from kiosk.hardware.gpio import GPIO, IS_ON_PI
 
 logger = logging.getLogger(__name__)
 

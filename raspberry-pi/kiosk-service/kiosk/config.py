@@ -4,8 +4,8 @@ from pathlib import Path
 
 
 def _project_root() -> Path:
-    # kiosk-service/ lives one level below raspberry-pi/, where weights/ sits.
-    return Path(__file__).resolve().parent.parent
+    # kiosk-service/kiosk/config.py: raspberry-pi/ (where weights/ sits) is three levels up.
+    return Path(__file__).resolve().parents[2]
 
 
 @dataclass(frozen=True)

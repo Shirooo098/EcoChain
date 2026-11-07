@@ -18,6 +18,7 @@ class ModelEngine:
         self.model_path = model_path
         self.session: Optional[ort.InferenceSession] = None
         self._is_loaded: bool = False
+        self.input_size: int = 0  # read from the model in load_model
         self.class_names: List[str] = RECYCLABLE_CLASSES
 
     def load_model(self) -> None:
@@ -33,8 +34,10 @@ class ModelEngine:
 
         logger.info("Loading ONNX runtime session from %s", path)
         self.session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+        # shortcut: assumes a fixed-size export, pass the size explicitly if a dynamic-axis model is ever used
+        self.input_size = self.session.get_inputs()[0].shape[2]
         self._is_loaded = True
-        logger.info("ONNX runtime model successfully loaded into memory.")
+        logger.info("ONNX runtime model successfully loaded into memory (input size %d).", self.input_size)
 
     @property
     def is_loaded(self) -> bool:
@@ -42,12 +45,12 @@ class ModelEngine:
         return self._is_loaded and self.session is not None
 
     def preprocess(self, img: Image.Image) -> Tuple[Any, LetterboxTransform]:
-        """Transform RGB Pillow image to letterboxed float32 tensor (1, 3, 640, 640) and geometric transformation metadata."""
+        """Transform RGB Pillow image to letterboxed float32 tensor (1, 3, size, size) and geometric transformation metadata."""
         orig_w, orig_h = img.size
-        transform = LetterboxTransform.compute(orig_w, orig_h)
+        transform = LetterboxTransform.compute(orig_w, orig_h, self.input_size)
 
         resized_img = img.resize((transform.new_w, transform.new_h), Image.Resampling.BILINEAR)
-        padded_img = Image.new("RGB", (640, 640), (114, 114, 114))
+        padded_img = Image.new("RGB", (self.input_size, self.input_size), (114, 114, 114))
         padded_img.paste(resized_img, (int(transform.pad_x), int(transform.pad_y)))
 
         img_data = np.array(padded_img, dtype=np.float32) / 255.0
@@ -65,7 +68,7 @@ class ModelEngine:
     ) -> List[DetectionResult]:
         """Mathematically transform raw YOLO output array into scaled bounding boxes and classification labels."""
         if transform is None:
-            transform = LetterboxTransform.compute(orig_w, orig_h)
+            transform = LetterboxTransform.compute(orig_w, orig_h, self.input_size)
 
         predictions: Any
         if isinstance(raw_output, list):

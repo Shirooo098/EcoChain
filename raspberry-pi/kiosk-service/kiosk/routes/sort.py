@@ -4,9 +4,9 @@ from typing import Callable
 
 from fastapi import FastAPI, HTTPException, Request
 
-from config import MATERIAL_TYPES
-from draft_store import MAX_ITEMS, DraftStore, _safe_item
-from sorting import COMMITTED_OUTCOMES, OutOfService, Sorter, SorterBusy
+from kiosk.config import MATERIAL_TYPES
+from kiosk.draft_store import MAX_ITEMS, DraftStore, safe_item
+from kiosk.sorting import COMMITTED_OUTCOMES, OutOfService, Sorter, SorterBusy
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +21,7 @@ def register_sort_routes(app: FastAPI, store: DraftStore, sorter: Sorter, local_
             raise HTTPException(status_code=404, detail={"reason": "draft_not_found"})
         if row["state"] != "active":
             raise HTTPException(status_code=409, detail={"reason": "draft_closed"})
-        item = _safe_item({k: payload.get(k) for k in ("materialType", "qualityState", "measuredWeightGrams")})
+        item = safe_item({k: payload.get(k) for k in ("materialType", "qualityState", "measuredWeightGrams")})
         if item is None or item.get("materialType") not in MATERIAL_TYPES:
             raise HTTPException(status_code=400, detail={"reason": "invalid_item"})
         if len(row["payload"].get("items", [])) >= MAX_ITEMS:

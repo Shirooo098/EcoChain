@@ -8,7 +8,7 @@ from typing import Any
 
 MAX_ITEMS = 50
 
-def _safe_item(value: Any) -> dict[str, Any] | None:
+def safe_item(value: Any) -> dict[str, Any] | None:
     if not isinstance(value, dict):
         return None
     # Keep the legacy diagnostic payload used by the hardware smoke test;
@@ -33,7 +33,7 @@ def _safe_payload(value: dict[str, Any]) -> dict[str, Any]:
     if isinstance(value.get("rateSnapshot"), dict):
         payload["rateSnapshot"] = value["rateSnapshot"]
     if isinstance(value.get("items"), list):
-        payload["items"] = [item for raw in value["items"][:MAX_ITEMS] if (item := _safe_item(raw)) is not None]
+        payload["items"] = [item for raw in value["items"][:MAX_ITEMS] if (item := safe_item(raw)) is not None]
     return payload
 
 

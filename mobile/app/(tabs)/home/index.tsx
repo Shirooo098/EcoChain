@@ -14,6 +14,7 @@ import { scale, verticalScale } from "react-native-size-matters";
 import Header from "../../../components/home/bannerHeader";
 import { useProfile } from "@/hooks/useProfile";
 import { useRewardsHistory } from "@/hooks/useRewardsHistory";
+import { usePointsBalance } from "@/hooks/usePointsBalance";
 import PointsCard from "../../../components/home/pointsCard";
 import Analytics from "../../../components/home/analyticsCard";
 import ImpactCard from "../../../components/home/impactCard";
@@ -28,6 +29,7 @@ export default function Home() {
   const { onRefresh } = actions;
 
   const { history, loading, refresh: refreshHistory } = useRewardsHistory();
+  const { refresh: refreshBalance } = usePointsBalance();
 
   const insets = useSafeAreaInsets();
 
@@ -37,8 +39,8 @@ export default function Home() {
   const bottomPadding = Platform.OS === "ios" ? insets.bottom + 10 : 70;
 
   const handleRefresh = useCallback(async () => {
-    await Promise.all([onRefresh(), refreshHistory()]);
-  }, [onRefresh, refreshHistory]);
+    await Promise.all([onRefresh(), refreshHistory(), refreshBalance()]);
+  }, [onRefresh, refreshHistory, refreshBalance]);
 
   return (
     <View style={styles.container}>

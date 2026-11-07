@@ -7,7 +7,7 @@ import {
   FlatList,
   RefreshControl,
   ActivityIndicator,
-  ViewToken,
+  type ListViewToken,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -164,7 +164,7 @@ export default function Leaderboard({
   const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 60 }).current;
 
   const onViewableItemsChanged = useRef(
-    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+    ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
       const found = viewableItems.some((v) => v.item?.isSelf || (currentUserId && v.item?.id === currentUserId));
       setIsYouRowVisible(found);
     },
@@ -287,7 +287,7 @@ export default function Leaderboard({
                 <View style={styles.footerLoader}>
                   <ActivityIndicator size="small" color="#999" />
                 </View>
-              ) : null
+              ) : undefined
             }
             // --- Virtualization tuning for 100+ rows ---
             getItemLayout={(_, index) => ({

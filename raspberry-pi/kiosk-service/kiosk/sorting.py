@@ -4,8 +4,8 @@ import threading
 from contextlib import contextmanager
 from typing import Any, Callable
 
-from config import SortingSettings
-from l298n import FORWARD, REVERSE
+from kiosk.config import SortingSettings
+from kiosk.hardware.l298n import FORWARD, REVERSE
 
 logger = logging.getLogger(__name__)
 

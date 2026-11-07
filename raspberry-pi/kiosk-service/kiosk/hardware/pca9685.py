@@ -2,7 +2,7 @@
 import logging
 import time
 
-from loadcell import IS_ON_PI
+from kiosk.hardware.gpio import IS_ON_PI
 
 logger = logging.getLogger(__name__)
 

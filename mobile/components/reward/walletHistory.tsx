@@ -19,6 +19,7 @@ import {
   TouchableOpacity,
   View,
   type StyleProp,
+  type ViewInstance,
   type ViewStyle,
 } from "react-native";
 import { scale, verticalScale, moderateScale } from "react-native-size-matters";
@@ -126,7 +127,7 @@ export function Receipt({
   onClose: () => void;
 }) {
   const sheet = useRef<BottomSheetModal>(null);
-  const qrRef = useRef<View>(null);
+  const qrRef = useRef<ViewInstance>(null);
   const snapPoints = useMemo(() => ["85%"], []);
   const [now, setNow] = useState(() => Date.now());
   const isPending = result?.status === "pending_pickup";
@@ -499,7 +500,7 @@ export default function WalletHistory({
   const [selected, setSelected] = useState<RedemptionResult | null>(null);
   const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
   const [filterOpen, setFilterOpen] = useState(false);
-  const filterRef = useRef<View>(null);
+  const filterRef = useRef<ViewInstance>(null);
   const [anchor, setAnchor] = useState({ top: 0, right: 0 });
 
   const filtered = useMemo(
