@@ -27,7 +27,7 @@ class LetterboxTransform:
     pad_y: float
 
     @classmethod
-    def compute(cls, orig_w: int, orig_h: int, target_size: int = 640) -> "LetterboxTransform":
+    def compute(cls, orig_w: int, orig_h: int, target_size: int) -> "LetterboxTransform":
         """Calculate letterbox padding and dimension scaling geometry."""
         scale = min(target_size / orig_w, target_size / orig_h)
         new_w = round(orig_w * scale)

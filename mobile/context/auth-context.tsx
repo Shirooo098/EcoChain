@@ -1,4 +1,4 @@
-import React, { createContext, useContext } from "react";
+import React, { createContext, useContext, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { authClient } from "@/lib/auth-client";
 import {
@@ -10,6 +10,7 @@ import type { User, Session, AuthState, MobileAccess } from "@/types/auth";
 import { clearUserOffline } from "@/lib/offline-cache";
 import { clearCachedDepositPass } from "@/lib/deposit-pass";
 import { apiRequest } from "@/lib/client";
+import { setPointsBalanceUser } from "@/hooks/usePointsBalance";
 
 interface AuthContextType extends AuthState {
   error: string | null;
@@ -110,6 +111,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const session = data?.session ?? null;
   const isAuthenticated = !!user;
   const error = queryError instanceof Error ? queryError.message : null;
+
+  // Follows session state, so it runs on sign-out and when the session query
+  // rejects a token. A token expiring mid-use only shows up on the next refetch.
+  const userId = user?.id ?? null;
+
+  useEffect(() => {
+    setPointsBalanceUser(userId);
+  }, [userId]);
 
   const accessQuery = useQuery({
     queryKey: ["mobile-access", user?.id, session?.token],

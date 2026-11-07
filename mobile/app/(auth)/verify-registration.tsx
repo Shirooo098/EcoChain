@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, Alert, KeyboardAvoidingView, Platform, ScrollView } from "react-native";
+import { View, Text, TextInput, TouchableOpacity, Alert, KeyboardAvoidingView, Platform, ScrollView, type TextInputInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { authClient } from "@/lib/auth-client";
@@ -19,7 +19,7 @@ export default function VerifyRegistration() {
   const { refetchSession } = useAuth();
   const [digits, setDigits] = useState<string[]>(Array(6).fill(""));
   const [focusedIndex, setFocusedIndex] = useState(0);
-  const inputs = useRef<(TextInput | null)[]>([]);
+  const inputs = useRef<(TextInputInstance | null)[]>([]);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setDigits(Array(6).fill("")), 60_000);

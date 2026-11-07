@@ -65,7 +65,7 @@ export default function TabsLayout() {
             <Ionicons
               name="home-outline"
               size={moderateScale(size)}
-              color={color}
+              color={color as string}
             />
           ),
         }}
@@ -87,7 +87,7 @@ export default function TabsLayout() {
             <Ionicons
               name="gift-outline"
               size={moderateScale(size)}
-              color={color}
+              color={color as string}
             />
           ),
         }}
@@ -142,7 +142,7 @@ export default function TabsLayout() {
             <Ionicons
               name="people-outline"
               size={moderateScale(size)}
-              color={color}
+              color={color as string}
             />
           ),
         }}
@@ -165,7 +165,7 @@ export default function TabsLayout() {
             <Ionicons
               name="person-outline"
               size={moderateScale(size)}
-              color={color}
+              color={color as string}
             />
           ),
         }}
